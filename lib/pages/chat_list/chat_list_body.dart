@@ -129,18 +129,23 @@ class ChatListViewBody extends StatelessWidget {
                   ),
                 ],
                 if (client.rooms.isNotEmpty && !controller.isSearchMode)
-                  // Wrap instead of a sideways list: a mouse wheel can't
-                  // scroll sideways, which hid Archived/Blocked on desktop.
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12.0,
-                      vertical: 8,
-                    ),
-                    child: Wrap(
-                      runSpacing: 4,
+                  Container(
+                    height: 36 + 8 + 8,
+                    padding: EdgeInsets.symmetric(vertical: 8),
+                    child: ListView(
+                      padding: const EdgeInsets.symmetric(horizontal: 12.0),
+                      shrinkWrap: true,
+                      scrollDirection: Axis.horizontal,
                       children: [
                         ...ActiveFilter.values
-                            .where((filter) => filter != ActiveFilter.tag)
+                            // Archived/Blocked live in the navigation rail.
+                            .where(
+                              (filter) => ![
+                                ActiveFilter.tag,
+                                ActiveFilter.archived,
+                                ActiveFilter.blocked,
+                              ].contains(filter),
+                            )
                             .map(
                               (filter) => Padding(
                                 padding: const EdgeInsets.symmetric(

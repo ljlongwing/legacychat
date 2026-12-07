@@ -1295,10 +1295,9 @@ packages:
   matrix:
     dependency: "direct main"
     description:
-      name: matrix
-      sha256: "976b6dfeddb7d5f9821cc789b9aa1662ba31fccac1db16ee211de9fc88894a3d"
-      url: "https://pub.dev"
-    source: hosted
+      path: "packages/matrix"
+      relative: true
+    source: path
     version: "16.0.4"
   media_kit:
     dependency: transitive

@@ -6,6 +6,7 @@
 import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/pages/chat_list/chat_list.dart';
 import 'package:fluffychat/pages/chat_list/navi_rail_item.dart';
 import 'package:fluffychat/pages/chat_list/start_chat_fab.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
@@ -20,11 +21,15 @@ class SpacesNavigationRail extends StatelessWidget {
   final String? activeSpaceId;
   final void Function() onGoToChats;
   final void Function(String) onGoToSpaceId;
+  final ActiveFilter activeFilter;
+  final void Function(ActiveFilter) onGoToFilter;
 
   const SpacesNavigationRail({
     required this.activeSpaceId,
     required this.onGoToChats,
     required this.onGoToSpaceId,
+    required this.activeFilter,
+    required this.onGoToFilter,
     super.key,
   });
 
@@ -56,11 +61,15 @@ class SpacesNavigationRail extends StatelessWidget {
                     child: ListView.builder(
                       padding: EdgeInsets.symmetric(vertical: 4),
                       scrollDirection: Axis.vertical,
-                      itemCount: allSpaces.length + 2,
+                      itemCount: allSpaces.length + 4,
                       itemBuilder: (context, i) {
+                        final hiddenListOpen =
+                            activeFilter == ActiveFilter.archived ||
+                            activeFilter == ActiveFilter.blocked;
                         if (i == 0) {
                           return NaviRailItem(
-                            isSelected: activeSpaceId == null,
+                            isSelected:
+                                activeSpaceId == null && !hiddenListOpen,
                             onTap: onGoToChats,
                             icon: const Padding(
                               padding: EdgeInsets.all(12.0),
@@ -74,7 +83,31 @@ class SpacesNavigationRail extends StatelessWidget {
                             unreadBadgeFilter: (room) => true,
                           );
                         }
-                        i--;
+                        // LJ fork: Archived and Blocked lists under Chats.
+                        if (i == 1 || i == 2) {
+                          final filter = i == 1
+                              ? ActiveFilter.archived
+                              : ActiveFilter.blocked;
+                          return NaviRailItem(
+                            isSelected:
+                                activeSpaceId == null && activeFilter == filter,
+                            onTap: () => onGoToFilter(filter),
+                            icon: Padding(
+                              padding: const EdgeInsets.all(12.0),
+                              child: Icon(
+                                i == 1
+                                    ? Icons.archive_outlined
+                                    : Icons.block_outlined,
+                              ),
+                            ),
+                            selectedIcon: Padding(
+                              padding: const EdgeInsets.all(12.0),
+                              child: Icon(i == 1 ? Icons.archive : Icons.block),
+                            ),
+                            toolTip: filter.toLocalizedString(context),
+                          );
+                        }
+                        i -= 3;
                         if (i == allSpaces.length) {
                           return NaviRailItem(
                             isSelected: false,

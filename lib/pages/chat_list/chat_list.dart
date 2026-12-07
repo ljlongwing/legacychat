@@ -113,6 +113,20 @@ class ChatListController extends State<ChatList>
     _activeSpaceId = null;
   });
 
+  /// Chats rail button: also leaves the Archived/Blocked lists.
+  void goToChats() {
+    clearActiveSpace();
+    if (activeFilter == ActiveFilter.archived ||
+        activeFilter == ActiveFilter.blocked) {
+      setActiveFilter(ActiveFilter.allChats, null);
+    }
+  }
+
+  void goToFilter(ActiveFilter filter) {
+    clearActiveSpace();
+    setActiveFilter(filter, null);
+  }
+
   Future<void> _onCallEvent(CallEvent? event) async {
     switch (event) {
       case CallEventActionCallAccept():

@@ -48,8 +48,10 @@ class ChatListView extends StatelessWidget {
                       AppSettings.displayNavigationRail.value)
                   ? SpacesNavigationRail(
                       activeSpaceId: controller.activeSpaceId,
-                      onGoToChats: controller.clearActiveSpace,
+                      onGoToChats: controller.goToChats,
                       onGoToSpaceId: controller.setActiveSpace,
+                      activeFilter: controller.activeFilter,
+                      onGoToFilter: controller.goToFilter,
                     )
                   : SizedBox(
                       width: 0,
