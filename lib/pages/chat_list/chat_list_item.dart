@@ -19,6 +19,9 @@ import '../../config/themes.dart';
 import '../../utils/date_time_extension.dart';
 import '../../widgets/avatar.dart';
 
+// LJ fork: denser rows, closer to Beeper (was 48 px avatar, 16 px padding).
+const double _avatarSize = 40;
+
 class ChatListItem extends StatelessWidget {
   final Room room;
   final Room? space;
@@ -79,7 +82,8 @@ class ChatListItem extends StatelessWidget {
             onSecondaryTap: () => onLongPress?.call(context),
             child: HoverBuilder(
               builder: (context, listTileHovered) => ListTile(
-                minVerticalPadding: 16,
+                minVerticalPadding: 6,
+                visualDensity: VisualDensity.compact,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 8),
                 onLongPress: () => onLongPress?.call(context),
                 leading: HoverBuilder(
@@ -88,8 +92,8 @@ class ChatListItem extends StatelessWidget {
                     curve: FluffyThemes.animationCurve,
                     scale: hovered ? 1.1 : 1.0,
                     child: SizedBox(
-                      width: Avatar.defaultSize,
-                      height: Avatar.defaultSize,
+                      width: _avatarSize,
+                      height: _avatarSize,
                       child: Stack(
                         children: [
                           if (space != null)
@@ -112,7 +116,7 @@ class ChatListItem extends StatelessWidget {
                                   AppConfig.spaceBorderRadius * 0.75,
                                 ),
                                 mxContent: space.avatar,
-                                size: Avatar.defaultSize * 0.75,
+                                size: _avatarSize * 0.75,
                                 name: space.getLocalizedDisplayname(),
                                 onTap: () => onLongPress?.call(context),
                               ),
@@ -141,7 +145,7 @@ class ChatListItem extends StatelessWidget {
                                             theme.colorScheme.surface,
                                       ),
                                       borderRadius: BorderRadius.circular(
-                                        Avatar.defaultSize,
+                                        _avatarSize,
                                       ),
                                     ),
                               borderRadius: room.isSpace
@@ -151,8 +155,8 @@ class ChatListItem extends StatelessWidget {
                                   : null,
                               mxContent: room.avatar,
                               size: space != null
-                                  ? Avatar.defaultSize * 0.75
-                                  : Avatar.defaultSize,
+                                  ? _avatarSize * 0.75
+                                  : _avatarSize,
                               name: displayname,
                               presenceUserId: directChatMatrixId,
                               presenceBackgroundColor: backgroundColor,
