@@ -8,7 +8,13 @@ extension RoomBridgeExtension on Room {
   /// Network name ("Telegram", "Slack", ...) from the room's MSC2346
   /// `m.bridge` state, or null for rooms that aren't bridged.
   String? get bridgeProtocolName {
-    final bridges = states['m.bridge']?.values ?? const <StrippedStateEvent>[];
+    // uk.half-shot.bridge is the older copy of the same content; it is loaded
+    // with the room's full state even when m.bridge was cached before it
+    // became a preloaded type.
+    final bridges = [
+      ...?states['m.bridge']?.values,
+      ...?states['uk.half-shot.bridge']?.values,
+    ];
     for (final bridge in bridges) {
       final name = bridge.content
           .tryGetMap<String, Object?>('protocol')
