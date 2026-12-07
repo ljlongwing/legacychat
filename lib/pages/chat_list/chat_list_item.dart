@@ -339,6 +339,26 @@ class ChatListItem extends StatelessWidget {
                                   plaintextBody: true,
                                   removeMarkdown: true,
                                 );
+                                // LJ fork: media with a caption previews the
+                                // caption (body differs from the filename).
+                                final caption = lastEvent?.content
+                                    .tryGet<String>('body');
+                                final fileName = lastEvent?.content
+                                    .tryGet<String>('filename');
+                                if (lastEvent != null &&
+                                    lastEvent.hasAttachment &&
+                                    fileName != null &&
+                                    caption != null &&
+                                    caption.isNotEmpty &&
+                                    caption != fileName) {
+                                  final icon = switch (lastEvent.messageType) {
+                                    MessageTypes.Image => '🖼️',
+                                    MessageTypes.Video => '🎞️',
+                                    MessageTypes.Audio => '🎵',
+                                    _ => '📎',
+                                  };
+                                  body = '$icon ${caption.split('\n').first}';
+                                }
                                 if (lastEvent != null &&
                                     body != null &&
                                     (!isDirectChat ||
