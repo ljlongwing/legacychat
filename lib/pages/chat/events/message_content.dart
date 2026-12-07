@@ -58,9 +58,11 @@ class MessageContent extends StatelessWidget {
           case MessageTypes.Image:
           case MessageTypes.Sticker:
             if (event.redacted) continue textmessage;
+            // Photos up to 512px (like other clients), but never wider than
+            // 70% of the window so they still fit on a phone.
             final maxSize = event.messageType == MessageTypes.Sticker
                 ? 128.0
-                : 256.0;
+                : min(512.0, MediaQuery.sizeOf(context).width * 0.7);
             final w = event.content
                 .tryGetMap<String, Object?>('info')
                 ?.tryGet<int>('w');
