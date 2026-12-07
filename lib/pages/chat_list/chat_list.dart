@@ -17,6 +17,7 @@ import 'package:fluffychat/utils/error_reporter.dart';
 import 'package:fluffychat/utils/localized_exception_extension.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
+import 'package:fluffychat/utils/room_hide_extension.dart';
 import 'package:fluffychat/utils/show_scaffold_dialog.dart';
 import 'package:fluffychat/utils/show_update_snackbar.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_modal_action_popup.dart';
@@ -41,7 +42,7 @@ import '../../config/setting_keys.dart';
 import '../../utils/url_launcher.dart';
 import '../../widgets/matrix.dart';
 
-enum ActiveFilter { allChats, unread, groups, messages, tag }
+enum ActiveFilter { allChats, unread, groups, messages, archived, blocked, tag }
 
 extension LocalizedActiveFilter on ActiveFilter {
   String toLocalizedString(BuildContext context) {
@@ -54,6 +55,10 @@ extension LocalizedActiveFilter on ActiveFilter {
         return L10n.of(context).unread;
       case ActiveFilter.groups:
         return L10n.of(context).groups;
+      case ActiveFilter.archived:
+        return L10n.of(context).archivedChats;
+      case ActiveFilter.blocked:
+        return L10n.of(context).blocked;
       case ActiveFilter.tag:
         throw 'Tags should not directly be displayed!';
     }
@@ -153,15 +158,22 @@ class ChatListController extends State<ChatList>
   bool Function(Room) getRoomFilterByActiveFilter(ActiveFilter activeFilter) {
     switch (activeFilter) {
       case ActiveFilter.allChats:
-        return (room) => true;
+        return (room) => !room.isHiddenFromInbox;
       case ActiveFilter.messages:
-        return (room) => !room.isSpace && room.isDirectChat;
+        return (room) =>
+            !room.isHiddenFromInbox && !room.isSpace && room.isDirectChat;
       case ActiveFilter.groups:
-        return (room) => !room.isSpace && !room.isDirectChat;
+        return (room) =>
+            !room.isHiddenFromInbox && !room.isSpace && !room.isDirectChat;
       case ActiveFilter.unread:
-        return (room) => room.isUnreadOrInvited;
+        return (room) => !room.isHiddenFromInbox && room.isUnreadOrInvited;
+      case ActiveFilter.archived:
+        return (room) => room.isInboxArchived && !room.isBlocked;
+      case ActiveFilter.blocked:
+        return (room) => room.isBlocked;
       case ActiveFilter.tag:
-        return (room) => room.tags.keys.contains(activeTag);
+        return (room) =>
+            !room.isHiddenFromInbox && room.tags.keys.contains(activeTag);
     }
   }
 
@@ -597,6 +609,44 @@ class ChatListController extends State<ChatList>
               ],
             ),
           ),
+          PopupMenuItem(
+            value: ChatContextAction.archive,
+            child: Row(
+              mainAxisSize: .min,
+              children: [
+                Icon(
+                  room.isInboxArchived
+                      ? Icons.unarchive_outlined
+                      : Icons.archive_outlined,
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  room.isInboxArchived
+                      ? L10n.of(context).unarchive
+                      : L10n.of(context).archive,
+                ),
+              ],
+            ),
+          ),
+          PopupMenuItem(
+            value: ChatContextAction.blockChat,
+            child: Row(
+              mainAxisSize: .min,
+              children: [
+                Icon(
+                  room.isBlocked
+                      ? Icons.check_circle_outline
+                      : Icons.block_outlined,
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  room.isBlocked
+                      ? L10n.of(context).unblock
+                      : L10n.of(context).block,
+                ),
+              ],
+            ),
+          ),
           if (!room.isLowPriority)
             PopupMenuItem(
               value: ChatContextAction.favorite,
@@ -773,6 +823,18 @@ class ChatListController extends State<ChatList>
           '/rooms/settings/security/ignorelist',
           extra: inviteEvent?.senderId,
         );
+      case ChatContextAction.archive:
+        await showFutureLoadingDialog(
+          context: context,
+          future: () => room.setInboxArchived(!room.isInboxArchived),
+        );
+        return;
+      case ChatContextAction.blockChat:
+        await showFutureLoadingDialog(
+          context: context,
+          future: () => room.setBlocked(!room.isBlocked),
+        );
+        return;
       case ChatContextAction.leave:
         final confirmed = await showOkCancelAlertDialog(
           context: context,
@@ -1089,5 +1151,7 @@ enum ChatContextAction {
   leave,
   addToSpace,
   block,
+  archive,
+  blockChat,
   showMore,
 }

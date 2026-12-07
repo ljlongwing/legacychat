@@ -189,6 +189,9 @@
     },
     "appLockDescription": "Lock the app when not using with a pin code",
     "archive": "Archive",
+    "unarchive": "Unarchive",
+    "archivedChats": "Archived",
+    "unblock": "Unblock",
     "@archive": {
         "type": "String",
         "placeholders": {}

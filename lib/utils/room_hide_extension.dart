@@ -1,0 +1,62 @@
+// SPDX-FileCopyrightText: 2019-Present Contributors to FluffyChat
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import 'package:matrix/matrix.dart';
+
+/// Per-room account data holding the archive/block state. Stored on the
+/// server, so it syncs across all of the user's devices.
+const _hideKey = 'im.fluffychat.hide';
+
+extension RoomHideExtension on Room {
+  Map<String, Object?> get _hide => roomAccountData[_hideKey]?.content ?? {};
+
+  int get _lastTs => lastEvent?.originServerTs.millisecondsSinceEpoch ?? 0;
+
+  /// Blocked: hidden from every list except "Blocked", muted server-side.
+  bool get isBlocked => _hide['blocked'] == true;
+
+  /// Archived: hidden until a message newer than the archive point arrives.
+  bool get isInboxArchived {
+    final at = _hide.tryGet<int>('archived_at');
+    return at != null && _lastTs <= at;
+  }
+
+  bool get isHiddenFromInbox => isBlocked || isInboxArchived;
+
+  Future<void> _setHide(Map<String, Object?> content) async {
+    final userId = client.userID!;
+    await client.setAccountDataPerRoom(userId, id, _hideKey, content);
+  }
+
+  Future<void> setInboxArchived(bool archived) {
+    final content = Map<String, Object?>.of(_hide);
+    if (archived) {
+      // The last message's own timestamp, so client/server clock skew can't
+      // hide a reply that arrives seconds later.
+      content['archived_at'] = _lastTs;
+    } else {
+      content.remove('archived_at');
+    }
+    return _setHide(content);
+  }
+
+  Future<void> setBlocked(bool blocked) async {
+    await setPushRuleState(
+      blocked ? PushRuleState.dontNotify : PushRuleState.notify,
+    );
+    final content = Map<String, Object?>.of(_hide);
+    if (blocked) {
+      content['blocked'] = true;
+    } else {
+      content.remove('blocked');
+    }
+    await _setHide(content);
+  }
+}
+
+/// Bridges backfill history as ordinary events, which the server pushes like
+/// new messages. Anything this old is history, not something to notify about.
+bool isTooOldToNotify(Event event) =>
+    DateTime.now().difference(event.originServerTs) >
+    const Duration(minutes: 10);

@@ -1,0 +1,90 @@
+// SPDX-FileCopyrightText: 2019-Present Contributors to FluffyChat
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import 'package:fluffychat/utils/room_hide_extension.dart';
+import 'package:flutter_test/flutter_test.dart';
+// ignore_for_file: depend_on_referenced_packages
+import 'package:matrix/matrix.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+void main() {
+  late Client client;
+  setUpAll(() async {
+    // No login/encryption needed: only room account data and timestamps.
+    client = Client(
+      'room_hide_test',
+      database: await MatrixSdkDatabase.init(
+        'test',
+        database: await databaseFactoryFfi.openDatabase(':memory:'),
+        sqfliteFactory: databaseFactoryFfi,
+      ),
+    );
+  });
+
+  Room roomWith({Map<String, Object?>? hide, int? lastTs}) {
+    final room = Room(id: '!r:example.org', client: client);
+    if (hide != null) {
+      room.roomAccountData['im.fluffychat.hide'] = BasicEvent(
+        type: 'im.fluffychat.hide',
+        content: hide,
+      );
+    }
+    if (lastTs != null) {
+      room.lastEvent = Event(
+        content: {'msgtype': 'm.text', 'body': 'hi'},
+        type: EventTypes.Message,
+        eventId: '\$e',
+        senderId: '@a:example.org',
+        originServerTs: DateTime.fromMillisecondsSinceEpoch(lastTs),
+        room: room,
+      );
+    }
+    return room;
+  }
+
+  test('plain room is visible', () {
+    final room = roomWith(lastTs: 1000);
+    expect(room.isInboxArchived, false);
+    expect(room.isBlocked, false);
+    expect(room.isHiddenFromInbox, false);
+  });
+
+  test('archived room stays hidden until a newer message', () {
+    expect(
+      roomWith(hide: {'archived_at': 1000}, lastTs: 1000).isInboxArchived,
+      true,
+    );
+    // backfilled history has old timestamps: still archived
+    expect(
+      roomWith(hide: {'archived_at': 1000}, lastTs: 500).isInboxArchived,
+      true,
+    );
+    // a new message brings it back
+    final back = roomWith(hide: {'archived_at': 1000}, lastTs: 1001);
+    expect(back.isInboxArchived, false);
+    expect(back.isHiddenFromInbox, false);
+  });
+
+  test('blocked room is hidden regardless of new messages', () {
+    final room = roomWith(hide: {'blocked': true}, lastTs: 999999);
+    expect(room.isBlocked, true);
+    expect(room.isHiddenFromInbox, true);
+  });
+
+  test('old events are not notified', () {
+    Event at(DateTime ts) => Event(
+      content: {'msgtype': 'm.text', 'body': 'hi'},
+      type: EventTypes.Message,
+      eventId: '\$e',
+      senderId: '@a:example.org',
+      originServerTs: ts,
+      room: roomWith(),
+    );
+    expect(isTooOldToNotify(at(DateTime.now())), false);
+    expect(
+      isTooOldToNotify(at(DateTime.now().subtract(const Duration(hours: 2)))),
+      true,
+    );
+  });
+}
