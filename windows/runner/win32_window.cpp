@@ -1,8 +1,27 @@
 #include "win32_window.h"
 
+#include <dwmapi.h>
 #include <flutter_windows.h>
 
 #include "resource.h"
+
+namespace {
+
+// LJ fork: dark title bar when Windows apps use dark mode (as in Flutter's
+// current runner template). 20 = DWMWA_USE_IMMERSIVE_DARK_MODE.
+constexpr DWORD kDwmUseImmersiveDarkMode = 20;
+
+void UpdateTitleBarTheme(HWND window) {
+  DWORD light = 1;
+  DWORD size = sizeof(light);
+  RegGetValue(HKEY_CURRENT_USER,
+              L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+              L"AppsUseLightTheme", RRF_RT_REG_DWORD, nullptr, &light, &size);
+  BOOL dark = light == 0;
+  DwmSetWindowAttribute(window, kDwmUseImmersiveDarkMode, &dark, sizeof(dark));
+}
+
+}  // namespace
 
 namespace {
 
@@ -126,6 +145,7 @@ bool Win32Window::CreateAndShow(const std::wstring& title,
     return false;
   }
 
+  UpdateTitleBarTheme(window);
   return OnCreate();
 }
 
@@ -182,6 +202,11 @@ Win32Window::MessageHandler(HWND hwnd,
       }
       return 0;
     }
+
+    case WM_SETTINGCHANGE:
+    case WM_DWMCOLORIZATIONCOLORCHANGED:
+      UpdateTitleBarTheme(hwnd);
+      break;
 
     case WM_ACTIVATE:
       if (child_content_ != nullptr) {
