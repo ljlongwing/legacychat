@@ -158,7 +158,8 @@ class ChatListController extends State<ChatList>
   bool Function(Room) getRoomFilterByActiveFilter(ActiveFilter activeFilter) {
     switch (activeFilter) {
       case ActiveFilter.allChats:
-        return (room) => !room.isHiddenFromInbox;
+        // Spaces already sit in the left rail; keep the list to chats.
+        return (room) => !room.isHiddenFromInbox && !room.isSpace;
       case ActiveFilter.messages:
         return (room) =>
             !room.isHiddenFromInbox && !room.isSpace && room.isDirectChat;
@@ -166,7 +167,8 @@ class ChatListController extends State<ChatList>
         return (room) =>
             !room.isHiddenFromInbox && !room.isSpace && !room.isDirectChat;
       case ActiveFilter.unread:
-        return (room) => !room.isHiddenFromInbox && room.isUnreadOrInvited;
+        return (room) =>
+            !room.isHiddenFromInbox && !room.isSpace && room.isUnreadOrInvited;
       case ActiveFilter.archived:
         return (room) => room.isInboxArchived && !room.isBlocked;
       case ActiveFilter.blocked:
