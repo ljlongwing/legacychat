@@ -10,6 +10,7 @@ import 'package:fluffychat/pages/chat/recording_input_row.dart';
 import 'package:fluffychat/pages/chat/recording_view_model.dart';
 import 'package:fluffychat/utils/other_party_can_receive.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
+import 'package:fluffychat/utils/room_bridge_extension.dart';
 import 'package:fluffychat/widgets/avatar.dart';
 import 'package:fluffychat/widgets/hover_builder.dart';
 import 'package:fluffychat/widgets/matrix.dart';
@@ -304,7 +305,12 @@ class ChatInputRow extends StatelessWidget {
                             top: 3.0,
                           ),
                           counter: const SizedBox.shrink(),
-                          hintText: controller.room.encrypted
+                          hintText: controller.room.bridgeProtocolName != null
+                              ? L10n.of(context).messageOnNetwork(
+                                  controller.room.getLocalizedDisplayname(),
+                                  controller.room.bridgeProtocolName!,
+                                )
+                              : controller.room.encrypted
                               ? L10n.of(context).encryptedMessage
                               : L10n.of(context).unencryptedMessage,
                           hintMaxLines: 1,

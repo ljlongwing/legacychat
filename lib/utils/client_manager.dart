@@ -130,6 +130,8 @@ abstract class ClientManager {
         'im.ponies.room_emotes',
         // To display call state in chat list
         MatrixRtcCallMember.eventType,
+        // To name the bridged network in the message composer
+        'm.bridge',
       },
       customImageResizer: PlatformInfos.supportsCustomImageResizer
           ? customImageResizer
