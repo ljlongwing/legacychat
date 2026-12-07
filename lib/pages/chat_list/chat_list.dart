@@ -193,9 +193,14 @@ class ChatListController extends State<ChatList>
     }
   }
 
-  List<Room> get filteredRooms => Matrix.of(
-    context,
-  ).client.rooms.where(getRoomFilterByActiveFilter(activeFilter)).toList();
+  List<Room> get filteredRooms => Matrix.of(context).client.rooms
+      .where(
+        // LJ fork: searching covers the inbox and Archived (not Blocked).
+        isSearchMode && searchController.text.trim().isNotEmpty
+            ? (room) => !room.isSpace && !room.isBlocked
+            : getRoomFilterByActiveFilter(activeFilter),
+      )
+      .toList();
 
   bool isSearchMode = false;
   Future<QueryPublicRoomsResponse>? publicRoomsResponse;
