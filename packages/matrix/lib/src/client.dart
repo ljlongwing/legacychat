@@ -3326,16 +3326,10 @@ class Client extends MatrixApi {
           break;
         }
 
-        // Is this event an edit of the last event? Otherwise ignore it.
-        if (event.relationshipType == RelationshipTypes.edit) {
-          if (event.relationshipEventId == room.lastEvent?.eventId ||
-              (room.lastEvent?.relationshipType == RelationshipTypes.edit &&
-                  event.relationshipEventId ==
-                      room.lastEvent?.relationshipEventId)) {
-            room.lastEvent = event;
-          }
-          break;
-        }
+        // LJ fork: edits never become the last event. Bridges edit old
+        // messages long after the fact (e.g. "Failed to bridge media"), and
+        // the edit's timestamp would sort the chat to the top as new.
+        if (event.relationshipType == RelationshipTypes.edit) break;
 
         // Is this event of an important type for the last event?
         if (!roomPreviewLastEvents.contains(event.type)) break;
