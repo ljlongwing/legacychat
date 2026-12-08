@@ -14,6 +14,7 @@ import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_file_extension.dar
 import 'package:fluffychat/utils/notification_background_handler.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/push_helper.dart';
+import 'package:fluffychat/utils/room_hide_extension.dart';
 import 'package:fluffychat/utils/uia_request_manager.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:fluffychat/widgets/fluffy_chat_app.dart';
@@ -304,6 +305,7 @@ class MatrixState extends State<Matrix> {
         L10n.of(context),
         flutterLocalNotificationsPlugin,
       );
+      markHiddenArchivedRoomsRead(c);
       // LJ fork: keep the launcher badge in step while the app is running.
       updateAppBadge(unreadMessageCount(c.rooms));
     });

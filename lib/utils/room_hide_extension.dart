@@ -57,6 +57,28 @@ extension RoomHideExtension on Room {
   }
 }
 
+final _markingRead = <String>{};
+
+/// LJ fork: an archived room stays hidden while its new events predate the
+/// archive point (bridge backfill), but the server still counts them as
+/// unread. Mark such rooms read so no badge counts what can't be seen.
+void markHiddenArchivedRoomsRead(Client client) {
+  for (final room in client.rooms) {
+    final last = room.lastEvent;
+    if (!room.isInboxArchived ||
+        room.notificationCount == 0 ||
+        last == null ||
+        last.eventId.startsWith('\$') == false ||
+        !_markingRead.add(room.id)) {
+      continue;
+    }
+    room
+        .setReadMarker(last.eventId, mRead: last.eventId)
+        .catchError((e) => Logs().w('Mark archived room read failed', e))
+        .whenComplete(() => _markingRead.remove(room.id));
+  }
+}
+
 /// Bridges backfill history as ordinary events, which the server pushes like
 /// new messages. Anything this old is history, not something to notify about.
 bool isTooOldToNotify(Event event) =>
