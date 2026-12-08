@@ -14,6 +14,7 @@ import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/widgets/app_lock.dart';
 import 'package:fluffychat/widgets/layouts/call_overlay.dart';
 import 'package:fluffychat/widgets/theme_builder.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
@@ -105,17 +106,29 @@ class FluffyChatApp extends StatelessWidget {
         ],
         supportedLocales: L10n.supportedLocales,
         routerConfig: router,
-        builder: (context, child) => AppLockWidget(
-          pincode: appLockSettings.pincode,
-          useBiometrics: appLockSettings.useBiometrics,
-          isLoggedIn: clients.any((client) => client.isLogged()),
-          // Need a navigator above the Matrix widget for
-          // displaying dialogs
-          child: Matrix(
-            clients: clients,
-            store: store,
-            child: CallOverlay(
-              child: testWidget ?? child ?? const SizedBox.shrink(),
+        // Numpad 0/Ins and ./Del (Num Lock off) arrive as numpad keys, so
+        // add the CUA copy/paste/cut combos for them too.
+        builder: (context, child) => Shortcuts(
+          shortcuts: const {
+            SingleActivator(LogicalKeyboardKey.numpad0, control: true):
+                CopySelectionTextIntent.copy,
+            SingleActivator(LogicalKeyboardKey.numpad0, shift: true):
+                PasteTextIntent(SelectionChangedCause.keyboard),
+            SingleActivator(LogicalKeyboardKey.numpadDecimal, shift: true):
+                CopySelectionTextIntent.cut(SelectionChangedCause.keyboard),
+          },
+          child: AppLockWidget(
+            pincode: appLockSettings.pincode,
+            useBiometrics: appLockSettings.useBiometrics,
+            isLoggedIn: clients.any((client) => client.isLogged()),
+            // Need a navigator above the Matrix widget for
+            // displaying dialogs
+            child: Matrix(
+              clients: clients,
+              store: store,
+              child: CallOverlay(
+                child: testWidget ?? child ?? const SizedBox.shrink(),
+              ),
             ),
           ),
         ),
