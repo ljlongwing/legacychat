@@ -367,7 +367,10 @@ class ChatListItem extends StatelessWidget {
                                   body = '$icon ${caption.split('\n').first}';
                                 }
                                 // One line, like Beeper: fold multi-line bodies.
-                                body = body?.replaceAll(RegExp(r'\s*\n\s*'), ' ');
+                                body = body?.replaceAll(
+                                  RegExp(r'\s*\n\s*'),
+                                  ' ',
+                                );
                                 if (lastEvent != null &&
                                     body != null &&
                                     (!isDirectChat ||

@@ -440,6 +440,16 @@ class ChatController extends State<ChatPageWithRoom>
     );
   }
 
+  /// LJ fork: Esc backs out one step: selection, emoji picker, reply,
+  /// thread, then closes the chat.
+  void escapeAction() {
+    if (selectMode) return clearSelectedEvents();
+    if (showEmojiPicker) return hideEmojiPicker();
+    if (replyEvent != null) return setState(() => replyEvent = null);
+    if (activeThreadId != null) return closeThread();
+    context.go('/rooms');
+  }
+
   KeyEventResult _customEnterKeyHandling(FocusNode node, KeyEvent evt) {
     if (evt is KeyDownEvent &&
         evt.logicalKey == LogicalKeyboardKey.arrowUp &&
@@ -455,6 +465,11 @@ class ChatController extends State<ChatPageWithRoom>
         evt.logicalKey == LogicalKeyboardKey.escape &&
         editEvent != null) {
       _cancelEditWithConfirmation();
+      return KeyEventResult.handled;
+    }
+
+    if (evt is KeyDownEvent && evt.logicalKey == LogicalKeyboardKey.escape) {
+      escapeAction();
       return KeyEventResult.handled;
     }
 

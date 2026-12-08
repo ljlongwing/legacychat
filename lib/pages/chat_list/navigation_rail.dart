@@ -10,6 +10,7 @@ import 'package:fluffychat/pages/chat_list/chat_list.dart';
 import 'package:fluffychat/pages/chat_list/navi_rail_item.dart';
 import 'package:fluffychat/pages/chat_list/start_chat_fab.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
+import 'package:fluffychat/utils/room_hide_extension.dart';
 import 'package:fluffychat/utils/stream_extension.dart';
 import 'package:fluffychat/widgets/avatar.dart';
 import 'package:fluffychat/widgets/matrix.dart';
@@ -80,7 +81,9 @@ class SpacesNavigationRail extends StatelessWidget {
                               child: Icon(Icons.forum),
                             ),
                             toolTip: L10n.of(context).chats,
-                            unreadBadgeFilter: (room) => true,
+                            // Same rooms as the Unread filter: not archived/blocked, no spaces.
+                            unreadBadgeFilter: (room) =>
+                                !room.isHiddenFromInbox && !room.isSpace,
                           );
                         }
                         // LJ fork: Archived and Blocked lists under Chats.
@@ -132,7 +135,8 @@ class SpacesNavigationRail extends StatelessWidget {
                           isSelected: activeSpaceId == space.id,
                           onTap: () => onGoToSpaceId(allSpaces[i].id),
                           unreadBadgeFilter: (room) =>
-                              spaceChildrenIds.contains(room.id),
+                              spaceChildrenIds.contains(room.id) &&
+                              !room.isHiddenFromInbox,
                           icon: Avatar(
                             mxContent: allSpaces[i].avatar,
                             name: displayname,
