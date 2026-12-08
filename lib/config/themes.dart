@@ -14,7 +14,7 @@ abstract class FluffyThemes {
   // Use the whole window for the timeline: others on the left, own on the right.
   static const double maxTimelineWidth = double.infinity;
 
-  static const double navRailWidth = 80.0;
+  static const double navRailWidth = 56.0; // LJ fork: compact rail (was 80)
 
   static bool isColumnModeByWidth(double width) =>
       width > columnWidth * 2 + navRailWidth;

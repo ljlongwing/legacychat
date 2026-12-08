@@ -73,11 +73,11 @@ class SpacesNavigationRail extends StatelessWidget {
                                 activeSpaceId == null && !hiddenListOpen,
                             onTap: onGoToChats,
                             icon: const Padding(
-                              padding: EdgeInsets.all(12.0),
+                              padding: EdgeInsets.all(6.0),
                               child: Icon(Icons.forum_outlined),
                             ),
                             selectedIcon: const Padding(
-                              padding: EdgeInsets.all(12.0),
+                              padding: EdgeInsets.all(6.0),
                               child: Icon(Icons.forum),
                             ),
                             toolTip: L10n.of(context).chats,
@@ -96,7 +96,7 @@ class SpacesNavigationRail extends StatelessWidget {
                                 activeSpaceId == null && activeFilter == filter,
                             onTap: () => onGoToFilter(filter),
                             icon: Padding(
-                              padding: const EdgeInsets.all(12.0),
+                              padding: const EdgeInsets.all(6.0),
                               child: Icon(
                                 i == 1
                                     ? Icons.archive_outlined
@@ -104,7 +104,7 @@ class SpacesNavigationRail extends StatelessWidget {
                               ),
                             ),
                             selectedIcon: Padding(
-                              padding: const EdgeInsets.all(12.0),
+                              padding: const EdgeInsets.all(6.0),
                               child: Icon(i == 1 ? Icons.archive : Icons.block),
                             ),
                             toolTip: filter.toLocalizedString(context),
@@ -116,7 +116,7 @@ class SpacesNavigationRail extends StatelessWidget {
                             isSelected: false,
                             onTap: () => context.go('/rooms/newspace'),
                             icon: const Padding(
-                              padding: EdgeInsets.all(12.0),
+                              padding: EdgeInsets.all(6.0),
                               child: Icon(Icons.add),
                             ),
                             toolTip: L10n.of(context).createNewSpace,
@@ -140,7 +140,7 @@ class SpacesNavigationRail extends StatelessWidget {
                           icon: Avatar(
                             mxContent: allSpaces[i].avatar,
                             name: displayname,
-                            //size: 36,
+                            size: 34,
                             shapeBorder: RoundedSuperellipseBorder(
                               side: BorderSide(
                                 width: 1,
@@ -160,7 +160,7 @@ class SpacesNavigationRail extends StatelessWidget {
                   ),
                   if (FluffyThemes.isColumnMode(context))
                     Padding(
-                      padding: const EdgeInsets.all(12.0),
+                      padding: const EdgeInsets.all(6.0),
                       child: StartChatFab(),
                     ),
                 ],

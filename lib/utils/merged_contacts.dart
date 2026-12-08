@@ -6,43 +6,93 @@ import 'package:collection/collection.dart';
 import 'package:matrix/matrix.dart';
 
 /// LJ fork: chats on different networks that are the same person, shown as
-/// one chat. Kept in account data so every device shares the same groups.
+/// one chat, optionally under a name of the user's choice.
+class MergedGroup {
+  final List<String> rooms;
+  final String? name;
+
+  const MergedGroup(this.rooms, [this.name]);
+
+  /// Accepts the first format too: a bare list of room ids.
+  static MergedGroup? fromJson(Object? json) => switch (json) {
+    List() => MergedGroup(json.whereType<String>().toList()),
+    Map() => MergedGroup(
+      (json['rooms'] as List? ?? const []).whereType<String>().toList(),
+      json['name'] is String && (json['name'] as String).isNotEmpty
+          ? json['name'] as String
+          : null,
+    ),
+    _ => null,
+  };
+
+  Map<String, Object?> toJson() => {'rooms': rooms, 'name': ?name};
+}
+
+/// Groups live in account data so every device shares them.
 extension MergedContacts on Client {
   static const accountDataType = 'tech.mylegacy.merged_contacts';
 
-  List<List<String>> get mergedGroups => [
-    for (final group
+  List<MergedGroup> get mergedGroups => [
+    for (final json
         in accountData[accountDataType]?.content.tryGetList<Object?>(
               'groups',
             ) ??
             const [])
-      if (group is List) group.whereType<String>().toList(),
+      ?MergedGroup.fromJson(json),
   ];
 
-  /// The joined rooms merged with [roomId], not including that room.
-  List<Room> mergedWith(String roomId) {
-    final group = mergedGroups.firstWhereOrNull((g) => g.contains(roomId));
-    if (group == null) return const [];
-    return [
-      for (final id in group)
-        if (id != roomId) ?getRoomById(id),
-    ];
-  }
+  MergedGroup? mergedGroupOf(String roomId) =>
+      mergedGroups.firstWhereOrNull((g) => g.rooms.contains(roomId));
 
-  Future<void> mergeRooms(String a, String b) {
+  /// The joined rooms merged with [roomId], not including that room.
+  List<Room> mergedWith(String roomId) => [
+    for (final id in mergedGroupOf(roomId)?.rooms ?? const <String>[])
+      if (id != roomId) ?getRoomById(id),
+  ];
+
+  /// The name the user gave the merged contact [roomId] belongs to.
+  String? mergedName(String roomId) => mergedGroupOf(roomId)?.name;
+
+  /// Merges [roomId] and [others], and any groups they were already in.
+  Future<void> mergeRooms(String roomId, List<String> others) {
+    final ids = {roomId, ...others};
     final groups = mergedGroups;
-    final groupA = groups.firstWhereOrNull((g) => g.contains(a)) ?? [a];
-    final groupB = groups.firstWhereOrNull((g) => g.contains(b)) ?? [b];
-    groups.removeWhere((g) => g.contains(a) || g.contains(b));
-    groups.add({...groupA, ...groupB}.toList());
+    final touched = groups.where((g) => g.rooms.any(ids.contains)).toList();
+    groups.removeWhere(touched.contains);
+    groups.add(
+      MergedGroup(
+        {...touched.expand((g) => g.rooms), ...ids}.toList(),
+        touched.map((g) => g.name).nonNulls.firstOrNull,
+      ),
+    );
     return _saveMergedGroups(groups);
   }
 
-  Future<void> unmergeGroup(String roomId) =>
-      _saveMergedGroups(mergedGroups..removeWhere((g) => g.contains(roomId)));
+  /// An empty [name] goes back to the chat's own name.
+  Future<void> renameMergedGroup(String roomId, String name) {
+    final trimmed = name.trim();
+    return _saveMergedGroups([
+      for (final g in mergedGroups)
+        g.rooms.contains(roomId)
+            ? MergedGroup(g.rooms, trimmed.isEmpty ? null : trimmed)
+            : g,
+    ]);
+  }
 
-  Future<void> _saveMergedGroups(List<List<String>> groups) =>
-      setAccountData(userID!, accountDataType, {'groups': groups});
+  Future<void> unmergeGroup(String roomId) => _saveMergedGroups(
+    mergedGroups..removeWhere((g) => g.rooms.contains(roomId)),
+  );
+
+  Future<void> _saveMergedGroups(List<MergedGroup> groups) =>
+      setAccountData(userID!, accountDataType, {
+        'groups': [for (final g in groups) g.toJson()],
+      });
+}
+
+extension MergedRoomName on Room {
+  /// The merged contact's chosen name, else the room's own name.
+  String mergedDisplayname(MatrixLocalizations i18n) =>
+      client.mergedName(id) ?? getLocalizedDisplayname(i18n);
 }
 
 extension MergedRoomList on List<Room> {
@@ -55,7 +105,7 @@ extension MergedRoomList on List<Room> {
     final byId = {for (final room in this) room.id: room};
     final hidden = <String>{};
     for (final group in groups) {
-      final present = group.map((id) => byId[id]).nonNulls.toList();
+      final present = group.rooms.map((id) => byId[id]).nonNulls.toList();
       if (present.length < 2) continue;
       final keep = present.reduce(
         (a, b) => b.latestEventReceivedTime.isAfter(a.latestEventReceivedTime)

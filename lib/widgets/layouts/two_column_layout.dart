@@ -34,10 +34,11 @@ class TwoColumnLayout extends StatelessWidget {
             valueListenable: _listWidth,
             builder: (context, listWidth, _) {
               // Keep at least 400 px for the chat itself.
-              final maxWidth = (constraints.maxWidth -
-                      400 -
-                      (hasNavigationRail ? FluffyThemes.navRailWidth : 0))
-                  .clamp(260.0, double.infinity);
+              final maxWidth =
+                  (constraints.maxWidth -
+                          400 -
+                          (hasNavigationRail ? FluffyThemes.navRailWidth : 0))
+                      .clamp(260.0, double.infinity);
               final width = listWidth.clamp(260.0, maxWidth);
               return Row(
                 children: [

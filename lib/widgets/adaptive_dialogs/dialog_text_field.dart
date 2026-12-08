@@ -25,6 +25,7 @@ class DialogTextField extends StatelessWidget {
   final bool autocorrect = true;
   final bool readOnly;
   final TextStyle? textStyle;
+  final ValueChanged<String>? onSubmitted;
 
   const DialogTextField({
     super.key,
@@ -43,6 +44,7 @@ class DialogTextField extends StatelessWidget {
     this.obscureText = false,
     this.readOnly = false,
     this.textStyle,
+    this.onSubmitted,
   });
 
   @override
@@ -62,6 +64,7 @@ class DialogTextField extends StatelessWidget {
           obscureText: obscureText,
           minLines: minLines,
           maxLines: maxLines,
+          onSubmitted: onSubmitted,
           maxLength: maxLength,
           keyboardType: keyboardType,
           autocorrect: autocorrect,
@@ -98,6 +101,7 @@ class DialogTextField extends StatelessWidget {
                 obscureText: obscureText,
                 minLines: minLines,
                 maxLines: maxLines,
+                onSubmitted: onSubmitted,
                 maxLength: maxLength,
                 keyboardType: keyboardType,
                 autocorrect: autocorrect,

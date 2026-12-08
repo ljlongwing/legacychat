@@ -39,13 +39,13 @@ class NaviRailItem extends StatelessWidget {
     return HoverBuilder(
       builder: (context, hovered) {
         return SizedBox(
-          height: 64,
+          height: 44,
           width: FluffyThemes.navRailWidth,
           child: Stack(
             children: [
               Positioned(
-                top: 8,
-                bottom: 8,
+                top: 6,
+                bottom: 6,
                 left: 0,
                 child: AnimatedContainer(
                   width: isSelected
@@ -84,8 +84,8 @@ class NaviRailItem extends StatelessWidget {
                             : UnreadRoomsBadge(
                                 filter: unreadBadgeFilter,
                                 badgePosition: BadgePosition.topEnd(
-                                  top: -12,
-                                  end: -8,
+                                  top: -8,
+                                  end: -6,
                                 ),
                                 child: icon,
                               ),

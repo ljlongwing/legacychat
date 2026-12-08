@@ -9,6 +9,7 @@ import 'package:fluffychat/pages/chat_list/active_call_indicator.dart';
 import 'package:fluffychat/pages/chat_list/unread_bubble.dart';
 import 'package:fluffychat/utils/matrix_live_kit_calls/matrix_live_kit_call.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
+import 'package:fluffychat/utils/merged_contacts.dart';
 import 'package:fluffychat/utils/room_status_extension.dart';
 import 'package:fluffychat/widgets/hover_builder.dart';
 import 'package:fluffychat/widgets/typing_animation.dart';
@@ -56,9 +57,7 @@ class ChatListItem extends StatelessWidget {
     final backgroundColor = activeChat
         ? theme.colorScheme.secondaryContainer
         : null;
-    final displayname = room.getLocalizedDisplayname(
-      MatrixLocals(L10n.of(context)),
-    );
+    final displayname = room.mergedDisplayname(MatrixLocals(L10n.of(context)));
     final filter = this.filter;
     if (filter != null && !displayname.toLowerCase().contains(filter)) {
       return const SizedBox.shrink();
@@ -67,7 +66,6 @@ class ChatListItem extends StatelessWidget {
     final needLastEventSender =
         lastEvent != null &&
         room.getState(EventTypes.RoomMember, lastEvent.senderId) == null;
-    final space = this.space;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -99,67 +97,28 @@ class ChatListItem extends StatelessWidget {
                       height: _avatarSize,
                       child: Stack(
                         children: [
-                          if (space != null)
-                            Positioned(
-                              top: 0,
-                              left: 0,
-                              child: Avatar(
-                                shapeBorder: RoundedSuperellipseBorder(
-                                  side: BorderSide(
-                                    width: 2,
-                                    color:
-                                        backgroundColor ??
-                                        theme.colorScheme.surface,
-                                  ),
-                                  borderRadius: BorderRadius.circular(
-                                    AppConfig.spaceBorderRadius * 0.75,
-                                  ),
-                                ),
-                                borderRadius: BorderRadius.circular(
-                                  AppConfig.spaceBorderRadius * 0.75,
-                                ),
-                                mxContent: space.avatar,
-                                size: _avatarSize * 0.75,
-                                name: space.getLocalizedDisplayname(),
-                                onTap: () => onLongPress?.call(context),
-                              ),
-                            ),
                           Positioned(
                             bottom: 0,
                             right: 0,
                             child: Avatar(
-                              shapeBorder: space == null
-                                  ? room.isSpace
-                                        ? RoundedSuperellipseBorder(
-                                            side: BorderSide(
-                                              width: 1,
-                                              color: theme.dividerColor,
-                                            ),
-                                            borderRadius: BorderRadius.circular(
-                                              AppConfig.spaceBorderRadius,
-                                            ),
-                                          )
-                                        : null
-                                  : RoundedRectangleBorder(
+                              shapeBorder: room.isSpace
+                                  ? RoundedSuperellipseBorder(
                                       side: BorderSide(
-                                        width: 2,
-                                        color:
-                                            backgroundColor ??
-                                            theme.colorScheme.surface,
+                                        width: 1,
+                                        color: theme.dividerColor,
                                       ),
                                       borderRadius: BorderRadius.circular(
-                                        _avatarSize,
+                                        AppConfig.spaceBorderRadius,
                                       ),
-                                    ),
+                                    )
+                                  : null,
                               borderRadius: room.isSpace
                                   ? BorderRadius.circular(
                                       AppConfig.spaceBorderRadius,
                                     )
                                   : null,
                               mxContent: room.avatar,
-                              size: space != null
-                                  ? _avatarSize * 0.75
-                                  : _avatarSize,
+                              size: _avatarSize,
                               name: displayname,
                               presenceUserId: directChatMatrixId,
                               presenceBackgroundColor: backgroundColor,

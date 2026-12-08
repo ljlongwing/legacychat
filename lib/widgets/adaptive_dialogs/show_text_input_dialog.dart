@@ -38,6 +38,16 @@ Future<String?> showTextInputDialog({
     useRootNavigator: useRootNavigator,
     builder: (context) {
       final error = ValueNotifier<String?>(null);
+      void submit() {
+        final input = controller.text;
+        final errorText = validator?.call(input);
+        if (errorText != null) {
+          error.value = errorText;
+          return;
+        }
+        Navigator.of(context).pop<String>(input);
+      }
+
       return AlertDialog.adaptive(
         title: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 256),
@@ -79,6 +89,8 @@ Future<String?> showTextInputDialog({
                     maxLength: maxLength,
                     keyboardType: keyboardType,
                     obscureText: obscureText,
+                    // Enter confirms when the field is one line.
+                    onSubmitted: maxLines == 1 ? (_) => submit() : null,
                   );
                 },
               ),
@@ -91,15 +103,7 @@ Future<String?> showTextInputDialog({
             child: Text(cancelLabel ?? L10n.of(context).cancel),
           ),
           AdaptiveDialogAction(
-            onPressed: () {
-              final input = controller.text;
-              final errorText = validator?.call(input);
-              if (errorText != null) {
-                error.value = errorText;
-                return;
-              }
-              Navigator.of(context).pop<String>(input);
-            },
+            onPressed: submit,
             autofocus: true,
             child: Text(
               okLabel ?? L10n.of(context).ok,

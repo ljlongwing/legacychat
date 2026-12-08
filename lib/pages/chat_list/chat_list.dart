@@ -13,12 +13,12 @@ import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat_list/chat_list_view.dart';
+import 'package:fluffychat/pages/chat_list/merge_contacts_dialog.dart';
 import 'package:fluffychat/utils/error_reporter.dart';
 import 'package:fluffychat/utils/localized_exception_extension.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/merged_contacts.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
-import 'package:fluffychat/utils/room_bridge_extension.dart';
 import 'package:fluffychat/utils/room_hide_extension.dart';
 import 'package:fluffychat/utils/show_scaffold_dialog.dart';
 import 'package:fluffychat/utils/show_update_snackbar.dart';
@@ -704,6 +704,18 @@ class ChatListController extends State<ChatList>
           ),
           if (room.client.mergedWith(room.id).isNotEmpty)
             const PopupMenuItem(
+              value: ChatContextAction.renameMerged,
+              child: Row(
+                mainAxisSize: .min,
+                children: [
+                  Icon(Icons.drive_file_rename_outline),
+                  SizedBox(width: 12),
+                  Text('Rename merged contact'),
+                ],
+              ),
+            ),
+          if (room.client.mergedWith(room.id).isNotEmpty)
+            const PopupMenuItem(
               value: ChatContextAction.unmerge,
               child: Row(
                 mainAxisSize: .min,
@@ -969,11 +981,28 @@ class ChatListController extends State<ChatList>
         );
         return;
       case ChatContextAction.merge:
-        final otherId = await _pickRoomToMerge(room);
-        if (otherId == null || !mounted) return;
+        final others = await showMergeContactsDialog(context, room);
+        if (others == null || !mounted) return;
         await showFutureLoadingDialog(
           context: context,
-          future: () => room.client.mergeRooms(room.id, otherId),
+          future: () => room.client.mergeRooms(room.id, others),
+        );
+        return;
+      case ChatContextAction.renameMerged:
+        final name = await showTextInputDialog(
+          context: context,
+          title: 'Rename merged contact',
+          message: "Leave empty to use the chat's own name.",
+          initialText: room.client.mergedName(room.id),
+          hintText: room.getLocalizedDisplayname(
+            MatrixLocals(L10n.of(context)),
+          ),
+          maxLines: 1,
+        );
+        if (name == null || !mounted) return;
+        await showFutureLoadingDialog(
+          context: context,
+          future: () => room.client.renameMergedGroup(room.id, name),
         );
         return;
       case ChatContextAction.unmerge:
@@ -986,65 +1015,6 @@ class ChatListController extends State<ChatList>
       case ChatContextAction.showMore:
         throw ('Should not be handled!');
     }
-  }
-
-  /// Room id of the chat to merge [room] with: same-name chats first, then a
-  /// search over every other chat.
-  Future<String?> _pickRoomToMerge(Room room) async {
-    final l10n = MatrixLocals(L10n.of(context));
-    final taken = {
-      room.id,
-      ...room.client.mergedWith(room.id).map((r) => r.id),
-    };
-    final candidates = room.client.rooms
-        .where((r) => !r.isSpace && !taken.contains(r.id))
-        .toList();
-    String label(Room r) {
-      final network = r.bridgeProtocolName;
-      final name = r.getLocalizedDisplayname(l10n);
-      return network == null ? name : '$name · $network';
-    }
-
-    List<Room> matching(String query) {
-      final words = query.toLowerCase().split(RegExp(r'\s+'))
-        ..removeWhere((w) => w.length < 3);
-      return candidates
-          .where(
-            (r) => words.any(
-              r.getLocalizedDisplayname(l10n).toLowerCase().contains,
-            ),
-          )
-          .toList();
-    }
-
-    const searchValue = '';
-    final picked = await showModalActionPopup<String>(
-      context: context,
-      title: 'Merge ${room.getLocalizedDisplayname(l10n)} with…',
-      actions: [
-        for (final r in matching(room.getLocalizedDisplayname(l10n)).take(15))
-          AdaptiveModalAction(label: label(r), value: r.id),
-        AdaptiveModalAction(label: 'Search other chats…', value: searchValue),
-      ],
-    );
-    if (picked != searchValue || !mounted) return picked;
-
-    final query = await showTextInputDialog(
-      context: context,
-      title: 'Search chats',
-      hintText: L10n.of(context).search,
-    );
-    if (query == null || !mounted) return null;
-    final results = matching(query);
-    if (results.isEmpty) return null;
-    return showModalActionPopup<String>(
-      context: context,
-      title: 'Merge ${room.getLocalizedDisplayname(l10n)} with…',
-      actions: [
-        for (final r in results.take(30))
-          AdaptiveModalAction(label: label(r), value: r.id),
-      ],
-    );
   }
 
   Map<String, int> roomTags = {};
@@ -1277,6 +1247,7 @@ enum ChatContextAction {
   archive,
   blockChat,
   merge,
+  renameMerged,
   unmerge,
   showMore,
 }
