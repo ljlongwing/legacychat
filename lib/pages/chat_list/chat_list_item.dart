@@ -20,7 +20,7 @@ import '../../utils/date_time_extension.dart';
 import '../../widgets/avatar.dart';
 
 // LJ fork: denser rows, closer to Beeper (was 48 px avatar, 16 px padding).
-const double _avatarSize = 40;
+const double _avatarSize = 34;
 
 class ChatListItem extends StatelessWidget {
   final Room room;
@@ -82,8 +82,11 @@ class ChatListItem extends StatelessWidget {
             onSecondaryTap: () => onLongPress?.call(context),
             child: HoverBuilder(
               builder: (context, listTileHovered) => ListTile(
-                minVerticalPadding: 6,
-                visualDensity: VisualDensity.compact,
+                minVerticalPadding: 3,
+                dense: true,
+                visualDensity: const VisualDensity(vertical: -4),
+                horizontalTitleGap: 10,
+                minLeadingWidth: _avatarSize,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 8),
                 onLongPress: () => onLongPress?.call(context),
                 leading: HoverBuilder(
@@ -193,6 +196,10 @@ class ChatListItem extends StatelessWidget {
                     Expanded(
                       child: Text(
                         displayname,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         softWrap: false,
@@ -359,6 +366,8 @@ class ChatListItem extends StatelessWidget {
                                   };
                                   body = '$icon ${caption.split('\n').first}';
                                 }
+                                // One line, like Beeper: fold multi-line bodies.
+                                body = body?.replaceAll(RegExp(r'\s*\n\s*'), ' ');
                                 if (lastEvent != null &&
                                     body != null &&
                                     (!isDirectChat ||
@@ -392,9 +401,10 @@ class ChatListItem extends StatelessWidget {
                                                   ).inviteGroupChat)
                                       : body ?? L10n.of(context).noMessagesYet,
                                   softWrap: false,
-                                  maxLines: room.notificationCount >= 1 ? 2 : 1,
+                                  maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
+                                    fontSize: 13,
                                     decoration: room.lastEvent?.redacted == true
                                         ? TextDecoration.lineThrough
                                         : null,

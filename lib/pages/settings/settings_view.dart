@@ -9,6 +9,7 @@ import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/fluffy_share.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/widgets/avatar.dart';
+import 'package:fluffychat/widgets/future_loading_dialog.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -246,6 +247,16 @@ class SettingsView extends StatelessWidget {
               tileColor: activeRoute.startsWith('/rooms/settings/homeserver')
                   ? theme.colorScheme.surfaceContainerHigh
                   : null,
+            ),
+            // LJ fork: resync after bridge rooms are purged/recreated with the
+            // same ID (stale previews). Keeps inbound encryption keys.
+            ListTile(
+              leading: const Icon(Icons.cached_outlined),
+              title: const Text('Clear cache and resync'),
+              onTap: () => showFutureLoadingDialog(
+                context: context,
+                future: Matrix.of(context).client.clearCache,
+              ),
             ),
             ListTile(
               leading: const Icon(Icons.privacy_tip_outlined),
