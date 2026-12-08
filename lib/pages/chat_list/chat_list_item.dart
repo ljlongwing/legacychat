@@ -81,7 +81,10 @@ class ChatListItem extends StatelessWidget {
             onSecondaryTap: () => onLongPress?.call(context),
             child: HoverBuilder(
               builder: (context, listTileHovered) => ListTile(
-                minVerticalPadding: 3,
+                // 5 (was 3): with 3 the row was shorter than the avatar
+                // and the rounded row clip cut off the top of the circle.
+                minVerticalPadding: 5,
+                titleAlignment: ListTileTitleAlignment.center,
                 dense: true,
                 visualDensity: const VisualDensity(vertical: -4),
                 horizontalTitleGap: 10,
