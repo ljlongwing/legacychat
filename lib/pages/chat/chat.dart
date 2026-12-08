@@ -1641,7 +1641,7 @@ class ChatController extends State<ChatPageWithRoom>
     if (text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Type the message first, then Send later.'),
+          content: Text('Type the message first, then right-click or hold Send to send later.'),
         ),
       );
       return;

@@ -3329,7 +3329,23 @@ class Client extends MatrixApi {
         // LJ fork: edits never become the last event. Bridges edit old
         // messages long after the fact (e.g. "Failed to bridge media"), and
         // the edit's timestamp would sort the chat to the top as new.
-        if (event.relationshipType == RelationshipTypes.edit) break;
+        // An edit of the current last event (e.g. "Waiting for attachment" →
+        // the image) updates its content in place, keeping its timestamp.
+        if (event.relationshipType == RelationshipTypes.edit) {
+          final last = room.lastEvent;
+          final newContent = event.content.tryGetMap<String, Object?>(
+            'm.new_content',
+          );
+          if (last != null &&
+              newContent != null &&
+              event.relationshipEventId == last.eventId) {
+            room.lastEvent = Event.fromJson(
+              last.toJson()..['content'] = Map<String, Object?>.from(newContent),
+              room,
+            );
+          }
+          break;
+        }
 
         // Is this event of an important type for the last event?
         if (!roomPreviewLastEvents.contains(event.type)) break;

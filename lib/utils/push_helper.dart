@@ -163,6 +163,17 @@ Future<void> _tryPushHelper(
         l10n,
         flutterLocalNotificationsPlugin,
       );
+      // LJ fork: the read receipt may have come in an earlier sync, so also
+      // clear every chat that has nothing unread now (read on another device).
+      if (PlatformInfos.isAndroid) {
+        for (final room in client.rooms) {
+          if (room.notificationCount == 0) {
+            await flutterLocalNotificationsPlugin.cancel(
+              id: '${clientName}_${room.id}'.hashCode,
+            );
+          }
+        }
+      }
     }
     return;
   }
