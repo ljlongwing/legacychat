@@ -5,6 +5,7 @@
 
 import 'package:collection/collection.dart' show IterableExtension;
 import 'package:fluffychat/config/app_config.dart';
+import 'package:fluffychat/utils/ios_tapback.dart';
 import 'package:fluffychat/utils/reaction_usage.dart';
 import 'package:fluffychat/widgets/avatar.dart';
 import 'package:fluffychat/widgets/future_loading_dialog.dart';
@@ -45,6 +46,21 @@ class MessageReactions extends StatelessWidget {
         reactionMap[key]!.reactors!.add(e.senderFromMemoryOrFallback);
         reactionMap[key]!.reacted |= e.senderId == e.room.client.userID;
       }
+    }
+
+    // LJ fork: iPhone tapbacks (SMS text) matched to this message.
+    final tapbacks =
+        tapbackIndex(timeline.events).byTarget[event.eventId] ??
+        <(Event, IosTapback)>[];
+    for (final (e, tb) in tapbacks) {
+      final entry = reactionMap[tb.emoji] ??= _ReactionEntry(
+        key: tb.emoji,
+        count: 0,
+        reacted: false,
+        reactors: [],
+      );
+      entry.count++;
+      entry.reactors!.add(e.senderFromMemoryOrFallback);
     }
 
     final reactionList = reactionMap.values.toList();

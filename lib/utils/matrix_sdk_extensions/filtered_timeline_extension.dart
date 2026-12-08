@@ -4,25 +4,31 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'package:fluffychat/config/setting_keys.dart';
+import 'package:fluffychat/utils/ios_tapback.dart';
 import 'package:matrix/matrix.dart';
 
 extension VisibleInGuiExtension on List<Event> {
   List<Event> filterByVisibleInGui({
     String? exceptionEventId,
     String? threadId,
-  }) => where((event) {
-    if (threadId != null &&
-        event.relationshipType != RelationshipTypes.reaction) {
-      if ((event.relationshipType != RelationshipTypes.thread ||
-              event.relationshipEventId != threadId) &&
-          event.eventId != threadId) {
+  }) {
+    // LJ fork: iPhone tapbacks matched to a message show as reactions there.
+    final tapbacks = tapbackIndex(this).hidden;
+    return where((event) {
+      if (tapbacks.contains(event.eventId)) return false;
+      if (threadId != null &&
+          event.relationshipType != RelationshipTypes.reaction) {
+        if ((event.relationshipType != RelationshipTypes.thread ||
+                event.relationshipEventId != threadId) &&
+            event.eventId != threadId) {
+          return false;
+        }
+      } else if (event.relationshipType == RelationshipTypes.thread) {
         return false;
       }
-    } else if (event.relationshipType == RelationshipTypes.thread) {
-      return false;
-    }
-    return event.isVisibleInGui || event.eventId == exceptionEventId;
-  }).toList();
+      return event.isVisibleInGui || event.eventId == exceptionEventId;
+    }).toList();
+  }
 }
 
 extension IsStateExtension on Event {

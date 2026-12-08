@@ -21,6 +21,14 @@ extension RoomBridgeExtension on Room {
           ?.tryGet<String>('displayname');
       if (name != null && name.isNotEmpty) return name;
     }
+    // LJ fork: a direct chat with someone on another Matrix server (no
+    // bridge) is named after that server, e.g. a Beeper account.
+    final other = directChatMatrixID?.domain;
+    if (other != null && other != client.userID?.domain) {
+      return other == 'beeper.com' || other.endsWith('.beeper.com')
+          ? 'Beeper'
+          : 'Matrix ($other)';
+    }
     return null;
   }
 }
