@@ -3340,7 +3340,8 @@ class Client extends MatrixApi {
               newContent != null &&
               event.relationshipEventId == last.eventId) {
             room.lastEvent = Event.fromJson(
-              last.toJson()..['content'] = Map<String, Object?>.from(newContent),
+              last.toJson()
+                ..['content'] = Map<String, Object?>.from(newContent),
               room,
             );
           }
