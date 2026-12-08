@@ -15,12 +15,14 @@ import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat/chat_view.dart';
 import 'package:fluffychat/pages/chat/event_info_dialog.dart';
+import 'package:fluffychat/pages/chat/input_bar.dart';
 import 'package:fluffychat/pages/chat/send_later_dialog.dart';
 import 'package:fluffychat/pages/chat/start_poll_bottom_sheet.dart';
 import 'package:fluffychat/pages/chat/trust_user_key_dialog.dart';
 import 'package:fluffychat/pages/chat/utils/web_file_to_x_file.dart';
 import 'package:fluffychat/pages/chat_details/chat_details.dart';
 import 'package:fluffychat/utils/adaptive_bottom_sheet.dart';
+import 'package:fluffychat/utils/emoticons.dart';
 import 'package:fluffychat/utils/error_reporter.dart';
 import 'package:fluffychat/utils/file_selector.dart';
 import 'package:fluffychat/utils/matrix_live_kit_calls/matrix_live_kit_call.dart';
@@ -141,6 +143,7 @@ class ChatController extends State<ChatPageWithRoom>
   // LJ fork: selection mode hides the input row, which drops keyboard focus;
   // this keeps Escape working while messages are selected.
   final FocusNode pageFocus = FocusNode(debugLabel: 'chat page');
+  final suggestionState = SuggestionState();
 
   Timer? typingCoolDown;
   Timer? typingTimeout;
@@ -457,6 +460,21 @@ class ChatController extends State<ChatPageWithRoom>
   }
 
   KeyEventResult _customEnterKeyHandling(FocusNode node, KeyEvent evt) {
+    // LJ fork: with the suggestion list open, Enter/Tab pick the highlighted
+    // entry and Escape closes the list (arrows are handled by Autocomplete).
+    if (suggestionState.open && evt is KeyDownEvent) {
+      final key = evt.logicalKey;
+      if (key == LogicalKeyboardKey.enter ||
+          key == LogicalKeyboardKey.numpadEnter ||
+          key == LogicalKeyboardKey.tab) {
+        suggestionState.accept?.call();
+        return KeyEventResult.handled;
+      }
+      if (key == LogicalKeyboardKey.escape) {
+        suggestionState.open = false;
+        return KeyEventResult.ignored;
+      }
+    }
     if (evt is KeyDownEvent &&
         evt.logicalKey == LogicalKeyboardKey.arrowUp &&
         !PlatformInfos.isMobile &&
@@ -858,6 +876,8 @@ class ChatController extends State<ChatPageWithRoom>
     final proceed = await showTrustUserInRoomDialog(context, room);
     if (!mounted || !proceed) return;
     if (sendController.text.trim().isEmpty) return;
+    final withEmoji = convertEmoticons(sendController.text);
+    if (withEmoji != sendController.text) sendController.text = withEmoji;
     _storeInputTimeoutTimer?.cancel();
     final prefs = Matrix.of(context).store;
     prefs.remove('draft_$roomId');

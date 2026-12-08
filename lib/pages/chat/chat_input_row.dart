@@ -308,6 +308,7 @@ class ChatInputRow extends StatelessWidget {
                             ? TextInputAction.send
                             : null,
                         onSubmitted: controller.onInputBarSubmitted,
+                        suggestionState: controller.suggestionState,
                         onSubmitImage: controller.sendImageFromClipBoard,
                         focusNode: controller.inputFocus,
                         controller: controller.sendController,

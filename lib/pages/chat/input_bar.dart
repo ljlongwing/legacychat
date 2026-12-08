@@ -8,6 +8,7 @@ import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat/trust_user_key_dialog.dart';
+import 'package:fluffychat/utils/emoticons.dart';
 import 'package:fluffychat/utils/markdown_context_builder.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/widgets/mxc_image.dart';
@@ -37,6 +38,9 @@ class InputBar extends StatelessWidget {
   final bool readOnly;
   final List<Emoji> suggestionEmojis;
 
+  /// LJ fork: lets the chat's key handler pick a suggestion with Enter/Tab.
+  final SuggestionState? suggestionState;
+
   const InputBar({
     required this.room,
     this.minLines,
@@ -52,10 +56,17 @@ class InputBar extends StatelessWidget {
     this.textInputAction,
     this.readOnly = false,
     required this.suggestionEmojis,
+    this.suggestionState,
     super.key,
   });
 
   List<Map<String, String?>> getSuggestions(TextEditingValue text) {
+    final ret = _getSuggestions(text);
+    suggestionState?.open = ret.isNotEmpty;
+    return ret;
+  }
+
+  List<Map<String, String?>> _getSuggestions(TextEditingValue text) {
     if (text.selection.baseOffset != text.selection.extentOffset ||
         text.selection.baseOffset < 0) {
       return []; // no entries if there is selected text
@@ -76,7 +87,7 @@ class InputBar extends StatelessWidget {
       }
     }
     final emojiMatch = RegExp(
-      r'(?:\s|^):(?:([\p{L}\p{N}_-]+)~)?([\p{L}\p{N}_-]+)$',
+      r'(?:\s|^):(?:([\p{L}\p{N}_-]+)~)?([\p{L}\p{N}_-]{2,})$',
       unicode: true,
     ).firstMatch(searchText);
     if (emojiMatch != null) {
@@ -396,74 +407,78 @@ class InputBar extends StatelessWidget {
       focusNode: focusNode,
       textEditingController: controller,
       optionsBuilder: getSuggestions,
-      fieldViewBuilder: (context, controller, focusNode, _) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(
-          textScaler: TextScaler.linear(AppSettings.fontSizeFactor.value),
-        ),
-        child: TextField(
-          controller: controller,
-          focusNode: focusNode,
-          readOnly: readOnly,
-          onEditingComplete: () {
-            // To not lose focus on iOS:
-            // https://github.com/krille-chan/fluffychat/issues/2784
-          },
-          contextMenuBuilder: (c, e) => MarkdownContextBuilder(
-            editableTextState: e,
+      fieldViewBuilder: (context, controller, focusNode, onFieldSubmitted) {
+        suggestionState?.accept = onFieldSubmitted;
+        return MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(AppSettings.fontSizeFactor.value),
+          ),
+          child: TextField(
             controller: controller,
-            onPasteImage: PlatformInfos.isIOS && onSubmitImage != null
-                ? () async {
-                    final scaffoldMessenger = ScaffoldMessenger.of(context);
-                    final l10n = L10n.of(context);
-                    final image = await Pasteboard.image;
-                    if (image == null) {
-                      scaffoldMessenger.showSnackBar(
-                        SnackBar(content: Text(l10n.noImageInClipboard)),
-                      );
-                      return;
-                    }
-                    onSubmitImage!(image);
-                  }
-                : null,
-          ),
-          contentInsertionConfiguration: ContentInsertionConfiguration(
-            onContentInserted: (KeyboardInsertedContent content) async {
-              final proceed = await showTrustUserInRoomDialog(context, room);
-              if (!proceed) return;
-              final data = content.data;
-              if (data == null) return;
-
-              final file = MatrixFile(
-                mimeType: content.mimeType,
-                bytes: data,
-                name: content.uri.split('/').last,
-              );
-              room.sendFileEvent(file, shrinkImageMaxDimension: 1600);
+            focusNode: focusNode,
+            readOnly: readOnly,
+            onEditingComplete: () {
+              // To not lose focus on iOS:
+              // https://github.com/krille-chan/fluffychat/issues/2784
             },
+            contextMenuBuilder: (c, e) => MarkdownContextBuilder(
+              editableTextState: e,
+              controller: controller,
+              onPasteImage: PlatformInfos.isIOS && onSubmitImage != null
+                  ? () async {
+                      final scaffoldMessenger = ScaffoldMessenger.of(context);
+                      final l10n = L10n.of(context);
+                      final image = await Pasteboard.image;
+                      if (image == null) {
+                        scaffoldMessenger.showSnackBar(
+                          SnackBar(content: Text(l10n.noImageInClipboard)),
+                        );
+                        return;
+                      }
+                      onSubmitImage!(image);
+                    }
+                  : null,
+            ),
+            contentInsertionConfiguration: ContentInsertionConfiguration(
+              onContentInserted: (KeyboardInsertedContent content) async {
+                final proceed = await showTrustUserInRoomDialog(context, room);
+                if (!proceed) return;
+                final data = content.data;
+                if (data == null) return;
+
+                final file = MatrixFile(
+                  mimeType: content.mimeType,
+                  bytes: data,
+                  name: content.uri.split('/').last,
+                );
+                room.sendFileEvent(file, shrinkImageMaxDimension: 1600);
+              },
+            ),
+            minLines: minLines,
+            maxLines: maxLines,
+            keyboardType: keyboardType,
+            textInputAction: textInputAction,
+            autofocus: autofocus!,
+            inputFormatters: [
+              LengthLimitingTextInputFormatter((maxPDUSize / 3).floor()),
+              EmoticonFormatter(),
+            ],
+            onSubmitted: (text) {
+              // fix for library for now
+              // it sets the types for the callback incorrectly
+              onSubmitted!(text);
+            },
+            maxLength: AppSettings.textMessageMaxLength.value,
+            decoration: decoration,
+            onChanged: (text) {
+              // fix for the library for now
+              // it sets the types for the callback incorrectly
+              onChanged!(text);
+            },
+            textCapitalization: TextCapitalization.sentences,
           ),
-          minLines: minLines,
-          maxLines: maxLines,
-          keyboardType: keyboardType,
-          textInputAction: textInputAction,
-          autofocus: autofocus!,
-          inputFormatters: [
-            LengthLimitingTextInputFormatter((maxPDUSize / 3).floor()),
-          ],
-          onSubmitted: (text) {
-            // fix for library for now
-            // it sets the types for the callback incorrectly
-            onSubmitted!(text);
-          },
-          maxLength: AppSettings.textMessageMaxLength.value,
-          decoration: decoration,
-          onChanged: (text) {
-            // fix for the library for now
-            // it sets the types for the callback incorrectly
-            onChanged!(text);
-          },
-          textCapitalization: TextCapitalization.sentences,
-        ),
-      ),
+        );
+      },
       optionsViewBuilder: (c, onSelected, s) {
         final suggestions = s.toList();
         return Material(
@@ -475,12 +490,26 @@ class InputBar extends StatelessWidget {
             padding: EdgeInsets.zero,
             shrinkWrap: true,
             itemCount: suggestions.length,
-            itemBuilder: (context, i) => buildSuggestion(
-              c,
-              suggestions[i],
-              onSelected,
-              Matrix.of(context).client,
-            ),
+            itemBuilder: (context, i) {
+              final highlighted =
+                  AutocompleteHighlightedOption.of(context) == i;
+              if (highlighted) {
+                WidgetsBinding.instance.addPostFrameCallback(
+                  (_) => Scrollable.ensureVisible(context),
+                );
+              }
+              return ColoredBox(
+                color: highlighted
+                    ? theme.colorScheme.secondaryContainer
+                    : Colors.transparent,
+                child: buildSuggestion(
+                  c,
+                  suggestions[i],
+                  onSelected,
+                  Matrix.of(context).client,
+                ),
+              );
+            },
           ),
         );
       },
@@ -488,4 +517,9 @@ class InputBar extends StatelessWidget {
       optionsViewOpenDirection: OptionsViewOpenDirection.up,
     );
   }
+}
+
+class SuggestionState {
+  bool open = false;
+  VoidCallback? accept;
 }
