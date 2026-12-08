@@ -425,6 +425,18 @@ class Room {
     if (matrixEvent == null) {
       if (lastEvent?.type == EventTypes.refreshingLastEvent) {
         lastEvent = null;
+        // LJ fork: store the cleared placeholder too, or it comes back from
+        // the database ("Loading... Please wait." stuck on empty chats).
+        await _handleFakeSync(
+          SyncUpdate(
+            nextBatch: '',
+            rooms: RoomsUpdate(
+              join: {
+                id: JoinedRoomUpdate(timeline: TimelineUpdate(limited: false)),
+              },
+            ),
+          ),
+        );
       }
       Logs().d('No last event found for room', id);
       return null;

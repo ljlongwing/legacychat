@@ -11,7 +11,9 @@ const _hideKey = 'im.fluffychat.hide';
 extension RoomHideExtension on Room {
   Map<String, Object?> get _hide => roomAccountData[_hideKey]?.content ?? {};
 
-  int get _lastTs => lastEvent?.originServerTs.millisecondsSinceEpoch ?? 0;
+  int get _lastTs => lastEvent?.type == EventTypes.refreshingLastEvent
+      ? 0
+      : lastEvent?.originServerTs.millisecondsSinceEpoch ?? 0;
 
   /// Blocked: hidden from every list except "Blocked", muted server-side.
   bool get isBlocked => _hide['blocked'] == true;

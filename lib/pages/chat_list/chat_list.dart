@@ -1176,7 +1176,8 @@ class ChatListController extends State<ChatList>
     // LJ fork: repair chats whose stored last message is an edit of an old
     // message (bridge MMS media fill-ins), so they sort by real activity.
     for (final room in client.rooms.toList()) {
-      if (room.lastEvent?.relationshipType == RelationshipTypes.edit) {
+      if (room.lastEvent?.relationshipType == RelationshipTypes.edit ||
+          room.lastEvent?.type == EventTypes.refreshingLastEvent) {
         room.refreshLastEvent().catchError((_) => null);
       }
     }

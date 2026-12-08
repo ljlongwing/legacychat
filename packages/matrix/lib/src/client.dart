@@ -2941,9 +2941,9 @@ class Client extends MatrixApi {
               (syncRoomUpdate.timeline?.limited == true &&
                   room.lastEvent == null))) {
         room.lastEvent = Event(
-          originServerTs:
-              syncRoomUpdate.timeline?.events?.firstOrNull?.originServerTs ??
-              DateTime.now(),
+          // LJ fork: a placeholder is not activity; don't let it sort the
+          // chat to the top (or un-archive it) with "now".
+          originServerTs: DateTime.fromMillisecondsSinceEpoch(0),
           type: EventTypes.refreshingLastEvent,
           content: {'body': 'Refreshing last event...'},
           room: room,
