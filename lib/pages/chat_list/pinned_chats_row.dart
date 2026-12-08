@@ -53,10 +53,31 @@ class _PinnedChat extends StatelessWidget {
         room.client
             .mergedWith(room.id)
             .any((r) => r.id == controller.activeChat);
-    final unread = [
-      room,
-      ...room.client.mergedWith(room.id),
-    ].any((r) => r.isUnread);
+    final group = [room, ...room.client.mergedWith(room.id)];
+    final unreadRooms = group.where((r) => r.isUnread).toList();
+    final unread = unreadRooms.isNotEmpty;
+    final count = unreadRooms.fold<int>(
+      0,
+      (sum, r) => sum + (r.notificationCount > 0 ? r.notificationCount : 1),
+    );
+    // Newest unread message, shown in a bubble over the avatar like Beeper.
+    final preview = unread
+        ? (unreadRooms..sort(
+                (a, b) => b.latestEventReceivedTime.compareTo(
+                  a.latestEventReceivedTime,
+                ),
+              ))
+              .first
+              .lastEvent
+              ?.calcLocalizedBody(
+                MatrixLocals(L10n.of(context)),
+                hideReply: true,
+                hideEdit: true,
+                plaintextBody: true,
+                removeMarkdown: true,
+              )
+              .replaceAll(RegExp(r'\s*\n\s*'), ' ')
+        : null;
 
     return Builder(
       builder: (context) => InkWell(
@@ -75,26 +96,75 @@ class _PinnedChat extends StatelessWidget {
             mainAxisSize: .min,
             spacing: 4,
             children: [
-              Badge(
-                isLabelVisible: unread,
-                smallSize: 10,
-                backgroundColor: theme.colorScheme.primary,
-                child: Avatar(
-                  mxContent: room.avatar,
-                  name: name,
-                  size: 44,
-                  presenceUserId: room.directChatMatrixID,
-                ),
+              Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.topCenter,
+                children: [
+                  Avatar(
+                    mxContent: room.avatar,
+                    name: name,
+                    size: 44,
+                    presenceUserId: room.directChatMatrixID,
+                  ),
+                  if (preview != null && preview.isNotEmpty)
+                    Positioned(
+                      top: -6,
+                      child: Container(
+                        constraints: const BoxConstraints(maxWidth: 84),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: theme.dividerColor),
+                        ),
+                        child: Text(
+                          preview,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(fontSize: 10, height: 1.15),
+                        ),
+                      ),
+                    ),
+                ],
               ),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: unread ? FontWeight.bold : null,
-                ),
+              Row(
+                mainAxisSize: .min,
+                spacing: 4,
+                children: [
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: unread ? FontWeight.bold : null,
+                      ),
+                    ),
+                  ),
+                  if (unread)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 5),
+                      constraints: const BoxConstraints(minWidth: 16),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.primary,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        '$count',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: theme.colorScheme.onPrimary,
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ],
           ),
