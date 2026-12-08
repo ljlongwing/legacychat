@@ -44,7 +44,8 @@ class ChatListView extends StatelessWidget {
               duration: FluffyThemes.animationDuration,
               curve: FluffyThemes.animationCurve,
               child:
-                  (FluffyThemes.isColumnMode(context) ||
+                  ((FluffyThemes.isColumnMode(context) &&
+                          !AppSettings.hideDesktopNavigationRail.value) ||
                       AppSettings.displayNavigationRail.value)
                   ? SpacesNavigationRail(
                       activeSpaceId: controller.activeSpaceId,
@@ -59,9 +60,8 @@ class ChatListView extends StatelessWidget {
                     ),
             ),
           ),
-          if (FluffyThemes.isColumnMode(context) ||
-              AppSettings.displayNavigationRail.value)
-            if (FluffyThemes.isColumnMode(context))
+          if (FluffyThemes.isColumnMode(context) &&
+              !AppSettings.hideDesktopNavigationRail.value)
               Container(width: 1, color: Theme.of(context).dividerColor),
 
           Expanded(

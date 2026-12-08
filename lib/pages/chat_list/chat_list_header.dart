@@ -92,7 +92,7 @@ class ChatListHeader extends StatelessWidget implements PreferredSizeWidget {
                             onPressed: controller.cancelSearch,
                             color: theme.colorScheme.onPrimaryContainer,
                           )
-                        : isColumnMode ||
+                        : !isColumnMode &&
                               (controller.spaces.isEmpty &&
                                   !AppSettings.displayNavigationRail.value)
                         ? IconButton(

@@ -323,11 +323,11 @@ class ChatListController extends State<ChatList>
   }
 
   void openNavrail() {
-    setState(() {
-      AppSettings.displayNavigationRail.setItem(
-        !AppSettings.displayNavigationRail.value,
-      );
-    });
+    // Desktop (column mode) has its own show/hide setting, default shown.
+    final setting = FluffyThemes.isColumnMode(context)
+        ? AppSettings.hideDesktopNavigationRail
+        : AppSettings.displayNavigationRail;
+    setState(() => setting.setItem(!setting.value));
   }
 
   void startSearch() {
