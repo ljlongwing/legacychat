@@ -14,8 +14,11 @@ import 'package:fluffychat/utils/adaptive_bottom_sheet.dart';
 import 'package:fluffychat/utils/date_time_extension.dart';
 import 'package:fluffychat/utils/file_description.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
+import 'package:fluffychat/utils/platform_infos.dart';
+import 'package:fluffychat/utils/reaction_usage.dart';
 import 'package:fluffychat/utils/string_color.dart';
 import 'package:fluffychat/widgets/avatar.dart';
+import 'package:fluffychat/widgets/hover_builder.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 import 'package:fluffychat/widgets/member_actions_popup_menu_button.dart';
 import 'package:flutter/services.dart';
@@ -385,163 +388,186 @@ class Message extends StatelessWidget {
                             Container(
                               alignment: alignment,
                               padding: const EdgeInsets.only(left: 8),
-                              child: GestureDetector(
-                                onDoubleTap:
-                                    AppSettings.doubleTapToReact.value &&
-                                        event.room.canSendDefaultMessages
-                                    ? () {
-                                        HapticFeedback.lightImpact();
-                                        final emoji =
-                                            AppSettings.doubleTapReaction.value;
-                                        final existingReaction = event
-                                            .aggregatedEvents(
-                                              timeline,
-                                              RelationshipTypes.reaction,
-                                            )
-                                            .firstWhereOrNull(
-                                              (e) =>
-                                                  e.senderId ==
-                                                      event
-                                                          .room
-                                                          .client
-                                                          .userID &&
-                                                  e.content
-                                                          .tryGetMap<
-                                                            String,
-                                                            Object?
-                                                          >('m.relates_to')
-                                                          ?.tryGet<String>(
-                                                            'key',
-                                                          ) ==
-                                                      emoji,
+                              child: _HoverActions(
+                                event: event,
+                                timeline: timeline,
+                                ownMessage: ownMessage,
+                                enabled:
+                                    !longPressSelect &&
+                                    !event.redacted &&
+                                    !PlatformInfos.isMobile &&
+                                    event.room.canSendDefaultMessages,
+                                onReply: onSwipe,
+                                onMore: () => onSelect(event),
+                                child: GestureDetector(
+                                  onDoubleTap:
+                                      AppSettings.doubleTapToReact.value &&
+                                          event.room.canSendDefaultMessages
+                                      ? () {
+                                          HapticFeedback.lightImpact();
+                                          final emoji = AppSettings
+                                              .doubleTapReaction
+                                              .value;
+                                          final existingReaction = event
+                                              .aggregatedEvents(
+                                                timeline,
+                                                RelationshipTypes.reaction,
+                                              )
+                                              .firstWhereOrNull(
+                                                (e) =>
+                                                    e.senderId ==
+                                                        event
+                                                            .room
+                                                            .client
+                                                            .userID &&
+                                                    e.content
+                                                            .tryGetMap<
+                                                              String,
+                                                              Object?
+                                                            >('m.relates_to')
+                                                            ?.tryGet<String>(
+                                                              'key',
+                                                            ) ==
+                                                        emoji,
+                                              );
+                                          if (existingReaction != null) {
+                                            existingReaction.redactEvent();
+                                          } else {
+                                            event.room.sendCountedReaction(
+                                              event.eventId,
+                                              emoji,
                                             );
-                                        if (existingReaction != null) {
-                                          existingReaction.redactEvent();
-                                        } else {
-                                          event.room.sendReaction(
-                                            event.eventId,
-                                            emoji,
-                                          );
+                                          }
                                         }
-                                      }
-                                    : null,
-                                onLongPress: longPressSelect
-                                    ? null
-                                    : () {
-                                        HapticFeedback.heavyImpact();
-                                        onSelect(event);
-                                      },
-                                child: _AnimateIn(
-                                  key: ValueKey(
-                                    event.transactionId ?? event.eventId,
-                                  ),
-                                  animateIn: animateIn,
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                      color: noBubble
-                                          ? Colors.transparent
-                                          : color,
-                                      borderRadius: borderRadius,
+                                      : null,
+                                  onLongPress: longPressSelect
+                                      ? null
+                                      : () {
+                                          HapticFeedback.heavyImpact();
+                                          onSelect(event);
+                                        },
+                                  child: _AnimateIn(
+                                    key: ValueKey(
+                                      event.transactionId ?? event.eventId,
                                     ),
-                                    clipBehavior: Clip.antiAlias,
-                                    child: BubbleBackground(
-                                      colors: colors,
-                                      ignore:
-                                          noBubble ||
-                                          !ownMessage ||
-                                          MediaQuery.highContrastOf(context),
-                                      scrollController: scrollController,
-                                      child: Container(
-                                        decoration: BoxDecoration(
-                                          borderRadius: BorderRadius.circular(
-                                            AppConfig.borderRadius,
-                                          ),
-                                        ),
-                                        // LJ fork: wide bubbles like Beeper
-                                        // (was columnWidth * 1.5 = 570).
-                                        constraints: const BoxConstraints(
-                                          maxWidth: 1000,
-                                        ),
-                                        child: Column(
-                                          mainAxisSize: .min,
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: <Widget>[
-                                            if (event.inReplyToEventId(
-                                                  includingFallback: false,
-                                                ) !=
-                                                null)
-                                              FutureBuilder<Event?>(
-                                                future: event.getReplyEvent(
-                                                  timeline,
-                                                ),
-                                                builder: (BuildContext context, snapshot) {
-                                                  final replyEvent =
-                                                      snapshot.hasData
-                                                      ? snapshot.data!
-                                                      : Event(
-                                                          eventId:
-                                                              event
-                                                                  .inReplyToEventId() ??
-                                                              '\$fake_event_id',
-                                                          content: {
-                                                            'msgtype': 'm.text',
-                                                            'body': '...',
-                                                          },
-                                                          senderId:
-                                                              event.senderId,
-                                                          type:
-                                                              'm.room.message',
-                                                          room: event.room,
-                                                          status:
-                                                              EventStatus.sent,
-                                                          originServerTs:
-                                                              DateTime.now(),
-                                                        );
-                                                  return Padding(
-                                                    padding:
-                                                        const EdgeInsets.only(
-                                                          left: 16,
-                                                          right: 16,
-                                                          top: 8,
-                                                        ),
-                                                    child: Material(
-                                                      color: Colors.transparent,
-                                                      borderRadius: ReplyContent
-                                                          .borderRadius,
-                                                      child: InkWell(
-                                                        borderRadius:
-                                                            ReplyContent
-                                                                .borderRadius,
-                                                        onTap: () =>
-                                                            scrollToEventId(
-                                                              replyEvent
-                                                                  .eventId,
-                                                            ),
-                                                        child: AbsorbPointer(
-                                                          child: ReplyContent(
-                                                            replyEvent,
-                                                            ownMessage:
-                                                                ownMessage,
-                                                            timeline: timeline,
-                                                          ),
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  );
-                                                },
-                                              ),
-                                            MessageContent(
-                                              displayEvent,
-                                              textColor: textColor,
-                                              linkColor: linkColor,
-                                              onInfoTab: onInfoTab,
-                                              borderRadius: borderRadius,
-                                              timeline: timeline,
-                                              selected: selected,
-                                              bigEmojis: bigEmojis,
+                                    animateIn: animateIn,
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        color: noBubble
+                                            ? Colors.transparent
+                                            : color,
+                                        borderRadius: borderRadius,
+                                      ),
+                                      clipBehavior: Clip.antiAlias,
+                                      child: BubbleBackground(
+                                        colors: colors,
+                                        ignore:
+                                            noBubble ||
+                                            !ownMessage ||
+                                            MediaQuery.highContrastOf(context),
+                                        scrollController: scrollController,
+                                        child: Container(
+                                          decoration: BoxDecoration(
+                                            borderRadius: BorderRadius.circular(
+                                              AppConfig.borderRadius,
                                             ),
-                                          ],
+                                          ),
+                                          // LJ fork: wide bubbles like Beeper
+                                          // (was columnWidth * 1.5 = 570).
+                                          constraints: const BoxConstraints(
+                                            maxWidth: 1000,
+                                          ),
+                                          child: Column(
+                                            mainAxisSize: .min,
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: <Widget>[
+                                              if (event.inReplyToEventId(
+                                                    includingFallback: false,
+                                                  ) !=
+                                                  null)
+                                                FutureBuilder<Event?>(
+                                                  future: event.getReplyEvent(
+                                                    timeline,
+                                                  ),
+                                                  builder:
+                                                      (
+                                                        BuildContext context,
+                                                        snapshot,
+                                                      ) {
+                                                        final replyEvent =
+                                                            snapshot.hasData
+                                                            ? snapshot.data!
+                                                            : Event(
+                                                                eventId:
+                                                                    event
+                                                                        .inReplyToEventId() ??
+                                                                    '\$fake_event_id',
+                                                                content: {
+                                                                  'msgtype':
+                                                                      'm.text',
+                                                                  'body': '...',
+                                                                },
+                                                                senderId: event
+                                                                    .senderId,
+                                                                type:
+                                                                    'm.room.message',
+                                                                room:
+                                                                    event.room,
+                                                                status:
+                                                                    EventStatus
+                                                                        .sent,
+                                                                originServerTs:
+                                                                    DateTime.now(),
+                                                              );
+                                                        return Padding(
+                                                          padding:
+                                                              const EdgeInsets.only(
+                                                                left: 16,
+                                                                right: 16,
+                                                                top: 8,
+                                                              ),
+                                                          child: Material(
+                                                            color: Colors
+                                                                .transparent,
+                                                            borderRadius:
+                                                                ReplyContent
+                                                                    .borderRadius,
+                                                            child: InkWell(
+                                                              borderRadius:
+                                                                  ReplyContent
+                                                                      .borderRadius,
+                                                              onTap: () =>
+                                                                  scrollToEventId(
+                                                                    replyEvent
+                                                                        .eventId,
+                                                                  ),
+                                                              child: AbsorbPointer(
+                                                                child: ReplyContent(
+                                                                  replyEvent,
+                                                                  ownMessage:
+                                                                      ownMessage,
+                                                                  timeline:
+                                                                      timeline,
+                                                                ),
+                                                              ),
+                                                            ),
+                                                          ),
+                                                        );
+                                                      },
+                                                ),
+                                              MessageContent(
+                                                displayEvent,
+                                                textColor: textColor,
+                                                linkColor: linkColor,
+                                                onInfoTab: onInfoTab,
+                                                borderRadius: borderRadius,
+                                                timeline: timeline,
+                                                selected: selected,
+                                                bigEmojis: bigEmojis,
+                                              ),
+                                            ],
+                                          ),
                                         ),
                                       ),
                                     ),
@@ -693,7 +719,7 @@ class Message extends StatelessWidget {
                                                         : () {
                                                             onSelect(event);
                                                             event.room
-                                                                .sendReaction(
+                                                                .sendCountedReaction(
                                                                   event.eventId,
                                                                   emoji,
                                                                 );
@@ -832,7 +858,7 @@ class Message extends StatelessWidget {
                                                     onSelect(event);
 
                                                     await event.room
-                                                        .sendReaction(
+                                                        .sendCountedReaction(
                                                           event.eventId,
                                                           emoji,
                                                         );
@@ -1032,6 +1058,87 @@ class __AnimateInState extends State<_AnimateIn> {
       duration: FluffyThemes.animationDuration,
       curve: FluffyThemes.animationCurve,
       child: _animationFinished ? widget.child : const SizedBox.shrink(),
+    );
+  }
+}
+
+/// LJ fork: Beeper-style hover bar next to a message (desktop): reply,
+/// reaction picker (selects the message) and quick toggle reactions.
+class _HoverActions extends StatelessWidget {
+  final Event event;
+  final Timeline timeline;
+  final bool ownMessage;
+  final bool enabled;
+  final VoidCallback onReply;
+  final VoidCallback onMore;
+  final Widget child;
+  const _HoverActions({
+    required this.event,
+    required this.timeline,
+    required this.ownMessage,
+    required this.enabled,
+    required this.onReply,
+    required this.onMore,
+    required this.child,
+  });
+
+  void _toggle(String emoji) {
+    final mine = event
+        .aggregatedEvents(timeline, RelationshipTypes.reaction)
+        .firstWhereOrNull(
+          (e) =>
+              e.senderId == event.room.client.userID &&
+              e.content
+                      .tryGetMap<String, Object?>('m.relates_to')
+                      ?.tryGet<String>('key') ==
+                  emoji,
+        );
+    if (mine != null) {
+      mine.redactEvent();
+    } else {
+      event.room.sendCountedReaction(event.eventId, emoji);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!enabled) return child;
+    return HoverBuilder(
+      builder: (context, hovered) {
+        final bar = !hovered
+            ? const SizedBox.shrink()
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: L10n.of(context).reply,
+                    iconSize: 18,
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(Icons.reply_outlined),
+                    onPressed: onReply,
+                  ),
+                  IconButton(
+                    tooltip: L10n.of(context).customReaction,
+                    iconSize: 18,
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(Icons.add_reaction_outlined),
+                    onPressed: onMore,
+                  ),
+                  for (final emoji in ReactionUsage.top3())
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      icon: Text(emoji, style: const TextStyle(fontSize: 16)),
+                      onPressed: () => _toggle(emoji),
+                    ),
+                ],
+              );
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: ownMessage
+              ? [bar, Flexible(child: child)]
+              : [Flexible(child: child), bar],
+        );
+      },
     );
   }
 }

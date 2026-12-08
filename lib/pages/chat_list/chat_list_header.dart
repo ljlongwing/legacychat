@@ -70,8 +70,7 @@ class ChatListHeader extends StatelessWidget implements PreferredSizeWidget {
                 minWidth: 36,
                 minHeight: 36,
               ),
-              filled: true,
-              fillColor: theme.colorScheme.secondaryContainer,
+              filled: false, // LJ: no grey pill, just icon + hint
               border: OutlineInputBorder(
                 borderSide: BorderSide.none,
                 borderRadius: BorderRadius.circular(99),

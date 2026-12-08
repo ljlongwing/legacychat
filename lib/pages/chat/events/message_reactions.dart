@@ -5,6 +5,7 @@
 
 import 'package:collection/collection.dart' show IterableExtension;
 import 'package:fluffychat/config/app_config.dart';
+import 'package:fluffychat/utils/reaction_usage.dart';
 import 'package:fluffychat/widgets/avatar.dart';
 import 'package:fluffychat/widgets/future_loading_dialog.dart';
 import 'package:fluffychat/widgets/matrix.dart';
@@ -75,7 +76,7 @@ class MessageReactions extends StatelessWidget {
                   );
                 }
               } else {
-                event.room.sendReaction(event.eventId, r.key);
+                event.room.sendCountedReaction(event.eventId, r.key);
               }
             },
             onLongPress: () async => await _AdaptableReactorsDialog(
