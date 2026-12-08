@@ -2,8 +2,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:collection/collection.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat_list/chat_list.dart';
+import 'package:fluffychat/utils/custom_chat_avatar.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/merged_contacts.dart';
 import 'package:fluffychat/widgets/avatar.dart';
@@ -21,6 +23,39 @@ class PinnedChatsRow extends StatelessWidget {
     required this.controller,
   });
 
+  /// Pinned order lives in the m.favourite tag's `order` (0..1), so every
+  /// device sorts the same way.
+  static List<Room> sortByPinOrder(List<Room> rooms) {
+    final sorted = List.of(rooms);
+    mergeSort(
+      sorted,
+      compare: (Room a, Room b) => (a.tags[TagType.favourite]?.order ?? 2)
+          .compareTo(b.tags[TagType.favourite]?.order ?? 2),
+    );
+    return sorted;
+  }
+
+  /// Dropping [draggedId] on [targetId] moves it into the target's place.
+  Future<void> _move(String draggedId, String targetId) async {
+    if (draggedId == targetId) return;
+    final ids = rooms.map((r) => r.id).toList();
+    final to = ids.indexOf(targetId);
+    ids.remove(draggedId);
+    ids.insert(to, draggedId);
+    final n = ids.length;
+    await Future.wait([
+      for (final (i, id) in ids.indexed)
+        if (rooms
+                .firstWhere((r) => r.id == id)
+                .tags[TagType.favourite]
+                ?.order !=
+            (i + 1) / (n + 1))
+          rooms
+              .firstWhere((r) => r.id == id)
+              .addTag(TagType.favourite, order: (i + 1) / (n + 1)),
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -29,7 +64,33 @@ class PinnedChatsRow extends StatelessWidget {
         alignment: WrapAlignment.spaceEvenly,
         children: [
           for (final room in rooms)
-            _PinnedChat(room: room, controller: controller),
+            DragTarget<String>(
+              onWillAcceptWithDetails: (d) => d.data != room.id,
+              onAcceptWithDetails: (d) => _move(d.data, room.id),
+              builder: (context, candidates, _) {
+                final tile = _PinnedChat(room: room, controller: controller);
+                return Draggable<String>(
+                  data: room.id,
+                  feedback: Material(
+                    color: Colors.transparent,
+                    child: Opacity(opacity: 0.8, child: tile),
+                  ),
+                  childWhenDragging: Opacity(opacity: 0.3, child: tile),
+                  child: candidates.isEmpty
+                      ? tile
+                      : DecoratedBox(
+                          decoration: BoxDecoration(
+                            border: Border.all(
+                              color: Theme.of(context).colorScheme.primary,
+                              width: 2,
+                            ),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: tile,
+                        ),
+                );
+              },
+            ),
         ],
       ),
     );
@@ -101,7 +162,7 @@ class _PinnedChat extends StatelessWidget {
                 alignment: Alignment.topCenter,
                 children: [
                   Avatar(
-                    mxContent: room.avatar,
+                    mxContent: room.displayAvatar,
                     name: name,
                     size: 44,
                     presenceUserId: room.directChatMatrixID,

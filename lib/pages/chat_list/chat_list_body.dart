@@ -66,7 +66,7 @@ class ChatListViewBody extends StatelessWidget {
     return StreamBuilder(
       key: ValueKey(client.userID.toString()),
       stream: client.onSync.stream
-          .where((s) => s.hasRoomUpdate)
+          .where((s) => s.hasRoomUpdate || (s.accountData?.isNotEmpty ?? false))
           .rateLimit(const Duration(seconds: 1)),
       builder: (context, _) {
         final rooms = controller.filteredRooms
@@ -81,7 +81,9 @@ class ChatListViewBody extends StatelessWidget {
             !controller.isSearchMode &&
             controller.activeFilter == ActiveFilter.allChats;
         final pinned = showPinned
-            ? rooms.where((r) => r.isFavourite).toList()
+            ? PinnedChatsRow.sortByPinOrder(
+                rooms.where((r) => r.isFavourite).toList(),
+              )
             : <Room>[];
         if (pinned.isNotEmpty) rooms.removeWhere(pinned.contains);
 

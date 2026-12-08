@@ -9,16 +9,20 @@ import 'dart:async';
 
 import 'package:collection/collection.dart';
 import 'package:cross_file/cross_file.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat_list/chat_list_view.dart';
 import 'package:fluffychat/pages/chat_list/merge_contacts_dialog.dart';
+import 'package:fluffychat/utils/custom_chat_avatar.dart';
 import 'package:fluffychat/utils/error_reporter.dart';
+import 'package:fluffychat/utils/file_selector.dart';
 import 'package:fluffychat/utils/localized_exception_extension.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/merged_contacts.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
+import 'package:fluffychat/utils/room_bridge_extension.dart';
 import 'package:fluffychat/utils/room_hide_extension.dart';
 import 'package:fluffychat/utils/show_scaffold_dialog.dart';
 import 'package:fluffychat/utils/show_update_snackbar.dart';
@@ -702,6 +706,29 @@ class ChatListController extends State<ChatList>
               ],
             ),
           ),
+          const PopupMenuItem(
+            value: ChatContextAction.chooseImage,
+            child: Row(
+              mainAxisSize: .min,
+              children: [
+                Icon(Icons.image_outlined),
+                SizedBox(width: 12),
+                Text('Choose image…'),
+              ],
+            ),
+          ),
+          if (room.customAvatar != null)
+            const PopupMenuItem(
+              value: ChatContextAction.resetImage,
+              child: Row(
+                mainAxisSize: .min,
+                children: [
+                  Icon(Icons.hide_image_outlined),
+                  SizedBox(width: 12),
+                  Text('Reset image'),
+                ],
+              ),
+            ),
           if (room.client.mergedWith(room.id).isNotEmpty)
             const PopupMenuItem(
               value: ChatContextAction.renameMerged,
@@ -988,6 +1015,65 @@ class ChatListController extends State<ChatList>
           future: () => room.client.mergeRooms(room.id, others),
         );
         return;
+      case ChatContextAction.chooseImage:
+        // Merged contact: offer the merged chats' own pictures too.
+        final withPictures = [
+          room,
+          ...room.client.mergedWith(room.id),
+        ].where((r) => r.avatar != null).toList();
+        if (room.client.mergedWith(room.id).isNotEmpty &&
+            withPictures.isNotEmpty) {
+          final l10n = MatrixLocals(L10n.of(context));
+          // Room id of the picture to use; '' means pick a file.
+          final source = await showModalActionPopup<String>(
+            context: context,
+            title: 'Choose image',
+            actions: [
+              for (final r in withPictures)
+                AdaptiveModalAction(
+                  value: r.id,
+                  label:
+                      '${r.getLocalizedDisplayname(l10n)} · '
+                      '${r.bridgeProtocolName ?? 'Matrix'} picture',
+                ),
+              AdaptiveModalAction(value: '', label: 'From your computer…'),
+            ],
+          );
+          if (source == null || !mounted) return;
+          if (source.isNotEmpty) {
+            final avatar = withPictures
+                .firstWhere((r) => r.id == source)
+                .avatar;
+            await showFutureLoadingDialog(
+              context: context,
+              future: () => room.setCustomAvatar(avatar),
+            );
+            return;
+          }
+        }
+        final picked = (await selectFiles(
+          context,
+          type: FileType.image,
+        )).firstOrNull;
+        if (picked == null || !mounted) return;
+        await showFutureLoadingDialog(
+          context: context,
+          future: () async {
+            final mxc = await room.client.uploadContent(
+              await picked.readAsBytes(),
+              filename: picked.name,
+              contentType: picked.mimeType,
+            );
+            await room.setCustomAvatar(mxc);
+          },
+        );
+        return;
+      case ChatContextAction.resetImage:
+        await showFutureLoadingDialog(
+          context: context,
+          future: () => room.setCustomAvatar(null),
+        );
+        return;
       case ChatContextAction.renameMerged:
         final name = await showTextInputDialog(
           context: context,
@@ -1247,6 +1333,8 @@ enum ChatContextAction {
   archive,
   blockChat,
   merge,
+  chooseImage,
+  resetImage,
   renameMerged,
   unmerge,
   showMore,

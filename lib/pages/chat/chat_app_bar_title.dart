@@ -6,6 +6,7 @@
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat/chat.dart';
+import 'package:fluffychat/utils/custom_chat_avatar.dart';
 import 'package:fluffychat/utils/date_time_extension.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/merged_contacts.dart';
@@ -46,7 +47,7 @@ class ChatAppBarTitle extends StatelessWidget {
           Hero(
             tag: 'content_banner',
             child: Avatar(
-              mxContent: room.avatar,
+              mxContent: room.displayAvatar,
               name: room.getLocalizedDisplayname(
                 MatrixLocals(L10n.of(context)),
               ),
