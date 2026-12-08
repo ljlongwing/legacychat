@@ -29,6 +29,12 @@ Future<bool> showTrustUserInRoomDialog(BuildContext context, Room room) async {
         masterKey.trustOnFirstUseSince != null) {
       return true;
     }
+    // Our own bridge bots (@<name>bot:<our server>) are trusted automatically.
+    if (user.id.domain == room.client.userID?.domain &&
+        user.id.localpart?.endsWith('bot') == true) {
+      masterKey.trustOnFirstUse();
+      return true;
+    }
     return false;
   });
 
