@@ -42,35 +42,42 @@ class ChatEmojiPicker extends StatelessWidget {
                   Expanded(
                     child: TabBarView(
                       children: [
-                        EmojiPicker(
-                          onEmojiSelected: controller.onEmojiSelected,
-                          onBackspacePressed: controller.emojiPickerBackspace,
-                          config: Config(
-                            locale: Localizations.localeOf(context),
-                            emojiViewConfig: EmojiViewConfig(
-                              noRecents: const NoRecent(),
-                              backgroundColor:
-                                  theme.colorScheme.onInverseSurface,
-                            ),
-                            bottomActionBarConfig: const BottomActionBarConfig(
-                              enabled: false,
-                            ),
-                            categoryViewConfig: CategoryViewConfig(
-                              backspaceColor: theme.colorScheme.primary,
-                              iconColor: theme.colorScheme.primary.withAlpha(
-                                128,
+                        // LJ fork: columns follow the width (~44 px per
+                        // emoji) instead of a fixed 10, which left huge gaps.
+                        LayoutBuilder(
+                          builder: (context, constraints) => EmojiPicker(
+                            onEmojiSelected: controller.onEmojiSelected,
+                            onBackspacePressed: controller.emojiPickerBackspace,
+                            config: Config(
+                              locale: Localizations.localeOf(context),
+                              emojiViewConfig: EmojiViewConfig(
+                                columns: (constraints.maxWidth / 44)
+                                    .floor()
+                                    .clamp(7, 40),
+                                recentsLimit: 40,
+                                noRecents: const NoRecent(),
+                                backgroundColor:
+                                    theme.colorScheme.onInverseSurface,
                               ),
-                              iconColorSelected: theme.colorScheme.primary,
-                              indicatorColor: theme.colorScheme.primary,
-                              backgroundColor: theme.colorScheme.surface,
-                            ),
-                            skinToneConfig: SkinToneConfig(
-                              dialogBackgroundColor: Color.lerp(
-                                theme.colorScheme.surface,
-                                theme.colorScheme.primaryContainer,
-                                0.75,
-                              )!,
-                              indicatorColor: theme.colorScheme.onSurface,
+                              bottomActionBarConfig:
+                                  const BottomActionBarConfig(enabled: false),
+                              categoryViewConfig: CategoryViewConfig(
+                                backspaceColor: theme.colorScheme.primary,
+                                iconColor: theme.colorScheme.primary.withAlpha(
+                                  128,
+                                ),
+                                iconColorSelected: theme.colorScheme.primary,
+                                indicatorColor: theme.colorScheme.primary,
+                                backgroundColor: theme.colorScheme.surface,
+                              ),
+                              skinToneConfig: SkinToneConfig(
+                                dialogBackgroundColor: Color.lerp(
+                                  theme.colorScheme.surface,
+                                  theme.colorScheme.primaryContainer,
+                                  0.75,
+                                )!,
+                                indicatorColor: theme.colorScheme.onSurface,
+                              ),
                             ),
                           ),
                         ),
