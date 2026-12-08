@@ -9,6 +9,7 @@ import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat_list/chat_list.dart';
 import 'package:fluffychat/pages/chat_list/chat_list_item.dart';
 import 'package:fluffychat/pages/chat_list/dummy_chat_list_item.dart';
+import 'package:fluffychat/pages/chat_list/pinned_chats_row.dart';
 import 'package:fluffychat/pages/chat_list/search_title.dart';
 import 'package:fluffychat/pages/chat_list/space_view.dart';
 import 'package:fluffychat/utils/merged_contacts.dart';
@@ -75,6 +76,14 @@ class ChatListViewBody extends StatelessWidget {
                   spaceDelegateCandidates[room.id] == null,
             )
             .toList();
+        // LJ fork: pinned chats move out of the list into an avatar grid.
+        final showPinned =
+            !controller.isSearchMode &&
+            controller.activeFilter == ActiveFilter.allChats;
+        final pinned = showPinned
+            ? rooms.where((r) => r.isFavourite).toList()
+            : <Room>[];
+        if (pinned.isNotEmpty) rooms.removeWhere(pinned.contains);
 
         return CustomScrollView(
           controller: controller.scrollController,
@@ -184,6 +193,8 @@ class ChatListViewBody extends StatelessWidget {
                       ],
                     ),
                   ),
+                if (pinned.isNotEmpty)
+                  PinnedChatsRow(rooms: pinned, controller: controller),
                 if (controller.isSearchMode)
                   SearchTitle(
                     title: L10n.of(context).chats,
@@ -191,6 +202,7 @@ class ChatListViewBody extends StatelessWidget {
                   ),
                 if (client.prevBatch != null &&
                     rooms.isEmpty &&
+                    pinned.isEmpty &&
                     !controller.isSearchMode) ...[
                   Column(
                     mainAxisAlignment: .center,
