@@ -1013,6 +1013,13 @@ class ChatController extends State<ChatPageWithRoom>
   }
 
   Future<void> _handleClipboardImagePaste() async {
+    // LJ fork: a fresh image (screenshot) wins over a file list; Windows can
+    // keep an old copied file on the clipboard next to the new screenshot.
+    final image = await Pasteboard.image;
+    if (image != null) {
+      await sendImageFromClipBoard(image);
+      return;
+    }
     final files = await Pasteboard.files();
     if (files.isNotEmpty) {
       if (!mounted) return;
@@ -1026,11 +1033,6 @@ class ChatController extends State<ChatPageWithRoom>
           threadLastEventId: threadLastEventId,
         ),
       );
-      return;
-    }
-    final image = await Pasteboard.image;
-    if (image != null) {
-      await sendImageFromClipBoard(image);
       return;
     }
     // No image in clipboard — fall back to pasting text
