@@ -48,6 +48,7 @@ class NewPrivateChatView extends StatelessWidget {
                 vertical: 8.0,
               ),
               child: TextField(
+                autofocus: true,
                 controller: controller.controller,
                 onChanged: controller.searchUsers,
                 decoration: InputDecoration(
