@@ -410,11 +410,18 @@ class Room {
         .getRoomEvents(
           id,
           Direction.b,
-          limit: 1,
+          limit: 20,
           filter: jsonEncode(filter.toJson()),
         )
         .timeout(timeout);
-    final matrixEvent = result.chunk.firstOrNull;
+    // LJ fork: skip edits (m.replace) so a late edit of an old message,
+    // e.g. a bridge adding MMS media, doesn't show as the newest message.
+    final matrixEvent = result.chunk.firstWhereOrNull(
+      (e) =>
+          (e.content.tryGetMap<String, Object?>('m.relates_to') ??
+              const {})['rel_type'] !=
+          RelationshipTypes.edit,
+    );
     if (matrixEvent == null) {
       if (lastEvent?.type == EventTypes.refreshingLastEvent) {
         lastEvent = null;

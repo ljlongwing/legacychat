@@ -1173,6 +1173,14 @@ class ChatListController extends State<ChatList>
       waitForFirstSync = true;
     });
 
+    // LJ fork: repair chats whose stored last message is an edit of an old
+    // message (bridge MMS media fill-ins), so they sort by real activity.
+    for (final room in client.rooms.toList()) {
+      if (room.lastEvent?.relationshipType == RelationshipTypes.edit) {
+        room.refreshLastEvent().catchError((_) => null);
+      }
+    }
+
     if (client.userDeviceKeys[client.userID!]?.deviceKeys.values.any(
           (device) => !device.verified && !device.blocked,
         ) ??

@@ -1361,8 +1361,12 @@ class Client extends MatrixApi {
           }
           // Relations were aggregated before decryption, replace them.
           timeline.events.forEach(timeline.addAggregatedEvent);
+          // LJ fork: an edit of an old message (e.g. a bridge filling in
+          // MMS media later) must not become the chat's last message.
           room.lastEvent = timeline.events.firstWhereOrNull(
-            (event) => roomPreviewLastEvents.contains(event.type),
+            (event) =>
+                roomPreviewLastEvents.contains(event.type) &&
+                event.relationshipType != RelationshipTypes.edit,
           );
         });
       }
