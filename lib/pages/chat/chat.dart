@@ -15,6 +15,7 @@ import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat/chat_view.dart';
 import 'package:fluffychat/pages/chat/event_info_dialog.dart';
+import 'package:fluffychat/pages/chat/send_later_dialog.dart';
 import 'package:fluffychat/pages/chat/start_poll_bottom_sheet.dart';
 import 'package:fluffychat/pages/chat/trust_user_key_dialog.dart';
 import 'package:fluffychat/pages/chat/utils/web_file_to_x_file.dart';
@@ -30,6 +31,7 @@ import 'package:fluffychat/utils/merged_contacts.dart';
 import 'package:fluffychat/utils/ogg_opus_remuxer.dart';
 import 'package:fluffychat/utils/other_party_can_receive.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
+import 'package:fluffychat/utils/scheduled_messages.dart';
 import 'package:fluffychat/utils/show_scaffold_dialog.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_text_input_dialog.dart';
@@ -1627,7 +1629,31 @@ class ChatController extends State<ChatPageWithRoom>
       case AddPopupMenuActions.location:
         sendLocationAction();
         return;
+      case AddPopupMenuActions.sendLater:
+        sendLaterAction();
+        return;
     }
+  }
+
+  /// LJ fork: schedule the composer text on the server (see scheduled_messages).
+  Future<void> sendLaterAction() async {
+    final text = sendController.text.trim();
+    if (text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Type the message first, then Send later.'),
+        ),
+      );
+      return;
+    }
+    final at = await showSendLaterDialog(context);
+    if (at == null || !mounted) return;
+    final result = await showFutureLoadingDialog(
+      context: context,
+      future: () => room.scheduleText(text, at),
+    );
+    if (result.error != null || !mounted) return;
+    setState(() => sendController.clear());
   }
 
   Future<void> unpinEvent(String eventId) async {
@@ -1837,4 +1863,5 @@ enum AddPopupMenuActions {
   photoCamera,
   videoCamera,
   location,
+  sendLater,
 }

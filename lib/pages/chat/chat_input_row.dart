@@ -164,6 +164,20 @@ class ChatInputRow extends StatelessWidget {
                             ),
                           ),
                         PopupMenuItem(
+                          value: AddPopupMenuActions.sendLater,
+                          child: ListTile(
+                            leading: CircleAvatar(
+                              backgroundColor:
+                                  theme.colorScheme.onPrimaryContainer,
+                              foregroundColor:
+                                  theme.colorScheme.primaryContainer,
+                              child: const Icon(Icons.schedule_send_outlined),
+                            ),
+                            title: const Text('Send later'),
+                            contentPadding: const EdgeInsets.all(0),
+                          ),
+                        ),
+                        PopupMenuItem(
                           value: AddPopupMenuActions.poll,
                           child: ListTile(
                             leading: CircleAvatar(
