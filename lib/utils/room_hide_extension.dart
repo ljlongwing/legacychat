@@ -31,16 +31,21 @@ extension RoomHideExtension on Room {
     await client.setAccountDataPerRoom(userId, id, _hideKey, content);
   }
 
-  Future<void> setInboxArchived(bool archived) {
+  Future<void> setInboxArchived(bool archived) async {
     final content = Map<String, Object?>.of(_hide);
     if (archived) {
+      // LJ fork: archiving marks the chat read, so it can't count anywhere.
+      final last = lastEvent;
+      if (notificationCount > 0 && last != null) {
+        await setReadMarker(last.eventId, mRead: last.eventId);
+      }
       // The last message's own timestamp, so client/server clock skew can't
       // hide a reply that arrives seconds later.
       content['archived_at'] = _lastTs;
     } else {
       content.remove('archived_at');
     }
-    return _setHide(content);
+    await _setHide(content);
   }
 
   Future<void> setBlocked(bool blocked) async {
