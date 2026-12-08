@@ -133,11 +133,11 @@ class ChatInputRow extends StatelessWidget {
                       : const SizedBox.shrink(),
                 ]
               : <Widget>[
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 4),
                   AnimatedContainer(
                     duration: FluffyThemes.animationDuration,
                     curve: FluffyThemes.animationCurve,
-                    width: textMessageOnly ? 0 : 48,
+                    width: textMessageOnly ? 0 : 36,
                     height: height,
                     alignment: Alignment.center,
                     decoration: const BoxDecoration(),
@@ -270,7 +270,7 @@ class ChatInputRow extends StatelessWidget {
                   ),
                   Container(
                     height: height,
-                    width: 48,
+                    width: 36,
                     alignment: Alignment.center,
                     child: IconButton(
                       tooltip: L10n.of(context).emojis,
@@ -289,7 +289,7 @@ class ChatInputRow extends StatelessWidget {
                       Matrix.of(context).currentBundle!.length > 1)
                     Container(
                       height: height,
-                      width: 48,
+                      width: 36,
                       alignment: Alignment.center,
                       child: _ChatAccountPicker(controller),
                     ),
