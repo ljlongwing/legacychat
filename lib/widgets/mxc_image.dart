@@ -155,6 +155,20 @@ class _MxcImageState extends State<MxcImage> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _tryLoad());
   }
 
+  // LJ fork: bridges send a placeholder and later edit in the real media, so
+  // reload when the image this widget points at changes.
+  @override
+  void didUpdateWidget(MxcImage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.uri != widget.uri ||
+        oldWidget.cacheKey != widget.cacheKey ||
+        oldWidget.event?.attachmentMxcUrl != widget.event?.attachmentMxcUrl ||
+        oldWidget.event?.thumbnailMxcUrl != widget.event?.thumbnailMxcUrl) {
+      _imageDataNoCache = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _tryLoad());
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final data = _imageData;

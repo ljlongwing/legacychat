@@ -88,7 +88,8 @@ class ImageBubble extends StatelessWidget {
                   tag: event.eventId,
                   child: AppSettings.showThumbnailsInTimeline.value
                       ? MxcImage(
-                          cacheKey: event.transactionId ?? event.eventId,
+                          cacheKey:
+                              '${event.transactionId ?? event.eventId}|${event.attachmentMxcUrl}',
                           cacheName: event.room.id,
                           event: event,
                           width: width,
