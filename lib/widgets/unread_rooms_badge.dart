@@ -25,10 +25,9 @@ class UnreadRoomsBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    final unreadCount = Matrix.of(context).client.rooms
-        .where(filter)
-        .where((r) => (r.isUnread || r.membership == Membership.invite))
-        .length;
+    final unreadCount = unreadMessageCount(
+      Matrix.of(context).client.rooms.where(filter),
+    );
     return b.Badge(
       badgeStyle: b.BadgeStyle(
         badgeColor: theme.colorScheme.primary,
@@ -46,3 +45,18 @@ class UnreadRoomsBadge extends StatelessWidget {
     );
   }
 }
+
+/// LJ fork: unread messages (not rooms), matching the chat list's per-room
+/// counts. Invites and rooms marked unread count as one.
+int unreadMessageCount(Iterable<Room> rooms) => rooms.fold(
+  0,
+  (sum, r) =>
+      sum +
+      (r.membership == Membership.invite
+          ? 1
+          : r.notificationCount > 0
+          ? r.notificationCount
+          : r.isUnread
+          ? 1
+          : 0),
+);

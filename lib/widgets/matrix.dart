@@ -18,6 +18,7 @@ import 'package:fluffychat/utils/uia_request_manager.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:fluffychat/widgets/fluffy_chat_app.dart';
 import 'package:fluffychat/widgets/future_loading_dialog.dart';
+import 'package:fluffychat/widgets/unread_rooms_badge.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:intl/intl.dart';
@@ -294,16 +295,18 @@ class MatrixState extends State<Matrix> {
         );
       });
     }
-    onReceipts[name] ??= c.onSync.stream.listen(
-      (syncUpdate) => cancelNotificationsOnSync(
+    onReceipts[name] ??= c.onSync.stream.listen((syncUpdate) {
+      cancelNotificationsOnSync(
         syncUpdate,
         c.clientName,
         c.userID!,
         // ignore: use_build_context_synchronously
         L10n.of(context),
         flutterLocalNotificationsPlugin,
-      ),
-    );
+      );
+      // LJ fork: keep the launcher badge in step while the app is running.
+      updateAppBadge(unreadMessageCount(c.rooms));
+    });
   }
 
   void _cancelSubs(String name) {
