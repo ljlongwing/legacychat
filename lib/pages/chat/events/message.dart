@@ -286,6 +286,9 @@ class Message extends StatelessWidget {
                             onPressed: () => onSelect(event),
                           ),
                         )
+                      // 1:1 chats: no avatar column, bubbles use the full width.
+                      else if (event.room.isDirectChat)
+                        const SizedBox.shrink()
                       else if (nextEventSameSender || ownMessage)
                         SizedBox(width: avatarSize)
                       else

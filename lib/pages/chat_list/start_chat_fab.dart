@@ -14,6 +14,16 @@ class StartChatFab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!extended) {
+      return FloatingActionButton.small(
+        heroTag: 'start_chat_fab',
+        tooltip: L10n.of(context).newChat,
+        backgroundColor: Theme.of(context).colorScheme.primary,
+        foregroundColor: Theme.of(context).colorScheme.onPrimary,
+        onPressed: () => context.go('/rooms/newprivatechat'),
+        child: const Icon(Icons.edit_square, size: 18),
+      );
+    }
     return FloatingActionButton.extended(
       heroTag: 'start_chat_fab',
       backgroundColor: Theme.of(context).colorScheme.primary,

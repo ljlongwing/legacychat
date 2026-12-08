@@ -32,7 +32,7 @@ class ChatListHeader extends StatelessWidget implements PreferredSizeWidget {
 
     return SliverAppBar(
       floating: true,
-      toolbarHeight: 72,
+      toolbarHeight: 52,
       pinned: isColumnMode,
       scrolledUnderElevation: 0,
       shape: isColumnMode
@@ -58,7 +58,18 @@ class ChatListHeader extends StatelessWidget implements PreferredSizeWidget {
             textInputAction: TextInputAction.search,
             onChanged: (text) =>
                 controller.onSearchEnter(text, globalSearch: globalSearch),
+            style: const TextStyle(fontSize: 14),
             decoration: InputDecoration(
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(vertical: 8),
+              prefixIconConstraints: const BoxConstraints(
+                minWidth: 40,
+                minHeight: 36,
+              ),
+              suffixIconConstraints: const BoxConstraints(
+                minWidth: 36,
+                minHeight: 36,
+              ),
               filled: true,
               fillColor: theme.colorScheme.secondaryContainer,
               border: OutlineInputBorder(
@@ -69,6 +80,7 @@ class ChatListHeader extends StatelessWidget implements PreferredSizeWidget {
                   ? L10n.of(context).searchChatsRooms
                   : status.calcLocalizedString(context),
               hintStyle: TextStyle(
+                fontSize: 14,
                 color: theme.colorScheme.onPrimaryContainer,
                 fontWeight: FontWeight.normal,
               ),
@@ -87,6 +99,8 @@ class ChatListHeader extends StatelessWidget implements PreferredSizeWidget {
                         ? IconButton(
                             tooltip: L10n.of(context).search,
                             onPressed: controller.startSearch,
+                            iconSize: 20,
+                            visualDensity: VisualDensity.compact,
                             icon: Icon(
                               Icons.search_outlined,
                               color: theme.colorScheme.onPrimaryContainer,
@@ -139,7 +153,7 @@ class ChatListHeader extends StatelessWidget implements PreferredSizeWidget {
                               maxLines: 2,
                             ),
                           )
-                  : SizedBox(width: 0, child: ClientChooserButton(controller)),
+                  : ClientChooserButton(controller),
             ),
           );
         },

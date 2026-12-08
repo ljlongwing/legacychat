@@ -184,10 +184,12 @@ class ClientChooserButton extends StatelessWidget {
           tooltip: L10n.of(context).accountsAndSettings,
           onSelected: (o) => _clientSelected(o, context),
           itemBuilder: _bundleMenuItems,
-          icon: Avatar(
-            mxContent: snapshot.data?.avatarUrl,
-            name: snapshot.data?.displayName ?? client?.userID?.localpart,
-            size: 32,
+          // Plain arrow instead of the colored profile circle.
+          iconSize: 20,
+          padding: EdgeInsets.zero,
+          icon: Icon(
+            Icons.keyboard_arrow_down,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
       ),

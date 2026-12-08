@@ -11,6 +11,8 @@ import 'package:fluffychat/utils/custom_chat_avatar.dart';
 import 'package:fluffychat/utils/matrix_live_kit_calls/matrix_live_kit_call.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/merged_contacts.dart';
+import 'package:fluffychat/utils/platform_infos.dart';
+import 'package:fluffychat/utils/room_hide_extension.dart';
 import 'package:fluffychat/utils/room_status_extension.dart';
 import 'package:fluffychat/widgets/hover_builder.dart';
 import 'package:fluffychat/widgets/typing_animation.dart';
@@ -58,6 +60,7 @@ class ChatListItem extends StatelessWidget {
     final backgroundColor = activeChat
         ? theme.colorScheme.secondaryContainer
         : null;
+    final space = this.space;
     final displayname = room.mergedDisplayname(MatrixLocals(L10n.of(context)));
     final filter = this.filter;
     if (filter != null && !displayname.toLowerCase().contains(filter)) {
@@ -100,6 +103,8 @@ class ChatListItem extends StatelessWidget {
                       width: _avatarSize,
                       height: _avatarSize,
                       child: Stack(
+                        // Avatar is a bit larger than the box; don't shave its top.
+                        clipBehavior: Clip.none,
                         children: [
                           Positioned(
                             bottom: 0,
@@ -129,6 +134,26 @@ class ChatListItem extends StatelessWidget {
                               onTap: () => onLongPress?.call(context),
                             ),
                           ),
+                          // Small network logo in front, bottom-right (Beeper style).
+                          if (space != null && space.avatar != null)
+                            Positioned(
+                              bottom: -2,
+                              right: -2,
+                              child: Container(
+                                padding: const EdgeInsets.all(1),
+                                decoration: BoxDecoration(
+                                  color:
+                                      backgroundColor ??
+                                      theme.colorScheme.surface,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Avatar(
+                                  mxContent: space.avatar,
+                                  name: space.getLocalizedDisplayname(),
+                                  size: 14,
+                                ),
+                              ),
+                            ),
                           Positioned(
                             top: 0,
                             right: 0,
@@ -381,6 +406,27 @@ class ChatListItem extends StatelessWidget {
                     ),
                     const SizedBox(width: 8),
                     UnreadBubble(room: room),
+                    // Beeper-style quick archive, shown while hovering.
+                    if (listTileHovered && !PlatformInfos.isMobile)
+                      IconButton(
+                        tooltip: room.isInboxArchived
+                            ? L10n.of(context).unarchive
+                            : L10n.of(context).archive,
+                        iconSize: 18,
+                        visualDensity: VisualDensity.compact,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints.tightFor(
+                          width: 24,
+                          height: 20,
+                        ),
+                        icon: Icon(
+                          room.isInboxArchived
+                              ? Icons.unarchive_outlined
+                              : Icons.archive_outlined,
+                        ),
+                        onPressed: () =>
+                            room.setInboxArchived(!room.isInboxArchived),
+                      ),
                   ],
                 ),
                 onTap: onTap,
