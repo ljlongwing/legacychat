@@ -156,22 +156,24 @@ class ChatListHeader extends StatelessWidget implements PreferredSizeWidget {
                   : ClientChooserButton(controller),
             ),
           );
-          if (controller.isSearchMode) return search;
+          // Same tree in and out of search mode, or the field is rebuilt and
+          // loses focus after the first typed letter.
           return Row(
             children: [
               Expanded(child: search),
-              if (client.rooms.isNotEmpty) ...[
+              if (client.rooms.isNotEmpty && !controller.isSearchMode) ...[
                 const SizedBox(width: 8),
                 _ChatFilterPill(controller),
               ],
-              IconButton(
-                tooltip: L10n.of(context).newChat,
-                iconSize: 20,
-                visualDensity: VisualDensity.compact,
-                color: theme.colorScheme.onSurfaceVariant,
-                onPressed: () => context.go('/rooms/newprivatechat'),
-                icon: const Icon(Icons.rate_review_outlined),
-              ),
+              if (!controller.isSearchMode)
+                IconButton(
+                  tooltip: L10n.of(context).newChat,
+                  iconSize: 20,
+                  visualDensity: VisualDensity.compact,
+                  color: theme.colorScheme.onSurfaceVariant,
+                  onPressed: () => context.go('/rooms/newprivatechat'),
+                  icon: const Icon(Icons.rate_review_outlined),
+                ),
             ],
           );
         },
@@ -213,7 +215,8 @@ class _ChatFilterPill extends StatelessWidget {
         for (final tag in controller.roomTags.keys)
           CheckedPopupMenuItem(
             value: (ActiveFilter.tag, tag),
-            checked: controller.activeFilter == ActiveFilter.tag &&
+            checked:
+                controller.activeFilter == ActiveFilter.tag &&
                 controller.activeTag == tag,
             child: Text(tag.replaceFirst('u.', '')),
           ),
