@@ -9,6 +9,7 @@ import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat_list/chat_list.dart';
 import 'package:fluffychat/pages/chat_list/client_chooser_button.dart';
 import 'package:fluffychat/utils/sync_status_localization.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 
@@ -155,12 +156,22 @@ class ChatListHeader extends StatelessWidget implements PreferredSizeWidget {
                   : ClientChooserButton(controller),
             ),
           );
-          if (controller.isSearchMode || client.rooms.isEmpty) return search;
+          if (controller.isSearchMode) return search;
           return Row(
             children: [
               Expanded(child: search),
-              const SizedBox(width: 8),
-              _ChatFilterPill(controller),
+              if (client.rooms.isNotEmpty) ...[
+                const SizedBox(width: 8),
+                _ChatFilterPill(controller),
+              ],
+              IconButton(
+                tooltip: L10n.of(context).newChat,
+                iconSize: 20,
+                visualDensity: VisualDensity.compact,
+                color: theme.colorScheme.onSurfaceVariant,
+                onPressed: () => context.go('/rooms/newprivatechat'),
+                icon: const Icon(Icons.edit_square),
+              ),
             ],
           );
         },
