@@ -1,6 +1,7 @@
 #include "win32_window.h"
 
 #include <dwmapi.h>
+#include <shellapi.h>
 #include <flutter_windows.h>
 
 #include "resource.h"
@@ -45,6 +46,31 @@ void RestoreWindowPlacement(HWND window) {
   }
   if (wp.showCmd != SW_SHOWMAXIMIZED) wp.showCmd = SW_SHOWNORMAL;
   SetWindowPlacement(window, &wp);
+}
+
+// LJ fork: system tray icon. Closing the window hides it to the tray;
+// clicking the icon brings it back, its menu has Open and Quit.
+constexpr UINT kTrayMessage = WM_APP + 1;
+constexpr UINT kTrayOpen = 1001;
+constexpr UINT kTrayQuit = 1002;
+const UINT kTaskbarCreated = RegisterWindowMessage(L"TaskbarCreated");
+
+void SetTrayIcon(HWND window, bool add) {
+  NOTIFYICONDATA nid = {sizeof(nid)};
+  nid.hWnd = window;
+  nid.uID = 1;
+  if (add) {
+    nid.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP;
+    nid.uCallbackMessage = kTrayMessage;
+    nid.hIcon = LoadIcon(GetModuleHandle(nullptr), MAKEINTRESOURCE(IDI_APP_ICON));
+    wcscpy_s(nid.szTip, L"FluffyChat");
+  }
+  Shell_NotifyIcon(add ? NIM_ADD : NIM_DELETE, &nid);
+}
+
+void ShowFromTray(HWND window) {
+  ShowWindow(window, IsIconic(window) ? SW_RESTORE : SW_SHOW);
+  SetForegroundWindow(window);
 }
 
 }  // namespace
@@ -173,6 +199,7 @@ bool Win32Window::CreateAndShow(const std::wstring& title,
 
   UpdateTitleBarTheme(window);
   RestoreWindowPlacement(window);
+  SetTrayIcon(window, true);
   return OnCreate();
 }
 
@@ -201,12 +228,49 @@ Win32Window::MessageHandler(HWND hwnd,
                             UINT const message,
                             WPARAM const wparam,
                             LPARAM const lparam) noexcept {
+  if (message == kTaskbarCreated) {
+    SetTrayIcon(hwnd, true);  // Explorer restarted and dropped the icon.
+    return 0;
+  }
   switch (message) {
     case WM_EXITSIZEMOVE:
       SaveWindowPlacement(hwnd);
       break;
 
+    case WM_CLOSE:
+      SaveWindowPlacement(hwnd);
+      ShowWindow(hwnd, SW_HIDE);
+      return 0;
+
+    case kTrayMessage:
+      if (lparam == WM_LBUTTONUP || lparam == WM_LBUTTONDBLCLK) {
+        ShowFromTray(hwnd);
+      } else if (lparam == WM_RBUTTONUP) {
+        HMENU menu = CreatePopupMenu();
+        AppendMenu(menu, MF_STRING, kTrayOpen, L"Open FluffyChat");
+        AppendMenu(menu, MF_STRING, kTrayQuit, L"Quit");
+        POINT cursor;
+        GetCursorPos(&cursor);
+        SetForegroundWindow(hwnd);  // so the menu closes on outside click
+        TrackPopupMenu(menu, TPM_RIGHTBUTTON, cursor.x, cursor.y, 0, hwnd,
+                       nullptr);
+        DestroyMenu(menu);
+      }
+      return 0;
+
+    case WM_COMMAND:
+      if (LOWORD(wparam) == kTrayOpen) {
+        ShowFromTray(hwnd);
+        return 0;
+      }
+      if (LOWORD(wparam) == kTrayQuit) {
+        DestroyWindow(hwnd);
+        return 0;
+      }
+      break;
+
     case WM_DESTROY:
+      SetTrayIcon(hwnd, false);
       SaveWindowPlacement(hwnd);
       window_handle_ = nullptr;
       Destroy();
