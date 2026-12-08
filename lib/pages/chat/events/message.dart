@@ -454,9 +454,10 @@ class Message extends StatelessWidget {
                                             AppConfig.borderRadius,
                                           ),
                                         ),
+                                        // LJ fork: wide bubbles like Beeper
+                                        // (was columnWidth * 1.5 = 570).
                                         constraints: const BoxConstraints(
-                                          maxWidth:
-                                              FluffyThemes.columnWidth * 1.5,
+                                          maxWidth: 1000,
                                         ),
                                         child: Column(
                                           mainAxisSize: .min,

@@ -9,7 +9,7 @@ abstract class AppConfig {
   static const Color primaryColor = Color(0xFF261386);
 
   static const Color chatColor = primaryColor;
-  static const double messageFontSize = 16.0;
+  static const double messageFontSize = 14.0; // LJ fork: Beeper-like (was 16)
   static const bool allowOtherHomeservers = true;
   static const bool enableRegistration = true;
   static const bool hideTypingUsernames = false;
