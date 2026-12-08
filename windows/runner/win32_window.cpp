@@ -21,6 +21,32 @@ void UpdateTitleBarTheme(HWND window) {
   DwmSetWindowAttribute(window, kDwmUseImmersiveDarkMode, &dark, sizeof(dark));
 }
 
+// LJ fork: remember window position/size (incl. which monitor) across runs.
+constexpr const wchar_t kPlacementKey[] = L"Software\\FluffyChat-LJ";
+
+void SaveWindowPlacement(HWND window) {
+  WINDOWPLACEMENT wp = {sizeof(wp)};
+  if (!GetWindowPlacement(window, &wp)) return;
+  RegSetKeyValue(HKEY_CURRENT_USER, kPlacementKey, L"WindowPlacement",
+                 REG_BINARY, &wp, sizeof(wp));
+}
+
+void RestoreWindowPlacement(HWND window) {
+  WINDOWPLACEMENT wp = {};
+  DWORD size = sizeof(wp);
+  if (RegGetValue(HKEY_CURRENT_USER, kPlacementKey, L"WindowPlacement",
+                  RRF_RT_REG_BINARY, nullptr, &wp, &size) != ERROR_SUCCESS ||
+      size != sizeof(wp) || wp.length != sizeof(wp)) {
+    return;
+  }
+  // Skip if that monitor is gone, so the window never opens off-screen.
+  if (MonitorFromRect(&wp.rcNormalPosition, MONITOR_DEFAULTTONULL) == nullptr) {
+    return;
+  }
+  if (wp.showCmd != SW_SHOWMAXIMIZED) wp.showCmd = SW_SHOWNORMAL;
+  SetWindowPlacement(window, &wp);
+}
+
 }  // namespace
 
 namespace {
@@ -146,6 +172,7 @@ bool Win32Window::CreateAndShow(const std::wstring& title,
   }
 
   UpdateTitleBarTheme(window);
+  RestoreWindowPlacement(window);
   return OnCreate();
 }
 
@@ -175,7 +202,12 @@ Win32Window::MessageHandler(HWND hwnd,
                             WPARAM const wparam,
                             LPARAM const lparam) noexcept {
   switch (message) {
+    case WM_EXITSIZEMOVE:
+      SaveWindowPlacement(hwnd);
+      break;
+
     case WM_DESTROY:
+      SaveWindowPlacement(hwnd);
       window_handle_ = nullptr;
       Destroy();
       if (quit_on_close_) {
