@@ -268,26 +268,50 @@ class ChatView extends StatelessWidget {
                       if (controller.mergedTimelines.isNotEmpty)
                         PopupMenuButton<String>(
                           tooltip: 'Reply via',
-                          onSelected: (roomId) => context.go('/rooms/$roomId'),
+                          onSelected: (roomId) {
+                            if (roomId != controller.room.id) {
+                              context.go('/rooms/$roomId');
+                            }
+                          },
                           itemBuilder: (_) => [
-                            for (final t in controller.mergedTimelines)
-                              PopupMenuItem(
-                                value: t.room.id,
+                            for (final r in [
+                              controller.room,
+                              ...controller.mergedTimelines.map((t) => t.room),
+                            ])
+                              CheckedPopupMenuItem(
+                                value: r.id,
+                                checked: r.id == controller.room.id,
                                 child: Text(
-                                  'Reply via ${t.room.bridgeProtocolName ?? t.room.getLocalizedDisplayname()}',
+                                  r.bridgeProtocolName ??
+                                      r.getLocalizedDisplayname(),
                                 ),
                               ),
                           ],
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: Container(
+                            height: 30,
+                            margin: const EdgeInsets.symmetric(horizontal: 4),
+                            padding: const EdgeInsets.only(left: 10, right: 2),
+                            decoration: BoxDecoration(
+                              border: Border.all(
+                                color: theme.colorScheme.outlineVariant,
+                              ),
+                              borderRadius: BorderRadius.circular(99),
+                            ),
                             child: Row(
                               mainAxisSize: .min,
-                              spacing: 4,
                               children: [
-                                const Icon(Icons.swap_horiz, size: 18),
                                 Text(
                                   controller.room.bridgeProtocolName ??
                                       controller.room.getLocalizedDisplayname(),
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                                Icon(
+                                  Icons.arrow_drop_down,
+                                  size: 20,
+                                  color: theme.colorScheme.onSurfaceVariant,
                                 ),
                               ],
                             ),

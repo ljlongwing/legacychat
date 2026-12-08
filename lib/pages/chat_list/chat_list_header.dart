@@ -170,7 +170,7 @@ class ChatListHeader extends StatelessWidget implements PreferredSizeWidget {
                 visualDensity: VisualDensity.compact,
                 color: theme.colorScheme.onSurfaceVariant,
                 onPressed: () => context.go('/rooms/newprivatechat'),
-                icon: const Icon(Icons.edit_square),
+                icon: const Icon(Icons.rate_review_outlined),
               ),
             ],
           );
