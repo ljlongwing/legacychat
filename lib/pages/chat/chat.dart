@@ -138,6 +138,10 @@ class ChatController extends State<ChatPageWithRoom>
 
   late final FocusNode inputFocus;
 
+  // LJ fork: selection mode hides the input row, which drops keyboard focus;
+  // this keeps Escape working while messages are selected.
+  final FocusNode pageFocus = FocusNode(debugLabel: 'chat page');
+
   Timer? typingCoolDown;
   Timer? typingTimeout;
   bool currentlyTyping = false;
@@ -814,6 +818,7 @@ class ChatController extends State<ChatPageWithRoom>
     scrollController.dispose();
     inputFocus.removeListener(_inputFocusListener);
     inputFocus.dispose();
+    pageFocus.dispose();
     _displayChatDetailsColumn.dispose();
     web.window.removeEventListener('paste', _handleClipboardFilePasteWeb);
     if (currentlyTyping) room.setTyping(false);
@@ -1484,10 +1489,17 @@ class ChatController extends State<ChatPageWithRoom>
       );
   }
 
-  void clearSelectedEvents() => setState(() {
-    selectedEvents.clear();
-    showEmojiPicker = false;
-  });
+  void clearSelectedEvents() {
+    setState(() {
+      selectedEvents.clear();
+      showEmojiPicker = false;
+    });
+    if (!PlatformInfos.isMobile && pageFocus.hasFocus) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => inputFocus.requestFocus(),
+      );
+    }
+  }
 
   void clearSingleSelectedEvent() {
     if (selectedEvents.length <= 1) {
@@ -1585,6 +1597,7 @@ class ChatController extends State<ChatPageWithRoom>
       selectedEvents.sort(
         (a, b) => a.originServerTs.compareTo(b.originServerTs),
       );
+      if (selectMode) pageFocus.requestFocus();
     }
   }
 
