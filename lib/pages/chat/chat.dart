@@ -922,7 +922,15 @@ class ChatController extends State<ChatPageWithRoom>
     await showAdaptiveDialog(
       context: context,
       builder: (c) => SendFileDialog(
-        files: [XFile.fromData(image)],
+        // Pasteboard gives PNG bytes; without a name/type it is sent as an
+        // unnamed application/octet-stream file instead of an image.
+        files: [
+          XFile.fromData(
+            image,
+            name: 'screenshot-${DateTime.now().millisecondsSinceEpoch}.png',
+            mimeType: 'image/png',
+          ),
+        ],
         room: room,
         outerContext: context,
         threadRootEventId: activeThreadId,
@@ -1643,7 +1651,9 @@ class ChatController extends State<ChatPageWithRoom>
     if (text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Type the message first, then right-click or hold Send to send later.'),
+          content: Text(
+            'Type the message first, then right-click or hold Send to send later.',
+          ),
         ),
       );
       return;
