@@ -66,19 +66,29 @@ class _MergeContactsDialogState extends State<_MergeContactsDialog> {
     final words = search.text.toLowerCase().split(RegExp(r'\s+'))
       ..removeWhere((w) => w.length < 2);
     final rooms =
-        client.rooms.where((r) => !r.isSpace && !taken.contains(r.id)).where((
-          r,
-        ) {
-          if (selected.contains(r.id)) return true;
-          final name = _name(r).toLowerCase();
-          return words.any(name.contains);
-        }).toList()..sort((a, b) {
-          final picked =
-              (selected.contains(b.id) ? 1 : 0) -
-              (selected.contains(a.id) ? 1 : 0);
-          if (picked != 0) return picked;
-          return b.latestEventReceivedTime.compareTo(a.latestEventReceivedTime);
-        });
+        client.rooms
+            // Same kind as the chat being merged: 1:1 with 1:1, group with group.
+            .where(
+              (r) =>
+                  !r.isSpace &&
+                  !taken.contains(r.id) &&
+                  r.isDirectChat == widget.room.isDirectChat,
+            )
+            .where((r) {
+              if (selected.contains(r.id)) return true;
+              final name = _name(r).toLowerCase();
+              return words.any(name.contains);
+            })
+            .toList()
+          ..sort((a, b) {
+            final picked =
+                (selected.contains(b.id) ? 1 : 0) -
+                (selected.contains(a.id) ? 1 : 0);
+            if (picked != 0) return picked;
+            return b.latestEventReceivedTime.compareTo(
+              a.latestEventReceivedTime,
+            );
+          });
 
     return AlertDialog(
       title: Text('Merge ${_name(widget.room)} with…'),
