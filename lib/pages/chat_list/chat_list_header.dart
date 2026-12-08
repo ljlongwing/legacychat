@@ -211,7 +211,7 @@ class _ChatFilterPill extends StatelessWidget {
         height: 34,
         padding: const EdgeInsets.only(left: 12, right: 4),
         decoration: BoxDecoration(
-          color: theme.colorScheme.secondaryContainer,
+          border: Border.all(color: theme.colorScheme.outlineVariant),
           borderRadius: BorderRadius.circular(99),
         ),
         child: Row(
@@ -221,13 +221,13 @@ class _ChatFilterPill extends StatelessWidget {
               current,
               style: TextStyle(
                 fontSize: 13,
-                color: theme.colorScheme.onSecondaryContainer,
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
             Icon(
               Icons.arrow_drop_down,
               size: 20,
-              color: theme.colorScheme.onSecondaryContainer,
+              color: theme.colorScheme.onSurfaceVariant,
             ),
           ],
         ),
