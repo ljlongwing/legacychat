@@ -52,7 +52,7 @@ class ChatListHeader extends StatelessWidget implements PreferredSizeWidget {
               client.onSync.value != null &&
               status.status != SyncStatus.error &&
               client.prevBatch != null;
-          return TextField(
+          final search = TextField(
             controller: controller.searchController,
             focusNode: controller.searchFocusNode,
             textInputAction: TextInputAction.search,
@@ -155,6 +155,14 @@ class ChatListHeader extends StatelessWidget implements PreferredSizeWidget {
                   : ClientChooserButton(controller),
             ),
           );
+          if (controller.isSearchMode || client.rooms.isEmpty) return search;
+          return Row(
+            children: [
+              Expanded(child: search),
+              const SizedBox(width: 8),
+              _ChatFilterPill(controller),
+            ],
+          );
         },
       ),
     );
@@ -162,4 +170,68 @@ class ChatListHeader extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Size get preferredSize => const Size.fromHeight(56);
+}
+
+/// One pill showing the current chat filter; tap for a menu of all filters.
+class _ChatFilterPill extends StatelessWidget {
+  final ChatListController controller;
+  const _ChatFilterPill(this.controller);
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final filters = [
+      ActiveFilter.allChats,
+      ActiveFilter.unread,
+      ActiveFilter.groups,
+      ActiveFilter.messages,
+    ];
+    final current = controller.activeFilter == ActiveFilter.tag
+        ? controller.activeTag!.replaceFirst('u.', '')
+        : controller.activeFilter.toLocalizedString(context);
+    return PopupMenuButton<(ActiveFilter, String?)>(
+      tooltip: '',
+      onSelected: (v) => controller.setActiveFilter(v.$1, v.$2),
+      itemBuilder: (context) => [
+        for (final f in filters)
+          CheckedPopupMenuItem(
+            value: (f, null),
+            checked: controller.activeFilter == f,
+            child: Text(f.toLocalizedString(context)),
+          ),
+        for (final tag in controller.roomTags.keys)
+          CheckedPopupMenuItem(
+            value: (ActiveFilter.tag, tag),
+            checked: controller.activeFilter == ActiveFilter.tag &&
+                controller.activeTag == tag,
+            child: Text(tag.replaceFirst('u.', '')),
+          ),
+      ],
+      child: Container(
+        height: 34,
+        padding: const EdgeInsets.only(left: 12, right: 4),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.secondaryContainer,
+          borderRadius: BorderRadius.circular(99),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              current,
+              style: TextStyle(
+                fontSize: 13,
+                color: theme.colorScheme.onSecondaryContainer,
+              ),
+            ),
+            Icon(
+              Icons.arrow_drop_down,
+              size: 20,
+              color: theme.colorScheme.onSecondaryContainer,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
