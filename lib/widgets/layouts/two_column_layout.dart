@@ -3,8 +3,14 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/config/themes.dart';
 import 'package:material_ui/material_ui.dart';
+
+// LJ fork: draggable divider. Shared so every route's layout uses one width.
+final ValueNotifier<double> _listWidth = ValueNotifier(
+  AppSettings.chatListWidth.value,
+);
 
 class TwoColumnLayout extends StatelessWidget {
   final Widget mainView;
@@ -23,19 +29,54 @@ class TwoColumnLayout extends StatelessWidget {
 
     return ScaffoldMessenger(
       child: Scaffold(
-        body: Row(
-          children: [
-            Container(
-              clipBehavior: Clip.antiAlias,
-              decoration: const BoxDecoration(),
-              width:
-                  FluffyThemes.columnWidth +
-                  (hasNavigationRail ? FluffyThemes.navRailWidth : 0),
-              child: mainView,
-            ),
-            Container(width: 1.0, color: theme.dividerColor),
-            Expanded(child: ClipRRect(child: sideView)),
-          ],
+        body: LayoutBuilder(
+          builder: (context, constraints) => ValueListenableBuilder(
+            valueListenable: _listWidth,
+            builder: (context, listWidth, _) {
+              // Keep at least 400 px for the chat itself.
+              final maxWidth = (constraints.maxWidth -
+                      400 -
+                      (hasNavigationRail ? FluffyThemes.navRailWidth : 0))
+                  .clamp(260.0, double.infinity);
+              final width = listWidth.clamp(260.0, maxWidth);
+              return Row(
+                children: [
+                  Container(
+                    clipBehavior: Clip.antiAlias,
+                    decoration: const BoxDecoration(),
+                    width:
+                        width +
+                        (hasNavigationRail ? FluffyThemes.navRailWidth : 0),
+                    child: mainView,
+                  ),
+                  MouseRegion(
+                    cursor: SystemMouseCursors.resizeColumn,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onHorizontalDragUpdate: (d) => _listWidth.value =
+                          (width + d.delta.dx).clamp(260.0, maxWidth),
+                      onHorizontalDragEnd: (_) =>
+                          AppSettings.chatListWidth.setItem(_listWidth.value),
+                      onDoubleTap: () {
+                        _listWidth.value = FluffyThemes.columnWidth;
+                        AppSettings.chatListWidth.setItem(_listWidth.value);
+                      },
+                      child: SizedBox(
+                        width: 7,
+                        child: Center(
+                          child: Container(
+                            width: 1.0,
+                            color: theme.dividerColor,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Expanded(child: ClipRRect(child: sideView)),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
