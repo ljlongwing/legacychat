@@ -11,6 +11,7 @@ import 'package:fluffychat/pages/chat_list/chat_list_item.dart';
 import 'package:fluffychat/pages/chat_list/dummy_chat_list_item.dart';
 import 'package:fluffychat/pages/chat_list/search_title.dart';
 import 'package:fluffychat/pages/chat_list/space_view.dart';
+import 'package:fluffychat/utils/merged_contacts.dart';
 import 'package:fluffychat/utils/stream_extension.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/public_room_dialog.dart';
 import 'package:fluffychat/widgets/avatar.dart';
@@ -255,7 +256,11 @@ class ChatListViewBody extends StatelessWidget {
                       onTap: () => controller.onChatTap(room),
                       onLongPress: (context) =>
                           controller.chatContextAction(room, context, space),
-                      activeChat: controller.activeChat == room.id,
+                      activeChat:
+                          controller.activeChat == room.id ||
+                          room.client
+                              .mergedWith(room.id)
+                              .any((r) => r.id == controller.activeChat),
                     );
                   },
                 ),

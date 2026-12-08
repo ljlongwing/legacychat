@@ -16,6 +16,7 @@ import 'package:fluffychat/pages/chat/typing_indicators.dart';
 import 'package:fluffychat/utils/account_config.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/filtered_timeline_extension.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
+import 'package:fluffychat/utils/room_bridge_extension.dart';
 import 'package:fluffychat/widgets/avatar.dart';
 import 'package:fluffychat/widgets/mxc_image_viewer.dart';
 import 'package:material_ui/material_ui.dart';
@@ -100,9 +101,7 @@ class ChatEventList extends StatelessWidget {
 
     final horizontalPadding = FluffyThemes.isColumnMode(context) ? 8.0 : 0.0;
 
-    final events = timeline.events.filterByVisibleInGui(
-      threadId: controller.activeThreadId,
-    );
+    final events = controller.visibleEvents();
 
     // create a map of eventId --> index to greatly improve performance of
     // ListView's findChildIndexCallback
@@ -155,7 +154,10 @@ class ChatEventList extends StatelessWidget {
                   mainAxisSize: .min,
                   children: [
                     if (events.isNotEmpty)
-                      SeenByRow(event: events.first, timeline: timeline),
+                      SeenByRow(
+                        event: events.first,
+                        timeline: controller.timelineOf(events.first),
+                      ),
                     TypingIndicators(controller),
                     EncryptionInfo(room: controller.room),
                   ],
@@ -165,7 +167,7 @@ class ChatEventList extends StatelessWidget {
               // Request history button or progress indicator:
               if (i == events.length + 1) {
                 if (controller.activeThreadId != null ||
-                    !timeline.canRequestHistory) {
+                    !controller.canRequestHistory) {
                   return const SizedBox.shrink();
                 }
                 return Builder(
@@ -174,17 +176,20 @@ class ChatEventList extends StatelessWidget {
                       (event) =>
                           !event.isCollapsedState && event.isVisibleInGui,
                     );
-                    if (visibleIndex > timeline.events.length - 50) {
+                    // Merged: reaching the end means the cutoff hides the
+                    // rest, so always load more.
+                    if (controller.isMerged ||
+                        visibleIndex > timeline.events.length - 50) {
                       WidgetsBinding.instance.addPostFrameCallback(
                         controller.requestHistory,
                       );
                     }
                     return Center(
                       child: TextButton.icon(
-                        onPressed: timeline.isRequestingHistory
+                        onPressed: controller.isRequestingHistory
                             ? null
                             : controller.requestHistory,
-                        icon: timeline.isRequestingHistory
+                        icon: controller.isRequestingHistory
                             ? CircularProgressIndicator.adaptive(strokeWidth: 2)
                             : const Icon(Icons.arrow_upward_outlined),
                         label: Text(L10n.of(context).loadMore),
@@ -218,6 +223,15 @@ class ChatEventList extends StatelessWidget {
                   event.type == EventTypes.RoomCreate ||
                   nextEvent == null ||
                   !event.originServerTs.sameDay(nextEvent.originServerTs);
+
+              // Merged chats: mark where the conversation moves to another
+              // network (events are newest first, so compare with the older).
+              final network =
+                  controller.isMerged &&
+                      !event.isCollapsedState &&
+                      (nextEvent == null || nextEvent.roomId != event.roomId)
+                  ? controller.timelineOf(event).room.bridgeProtocolName
+                  : null;
 
               return AutoScrollTag(
                 key: ValueKey(event.transactionId ?? event.eventId),
@@ -256,6 +270,19 @@ class ChatEventList extends StatelessWidget {
                           ),
                         ),
                       ),
+                    if (network != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4, bottom: 2),
+                        child: Center(
+                          child: Text(
+                            'via $network',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: theme.colorScheme.outline,
+                            ),
+                          ),
+                        ),
+                      ),
                     Message(
                       event,
                       bigEmojis: controller.bigEmojis,
@@ -276,7 +303,7 @@ class ChatEventList extends StatelessWidget {
                           controller.selectedEvents.singleOrNull?.eventId ==
                           event.eventId,
                       onEdit: controller.editSelectedEventAction,
-                      timeline: timeline,
+                      timeline: controller.timelineOf(event),
                       displayReadMarker:
                           i > 0 &&
                           controller.readMarkerEventId == event.eventId,

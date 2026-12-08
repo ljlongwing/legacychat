@@ -16,10 +16,12 @@ import 'package:fluffychat/pages/chat/pinned_events.dart';
 import 'package:fluffychat/pages/chat/reply_display.dart';
 import 'package:fluffychat/utils/account_config.dart';
 import 'package:fluffychat/utils/matrix_live_kit_calls/matrix_live_kit_call.dart';
+import 'package:fluffychat/utils/room_bridge_extension.dart';
 import 'package:fluffychat/widgets/chat_settings_popup_menu.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 import 'package:fluffychat/widgets/mxc_image.dart';
 import 'package:fluffychat/widgets/pulsating_widget.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 
@@ -251,6 +253,35 @@ class ChatView extends StatelessWidget {
                       IconButton(
                         icon: Icon(Icons.call_outlined),
                         onPressed: controller.startOrJoinVideoCall,
+                      ),
+                    // LJ fork: merged chat, pick the network replies go out on.
+                    if (controller.mergedTimelines.isNotEmpty)
+                      PopupMenuButton<String>(
+                        tooltip: 'Reply via',
+                        onSelected: (roomId) => context.go('/rooms/$roomId'),
+                        itemBuilder: (_) => [
+                          for (final t in controller.mergedTimelines)
+                            PopupMenuItem(
+                              value: t.room.id,
+                              child: Text(
+                                'Reply via ${t.room.bridgeProtocolName ?? t.room.getLocalizedDisplayname()}',
+                              ),
+                            ),
+                        ],
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: Row(
+                            mainAxisSize: .min,
+                            spacing: 4,
+                            children: [
+                              const Icon(Icons.swap_horiz, size: 18),
+                              Text(
+                                controller.room.bridgeProtocolName ??
+                                    controller.room.getLocalizedDisplayname(),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ChatSettingsPopupMenu(controller.room, true),
                   ],

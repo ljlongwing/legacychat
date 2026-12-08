@@ -1,0 +1,57 @@
+// SPDX-FileCopyrightText: 2019-Present Contributors to FluffyChat
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import 'package:fluffychat/utils/merged_contacts.dart';
+import 'package:flutter_test/flutter_test.dart';
+// ignore_for_file: depend_on_referenced_packages
+import 'package:matrix/matrix.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+void main() {
+  test('merged chats show once, as the most recently active one', () async {
+    final client = Client(
+      'merged_contacts_test',
+      database: await MatrixSdkDatabase.init(
+        'test',
+        database: await databaseFactoryFfi.openDatabase(':memory:'),
+        sqfliteFactory: databaseFactoryFfi,
+      ),
+    );
+    Room room(String id, int day) {
+      final room = Room(id: id, client: client);
+      room.setState(
+        Event(
+          type: EventTypes.RoomCreate,
+          content: {},
+          eventId: '\$create$id',
+          senderId: '@me:example.org',
+          stateKey: '',
+          originServerTs: DateTime(2026, 12, day),
+          room: room,
+        ),
+      );
+      return room;
+    }
+
+    final telegram = room('!tg:example.org', 1);
+    final facebook = room('!fb:example.org', 5);
+    final slack = room('!sl:example.org', 3);
+    final other = room('!other:example.org', 2);
+    client.rooms.addAll([telegram, facebook, slack, other]);
+    client.accountData[MergedContacts.accountDataType] = BasicEvent(
+      type: MergedContacts.accountDataType,
+      content: {
+        'groups': [
+          [telegram.id, facebook.id, slack.id],
+        ],
+      },
+    );
+
+    expect(client.mergedWith(telegram.id), [facebook, slack]);
+    expect(client.mergedWith(other.id), isEmpty);
+    expect(client.rooms.collapseMerged(), [facebook, other]);
+    // A filter that leaves out the newest chat still shows the person once.
+    expect([telegram, slack, other].collapseMerged(), [slack, other]);
+  });
+}

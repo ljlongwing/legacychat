@@ -26,6 +26,7 @@ import 'package:fluffychat/utils/matrix_live_kit_calls/matrix_live_kit_call.dart
 import 'package:fluffychat/utils/matrix_sdk_extensions/event_extension.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/filtered_timeline_extension.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
+import 'package:fluffychat/utils/merged_contacts.dart';
 import 'package:fluffychat/utils/ogg_opus_remuxer.dart';
 import 'package:fluffychat/utils/other_party_can_receive.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
@@ -280,7 +281,74 @@ class ChatController extends State<ChatPageWithRoom>
 
   Future<void> requestHistory([_]) async {
     Logs().v('Requesting history...');
-    await timeline?.requestHistory(historyCount: _loadHistoryCount);
+    await Future.wait([
+      for (final t in [?timeline, ...mergedTimelines])
+        if (t.canRequestHistory && !t.isRequestingHistory)
+          t.requestHistory(historyCount: _loadHistoryCount),
+    ]);
+  }
+
+  /// LJ fork: timelines of the chats merged with this one (same person on
+  /// other networks). Their events are shown interleaved with this room's.
+  List<Timeline> mergedTimelines = [];
+
+  bool get isMerged => mergedTimelines.isNotEmpty && activeThreadId == null;
+
+  Timeline timelineOf(Event event) =>
+      mergedTimelines.firstWhereOrNull((t) => t.room.id == event.roomId) ??
+      timeline!;
+
+  bool get canRequestHistory => isMerged
+      ? [timeline!, ...mergedTimelines].any((t) => t.canRequestHistory)
+      : timeline!.canRequestHistory;
+
+  bool get isRequestingHistory => isMerged
+      ? [timeline!, ...mergedTimelines].any((t) => t.isRequestingHistory)
+      : timeline!.isRequestingHistory;
+
+  /// The events the chat shows, newest first.
+  List<Event> visibleEvents({String? exceptionEventId}) {
+    final own = timeline!.events.filterByVisibleInGui(
+      exceptionEventId: exceptionEventId,
+      threadId: activeThreadId,
+    );
+    if (!isMerged) return own;
+    final all = [timeline!, ...mergedTimelines];
+    // Show nothing older than the oldest loaded event of a timeline that
+    // still has more history, so no messages are missing in between.
+    final cutoff = all
+        .where((t) => t.canRequestHistory && t.events.isNotEmpty)
+        .map((t) => t.events.last.originServerTs)
+        .maxOrNull;
+    return [
+          ...own,
+          for (final t in mergedTimelines)
+            ...t.events.filterByVisibleInGui(
+              exceptionEventId: exceptionEventId,
+            ),
+        ]
+        .where((e) => cutoff == null || !e.originServerTs.isBefore(cutoff))
+        .sorted((a, b) => b.originServerTs.compareTo(a.originServerTs));
+  }
+
+  Future<void> _loadMergedTimelines() async {
+    for (final t in mergedTimelines) {
+      t.cancelSubscriptions();
+    }
+    mergedTimelines = [];
+    final loaded = <Timeline>[];
+    for (final other in room.client.mergedWith(room.id)) {
+      final t = await other.getTimeline(onUpdate: updateView);
+      t.requestKeys(onlineKeyBackupOnly: false);
+      loaded.add(t);
+    }
+    if (!mounted) {
+      for (final t in loaded) {
+        t.cancelSubscriptions();
+      }
+      return;
+    }
+    setState(() => mergedTimelines = loaded);
   }
 
   Future<void> requestFuture() async {
@@ -487,9 +555,7 @@ class ChatController extends State<ChatPageWithRoom>
   final Set<String> expandedEventIds = {};
 
   void expandEventsFrom(Event event, bool expand) {
-    final events = timeline!.events.filterByVisibleInGui(
-      threadId: activeThreadId,
-    );
+    final events = visibleEvents();
     final start = events.indexOf(event);
     setState(() {
       for (var i = start; i < events.length; i++) {
@@ -519,23 +585,17 @@ class ChatController extends State<ChatPageWithRoom>
 
       var readMarkerEventIndex = readMarkerEventId.isEmpty
           ? -1
-          : timeline!.events
-                .filterByVisibleInGui(
-                  exceptionEventId: readMarkerEventId,
-                  threadId: activeThreadId,
-                )
-                .indexWhere((e) => e.eventId == readMarkerEventId);
+          : visibleEvents(
+              exceptionEventId: readMarkerEventId,
+            ).indexWhere((e) => e.eventId == readMarkerEventId);
 
       // Read marker is existing but not found in first events. Try a single
       // requestHistory call before opening timeline on event context:
       if (readMarkerEventId.isNotEmpty && readMarkerEventIndex == -1) {
         await timeline?.requestHistory(historyCount: _loadHistoryCount);
-        readMarkerEventIndex = timeline!.events
-            .filterByVisibleInGui(
-              exceptionEventId: readMarkerEventId,
-              threadId: activeThreadId,
-            )
-            .indexWhere((e) => e.eventId == readMarkerEventId);
+        readMarkerEventIndex = visibleEvents(
+          exceptionEventId: readMarkerEventId,
+        ).indexWhere((e) => e.eventId == readMarkerEventId);
       }
 
       if (readMarkerEventIndex > 1) {
@@ -613,6 +673,7 @@ class ChatController extends State<ChatPageWithRoom>
     }
     timeline!.requestKeys(onlineKeyBackupOnly: false);
     if (room.markedUnread) room.markUnread(false);
+    if (mergedTimelines.isEmpty) await _loadMergedTimelines();
 
     return;
   }
@@ -641,6 +702,22 @@ class ChatController extends State<ChatPageWithRoom>
 
     // We do not set read marker if we offer user the scroll up banner
     if (scrollUpBannerEventId != null) return;
+
+    // Merged chats are on screen too: mark them read along with this one.
+    if (setOnLatestEvent) {
+      for (final t in mergedTimelines) {
+        final other = t.room;
+        final last = other.lastEvent?.eventId;
+        if (last == null || !last.isValidMatrixIdStrict()) continue;
+        if (!other.hasNewMessages && other.notificationCount == 0) continue;
+        if (other.fullyRead == last) continue;
+        // ignore: unawaited_futures
+        t.setReadMarker(
+          eventId: last,
+          public: AppSettings.sendPublicReadReceipts.value,
+        );
+      }
+    }
 
     // We do not set read marker if timeline is empty
     final timeline = this.timeline;
@@ -710,6 +787,9 @@ class ChatController extends State<ChatPageWithRoom>
   void dispose() {
     timeline?.cancelSubscriptions();
     timeline = null;
+    for (final t in mergedTimelines) {
+      t.cancelSubscriptions();
+    }
     _storeInputTimeoutTimer?.cancel();
     typingCoolDown?.cancel();
     typingTimeout?.cancel();
@@ -1278,9 +1358,10 @@ class ChatController extends State<ChatPageWithRoom>
     bool highlightEvent = true,
     bool timelineReloaded = false,
   }) async {
-    final foundEvent = timeline!.events.firstWhereOrNull(
-      (event) => event.eventId == eventId,
-    );
+    final foundEvent = [
+      timeline!,
+      ...mergedTimelines,
+    ].expand((t) => t.events).firstWhereOrNull((e) => e.eventId == eventId);
 
     final threadRootId =
         foundEvent?.relationshipType == RelationshipTypes.thread
@@ -1292,12 +1373,7 @@ class ChatController extends State<ChatPageWithRoom>
 
     final eventIndex = foundEvent == null
         ? -1
-        : timeline!.events
-              .filterByVisibleInGui(
-                exceptionEventId: eventId,
-                threadId: activeThreadId,
-              )
-              .indexOf(foundEvent);
+        : visibleEvents(exceptionEventId: eventId).indexOf(foundEvent);
 
     if (eventIndex == -1) {
       if (foundEvent != null || timelineReloaded) return;
