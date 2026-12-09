@@ -25,7 +25,13 @@ void UpdateTitleBarTheme(HWND window) {
 // LJ fork: remember window position/size (incl. which monitor) across runs.
 constexpr const wchar_t kPlacementKey[] = L"Software\\FluffyChat-LJ";
 
+// Off until the saved placement is applied, so window creation can't
+// overwrite it; off while dragging, to save once at the end.
+bool g_save_placement = false;
+bool g_in_size_move = false;
+
 void SaveWindowPlacement(HWND window) {
+  if (!g_save_placement) return;
   WINDOWPLACEMENT wp = {sizeof(wp)};
   if (!GetWindowPlacement(window, &wp)) return;
   RegSetKeyValue(HKEY_CURRENT_USER, kPlacementKey, L"WindowPlacement",
@@ -199,6 +205,7 @@ bool Win32Window::CreateAndShow(const std::wstring& title,
 
   UpdateTitleBarTheme(window);
   RestoreWindowPlacement(window);
+  g_save_placement = true;
   SetTrayIcon(window, true);
   return OnCreate();
 }
@@ -233,8 +240,19 @@ Win32Window::MessageHandler(HWND hwnd,
     return 0;
   }
   switch (message) {
+    case WM_ENTERSIZEMOVE:
+      g_in_size_move = true;
+      break;
     case WM_EXITSIZEMOVE:
+      g_in_size_move = false;
       SaveWindowPlacement(hwnd);
+      break;
+    // Maximize, snap and Win+Shift+Arrow don't go through a drag; save those
+    // too (the installer kills the app, so WM_CLOSE never comes).
+    case WM_WINDOWPOSCHANGED:
+      if (!g_in_size_move && IsWindowVisible(hwnd) && !IsIconic(hwnd)) {
+        SaveWindowPlacement(hwnd);
+      }
       break;
 
     case WM_CLOSE:
