@@ -1,6 +1,6 @@
-// LJ fork: back button that, while the chat list is hidden, shows a red dot
-// for connection trouble (sync error or a bridge logged out) or else the
-// unread count of the other chats.
+// LJ fork: badge for buttons that lead to hidden chats (chat back arrow,
+// chat list's rail button): a red dot for connection trouble (sync error or
+// a bridge logged out), else the unread count of the inbox chats.
 
 import 'package:badges/badges.dart' as b;
 import 'package:fluffychat/utils/room_hide_extension.dart';
@@ -28,9 +28,20 @@ bool hasBridgeError(Client client) => client.rooms.any(
   (r) => r.lastEvent != null && isBridgeErrorContent(r.lastEvent!.content),
 );
 
-class ChatBackButton extends StatelessWidget {
-  final String roomId;
-  const ChatBackButton({required this.roomId, super.key});
+class StatusBadge extends StatelessWidget {
+  final Widget child;
+
+  /// The open chat, left out of the count.
+  final String? excludeRoomId;
+
+  /// Defaults to a bare 24 px icon's corner; a 48 px button needs it inset.
+  final b.BadgePosition? position;
+  const StatusBadge({
+    required this.child,
+    this.excludeRoomId,
+    this.position,
+    super.key,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -47,12 +58,15 @@ class ChatBackButton extends StatelessWidget {
             ? 0
             : unreadMessageCount(
                 client.rooms.where(
-                  (r) => r.id != roomId && !r.isHiddenFromInbox && !r.isSpace,
+                  (r) =>
+                      r.id != excludeRoomId &&
+                      !r.isHiddenFromInbox &&
+                      !r.isSpace,
                 ),
               );
         return b.Badge(
           showBadge: problem || count > 0,
-          position: b.BadgePosition.topEnd(top: 2, end: 2),
+          position: position ?? b.BadgePosition.topEnd(top: -6, end: -8),
           badgeAnimation: const b.BadgeAnimation.scale(),
           badgeStyle: b.BadgeStyle(
             badgeColor: problem
@@ -70,7 +84,7 @@ class ChatBackButton extends StatelessWidget {
                     fontSize: 10,
                   ),
                 ),
-          child: const BackButton(),
+          child: child,
         );
       },
     );

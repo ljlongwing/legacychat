@@ -5,6 +5,7 @@
 
 import 'dart:ui' as ui;
 
+import 'package:badges/badges.dart' as b;
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
@@ -17,11 +18,11 @@ import 'package:fluffychat/pages/chat/reply_display.dart';
 import 'package:fluffychat/utils/account_config.dart';
 import 'package:fluffychat/utils/matrix_live_kit_calls/matrix_live_kit_call.dart';
 import 'package:fluffychat/utils/room_bridge_extension.dart';
-import 'package:fluffychat/widgets/chat_back_button.dart';
 import 'package:fluffychat/widgets/chat_settings_popup_menu.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 import 'package:fluffychat/widgets/mxc_image.dart';
 import 'package:fluffychat/widgets/pulsating_widget.dart';
+import 'package:fluffychat/widgets/status_badge.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -130,7 +131,11 @@ class ChatView extends StatelessWidget {
                         : FluffyThemes.isColumnMode(context)
                         ? null
                         : Center(
-                            child: ChatBackButton(roomId: controller.roomId),
+                            child: StatusBadge(
+                              excludeRoomId: controller.roomId,
+                              position: b.BadgePosition.topEnd(top: 2, end: 2),
+                              child: const BackButton(),
+                            ),
                           ),
                     titleSpacing: FluffyThemes.isColumnMode(context) ? 24 : 0,
                     title: ChatAppBarTitle(controller),

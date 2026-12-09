@@ -14,6 +14,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 
 import '../../widgets/matrix.dart';
+import '../../widgets/status_badge.dart';
 
 class ChatListHeader extends StatelessWidget implements PreferredSizeWidget {
   final ChatListController controller;
@@ -109,9 +110,11 @@ class ChatListHeader extends StatelessWidget implements PreferredSizeWidget {
                         : IconButton(
                             tooltip: L10n.of(context).displayNavigationRail,
                             onPressed: controller.openNavrail,
-                            icon: Icon(
-                              Icons.menu,
-                              color: theme.colorScheme.onPrimaryContainer,
+                            icon: StatusBadge(
+                              child: Icon(
+                                Icons.menu,
+                                color: theme.colorScheme.onPrimaryContainer,
+                              ),
                             ),
                           )
                   : SizedBox(
