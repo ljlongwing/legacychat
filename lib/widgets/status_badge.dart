@@ -9,24 +9,20 @@ import 'package:fluffychat/widgets/unread_rooms_badge.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 
-/// mautrix bridges attach `fi.mau.bridge_state` to their status notices in
-/// the bridge bot's management room; CONNECTED follows an error once fixed.
-bool isBridgeErrorContent(Map<String, Object?> content) {
-  final state = content['fi.mau.bridge_state'];
-  if (state is! Map) return false;
-  return !const {
-    'CONNECTED',
-    'CONNECTING',
-    'BACKFILLING',
-    'STARTING',
-  }.contains(state['state_event']);
-}
-
-// shortcut: looks only at each room's last event, so typing in a bridge bot
-// room after an error hides it; track states per login if that bites.
-Iterable<Room> bridgeErrorRooms(Client client) => client.rooms.where(
-  (r) => r.lastEvent != null && isBridgeErrorContent(r.lastEvent!.content),
-);
+/// Bridges whose login isn't working, as `"Network: STATE"`, from account
+/// data a server job (dockervm /usr/local/bin/matrix_bridge_states.py) keeps
+/// current from each bridge's provisioning API.
+List<String> bridgeProblems(Map<String, Object?>? states) => [
+  for (final st in (states ?? const {}).values)
+    if (st is Map &&
+        !const {
+          'CONNECTED',
+          'CONNECTING',
+          'BACKFILLING',
+          'STARTING',
+        }.contains(st['state']))
+      '${st['network']}: ${st['state']}',
+];
 
 class StatusBadge extends StatelessWidget {
   final Widget child;
@@ -57,8 +53,10 @@ class StatusBadge extends StatelessWidget {
       stream: client.onSyncStatus.stream,
       builder: (context, _) {
         final syncError = client.onSyncStatus.value?.status == SyncStatus.error;
-        final bridgeRooms = bridgeErrorRooms(client).toList();
-        final problem = syncError || bridgeRooms.isNotEmpty;
+        final bridges = bridgeProblems(
+          client.accountData['tech.mylegacy.bridge_states']?.content,
+        );
+        final problem = syncError || bridges.isNotEmpty;
         final count = problem
             ? 0
             : unreadMessageCount(
@@ -93,8 +91,7 @@ class StatusBadge extends StatelessWidget {
               ? Tooltip(
                   message: [
                     if (syncError) "Can't reach the server",
-                    for (final r in bridgeRooms)
-                      '${r.getLocalizedDisplayname()}: ${(r.lastEvent!.content['fi.mau.bridge_state'] as Map)['state_event']}',
+                    ...bridges,
                   ].join('\n'),
                   child: child,
                 )
