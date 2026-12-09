@@ -3066,7 +3066,19 @@ class Client extends MatrixApi {
       // Any kind of member change? We should invalidate the profile then:
       if (event.type == EventTypes.RoomMember) {
         final userId = event.stateKey;
-        if (userId != null) {
+        // A profile change is copied into every room the user is in: only
+        // the first copy that differs from the cache needs to invalidate it,
+        // or every rebuild refetches while hundreds of copies arrive.
+        final cached = userId == null
+            ? null
+            : await database.getUserProfile(userId);
+        final content = event.content;
+        final unchanged =
+            cached != null &&
+            !cached.outdated &&
+            content['displayname'] == cached.displayname &&
+            content['avatar_url'] == cached.avatarUrl?.toString();
+        if (userId != null && !unchanged) {
           // We do not re-request the profile here as this would lead to
           // an unknown amount of network requests as we never know how many
           // member change events can come down in a single sync update.
