@@ -736,16 +736,22 @@ class ChatController extends State<ChatPageWithRoom>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed) return;
+    if (!_onScreen(state)) return;
     if (!mounted) return;
     setReadMarker();
   }
+
+  /// LJ fork: on desktop a window that's visible but not focused (e.g. on the
+  /// other monitor) still counts as read; minimized/tray doesn't.
+  static bool _onScreen(AppLifecycleState? state) =>
+      state == AppLifecycleState.resumed ||
+      (PlatformInfos.isDesktop && state == AppLifecycleState.inactive);
 
   String? _setReadMarkerEventId;
 
   void setReadMarker({String? eventId}) {
     // Do not send read markers when app is not in foreground
-    if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+    if (!_onScreen(WidgetsBinding.instance.lifecycleState)) {
       return;
     }
 
