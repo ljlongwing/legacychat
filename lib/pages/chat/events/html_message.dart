@@ -246,10 +246,11 @@ class HtmlMessage extends StatelessWidget {
       case 'a':
         final href = node.attributes['href'];
         if (href == null) continue block;
-        final matrixId = node.attributes['href']
-            ?.parseIdentifierIntoParts()
-            ?.primaryIdentifier;
-        if (matrixId != null) {
+        final parts = href.parseIdentifierIntoParts();
+        final matrixId = parts?.primaryIdentifier;
+        // Links to a specific message keep the sender's link text (#4020);
+        // only user/room links become pills.
+        if (matrixId != null && parts?.secondaryIdentifier == null) {
           if (matrixId.sigil == '@') {
             final user = room.unsafeGetUserFromMemoryOrFallback(matrixId);
             return WidgetSpan(
