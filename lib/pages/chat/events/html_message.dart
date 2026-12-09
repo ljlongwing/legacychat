@@ -10,13 +10,16 @@ import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/code_highlight_theme.dart';
 import 'package:fluffychat/utils/event_checkbox_extension.dart';
+import 'package:fluffychat/utils/highlight_terms.dart';
 import 'package:fluffychat/widgets/avatar.dart';
 import 'package:fluffychat/widgets/future_loading_dialog.dart';
 import 'package:fluffychat/widgets/mxc_image.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_linkify/flutter_linkify.dart';
 import 'package:highlight/highlight.dart' show highlight;
 import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart' as parser;
+import 'package:linkify/linkify.dart' show linkify;
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 
@@ -32,6 +35,9 @@ class HtmlMessage extends StatelessWidget {
   final String? eventId;
   final Set<Event>? checkboxCheckedEvents;
 
+  /// LJ fork: search words to mark (only on the message a search jumped to).
+  final List<String> highlightTerms;
+
   const HtmlMessage({
     super.key,
     required this.html,
@@ -42,6 +48,7 @@ class HtmlMessage extends StatelessWidget {
     required this.onOpen,
     this.eventId,
     this.checkboxCheckedEvents,
+    this.highlightTerms = const [],
   });
 
   /// Keep in sync with: https://spec.matrix.org/latest/client-server-api/#mroommessage-msgtypes
@@ -156,6 +163,58 @@ class HtmlMessage extends StatelessWidget {
     );
   }
 
+  /// Like LinkifySpan, plus a marker behind words matching [highlightTerms].
+  InlineSpan _highlightedText(String text) {
+    const mark = TextStyle(
+      backgroundColor: Color(0xFFFFE066),
+      color: Colors.black,
+    );
+    final spans = <InlineSpan>[];
+    for (final element in linkify(
+      text,
+      options: const LinkifyOptions(humanize: false),
+    )) {
+      final link = element is LinkableElement ? element : null;
+      final recognizer = link == null
+          ? null
+          : (TapGestureRecognizer()..onTap = () => onOpen(link));
+      final base = link == null ? null : linkStyle;
+      var pos = 0;
+      for (final (start, end) in highlightRanges(
+        element.text,
+        highlightTerms,
+      )) {
+        if (start > pos) {
+          spans.add(
+            TextSpan(
+              text: element.text.substring(pos, start),
+              style: base,
+              recognizer: recognizer,
+            ),
+          );
+        }
+        spans.add(
+          TextSpan(
+            text: element.text.substring(start, end),
+            style: base?.merge(mark) ?? mark,
+            recognizer: recognizer,
+          ),
+        );
+        pos = end;
+      }
+      if (pos < element.text.length) {
+        spans.add(
+          TextSpan(
+            text: element.text.substring(pos),
+            style: base,
+            recognizer: recognizer,
+          ),
+        );
+      }
+    }
+    return TextSpan(children: spans);
+  }
+
   /// Transforms a Node to an InlineSpan.
   InlineSpan _renderHtml(dom.Node node, BuildContext context, {int depth = 1}) {
     // We must not render elements nested more than 100 elements deep:
@@ -172,6 +231,7 @@ class HtmlMessage extends StatelessWidget {
       // Single linebreak nodes between Elements are ignored:
       if (text == '\n') text = '';
 
+      if (highlightTerms.isNotEmpty) return _highlightedText(text);
       return LinkifySpan(
         text: text,
         options: const LinkifyOptions(humanize: false),

@@ -51,6 +51,7 @@ class Message extends StatelessWidget {
   final bool singleSelected;
   final Timeline timeline;
   final bool highlightMarker;
+  final List<String> highlightTerms;
   final bool animateIn;
   final bool wallpaperMode;
   final ScrollController scrollController;
@@ -75,6 +76,7 @@ class Message extends StatelessWidget {
     required this.singleSelected,
     required this.timeline,
     this.highlightMarker = false,
+    this.highlightTerms = const [],
     this.animateIn = false,
     this.wallpaperMode = false,
     required this.onMention,
@@ -565,6 +567,7 @@ class Message extends StatelessWidget {
                                                 timeline: timeline,
                                                 selected: selected,
                                                 bigEmojis: bigEmojis,
+                                                highlightTerms: highlightTerms,
                                               ),
                                             ],
                                           ),

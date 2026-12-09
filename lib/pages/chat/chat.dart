@@ -25,6 +25,7 @@ import 'package:fluffychat/utils/adaptive_bottom_sheet.dart';
 import 'package:fluffychat/utils/emoticons.dart';
 import 'package:fluffychat/utils/error_reporter.dart';
 import 'package:fluffychat/utils/file_selector.dart';
+import 'package:fluffychat/utils/highlight_terms.dart';
 import 'package:fluffychat/utils/matrix_live_kit_calls/matrix_live_kit_call.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/event_extension.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/filtered_timeline_extension.dart';
@@ -63,6 +64,7 @@ class ChatPage extends StatelessWidget {
   final String? eventId;
   final Timeline? timeline;
   final String? action;
+  final String? highlight;
 
   const ChatPage({
     super.key,
@@ -71,6 +73,7 @@ class ChatPage extends StatelessWidget {
     this.shareItems,
     this.timeline,
     this.action,
+    this.highlight,
   });
 
   @override
@@ -96,6 +99,7 @@ class ChatPage extends StatelessWidget {
       eventId: eventId,
       timeline: timeline,
       action: action,
+      highlight: highlight,
     );
   }
 }
@@ -107,6 +111,9 @@ class ChatPageWithRoom extends StatefulWidget {
   final Timeline? timeline;
   final String? action;
 
+  /// Search text whose words get highlighted in the jumped-to message.
+  final String? highlight;
+
   const ChatPageWithRoom({
     super.key,
     required this.room,
@@ -114,6 +121,7 @@ class ChatPageWithRoom extends StatefulWidget {
     this.eventId,
     this.timeline,
     this.action,
+    this.highlight,
   });
 
   @override
@@ -724,6 +732,7 @@ class ChatController extends State<ChatPageWithRoom>
   }
 
   String? scrollToEventIdMarker;
+  late final List<String> highlightTerms = searchTerms(widget.highlight);
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {

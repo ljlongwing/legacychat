@@ -33,6 +33,7 @@ class MessageContent extends StatelessWidget {
   final Timeline timeline;
   final bool selected;
   final Set<String> bigEmojis;
+  final List<String> highlightTerms;
 
   const MessageContent(
     this.event, {
@@ -44,6 +45,7 @@ class MessageContent extends StatelessWidget {
     required this.borderRadius,
     required this.selected,
     required this.bigEmojis,
+    this.highlightTerms = const [],
   });
 
   @override
@@ -195,6 +197,7 @@ class MessageContent extends StatelessWidget {
                 ),
                 onOpen: (url) => UrlLauncher(context, url.url).launchUrl(),
                 eventId: event.eventId,
+                highlightTerms: highlightTerms,
                 checkboxCheckedEvents: event.aggregatedEvents(
                   timeline,
                   EventCheckboxRoomExtension.relationshipType,

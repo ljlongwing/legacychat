@@ -334,6 +334,10 @@ class ChatEventList extends StatelessWidget {
                               '${event.senderFromMemoryOrFallback.mention} ',
                           highlightMarker:
                               controller.scrollToEventIdMarker == event.eventId,
+                          highlightTerms:
+                              controller.scrollToEventIdMarker == event.eventId
+                              ? controller.highlightTerms
+                              : const [],
                           onSelect: controller.onSelectMessage,
                           scrollToEventId: controller.scrollToEventId,
                           longPressSelect: controller.selectedEvents.isNotEmpty,

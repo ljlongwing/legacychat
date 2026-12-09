@@ -94,8 +94,15 @@ class MessageSearchResults extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
-                onTap: () =>
-                    context.go('/rooms/${hit.roomId}?event=${hit.eventId}'),
+                onTap: () => context.go(
+                  Uri(
+                    path: '/rooms/${hit.roomId}',
+                    queryParameters: {
+                      'event': hit.eventId,
+                      'highlight': controller.searchController.text.trim(),
+                    },
+                  ).toString(),
+                ),
               );
             },
           ),

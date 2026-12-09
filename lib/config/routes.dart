@@ -165,6 +165,7 @@ abstract class AppRoutes {
                       key: ValueKey(state.uri),
                       roomId: state.pathParameters['roomid']!,
                       eventId: state.uri.queryParameters['event'],
+                      highlight: state.uri.queryParameters['highlight'],
                       timeline: state.extra as Timeline?,
                       action: state.uri.queryParameters['action'],
                     ),
@@ -395,6 +396,7 @@ abstract class AppRoutes {
                     roomId: state.pathParameters['roomid']!,
                     shareItems: shareItems,
                     eventId: state.uri.queryParameters['event'],
+                    highlight: state.uri.queryParameters['highlight'],
                     action: state.uri.queryParameters['action'],
                   ),
                 );
