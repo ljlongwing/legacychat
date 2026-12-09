@@ -15,5 +15,15 @@ void main() {
       ),
       ['https://a.com', 'https://slack.com/l?u=1&v=2'],
     );
+    expect(messageLinks('<https://r.com/A-3.1.zip>', null), [
+      'https://r.com/A-3.1.zip',
+    ]);
+  });
+
+  test('copyText drops markdown autolink brackets only', () {
+    expect(
+      copyText('get <https://r.com/A-3.1.zip> now, a<b> c'),
+      'get https://r.com/A-3.1.zip now, a<b> c',
+    );
   });
 }

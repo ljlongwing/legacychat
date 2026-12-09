@@ -18,6 +18,10 @@ List<String> messageLinks(String body, String? formattedBody) {
   return links.toList();
 }
 
+/// Body as shown: bridges send links as markdown autolinks (<https://…>).
+String copyText(String body) =>
+    body.replaceAllMapped(RegExp(r'<(https?://[^\s<>]+)>'), (m) => m[1]!);
+
 /// Extra right-click items for one message, shown after the selection items.
 List<ContextMenuButtonItem> messageCopyItems(
   BuildContext context,
@@ -26,7 +30,7 @@ List<ContextMenuButtonItem> messageCopyItems(
   VoidCallback hideMenu,
 ) {
   final display = event.getDisplayEvent(timeline);
-  final body = display.body;
+  final body = copyText(display.body);
   void copy(String text) {
     Clipboard.setData(ClipboardData(text: text));
     hideMenu();
