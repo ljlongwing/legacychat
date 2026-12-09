@@ -29,9 +29,10 @@ Future<bool> showTrustUserInRoomDialog(BuildContext context, Room room) async {
         masterKey.trustOnFirstUseSince != null) {
       return true;
     }
-    // Our own bridge bots (@<name>bot:<our server>) are trusted automatically.
+    // Our own bridge bots are trusted automatically: only the named ones,
+    // not any local account whose name happens to end in "bot".
     if (user.id.domain == room.client.userID?.domain &&
-        user.id.localpart?.endsWith('bot') == true) {
+        _bridgeBots.contains(user.id.localpart)) {
       masterKey.trustOnFirstUse();
       return true;
     }
@@ -167,3 +168,15 @@ Future<bool> showTrustUserInRoomDialog(BuildContext context, Room room) async {
 }
 
 enum _Action { allow, deny, verification }
+
+const _bridgeBots = {
+  'facebookbot',
+  'gmessagesbot',
+  'googlechatbot',
+  'gvoicebot',
+  'linkedinbot',
+  'mattermostbot',
+  'slackbot',
+  'telegrambot',
+  'whatsappbot',
+};

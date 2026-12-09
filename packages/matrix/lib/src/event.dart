@@ -312,6 +312,17 @@ class Event extends MatrixEvent {
   };
 
   /// Returns a list of [Receipt] instances for this event.
+  /// LJ fork: this event with [edit]'s m.new_content (same id, sender and
+  /// timestamp), for chat-list previews. Callers check the edit's sender.
+  Event withEditApplied(Event edit) {
+    final newContent = edit.content.tryGetMap<String, Object?>('m.new_content');
+    if (newContent == null) return this;
+    return Event.fromJson(
+      toJson()..['content'] = Map<String, Object?>.from(newContent),
+      room,
+    );
+  }
+
   List<Receipt> get receipts {
     final room = this.room;
     final receipts = room.receiptState;

@@ -41,6 +41,14 @@ extension ScheduledMessages on Room {
       ..sort((a, b) => a.at.compareTo(b.at));
   }
 
+  /// The readable copies are plaintext on the server: drop the ones already
+  /// sent instead of leaving them there until the next schedule/cancel.
+  Future<void> pruneSentScheduled() async {
+    final items = roomAccountData[accountDataType]?.content['items'];
+    if (items is! List || items.length == scheduledMessages.length) return;
+    await _saveScheduled(scheduledMessages);
+  }
+
   Future<void> _saveScheduled(List<ScheduledMessage> items) =>
       client.setAccountDataPerRoom(client.userID!, id, accountDataType, {
         'items': items.map((m) => m.toJson()).toList(),

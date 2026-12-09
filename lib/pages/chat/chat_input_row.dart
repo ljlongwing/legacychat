@@ -392,14 +392,17 @@ class ChatInputRow extends StatelessWidget {
                             ),
                           )
                         // Right-click / long-press Send = Send later.
+                        // (Long-press on the button itself: an IconButton's
+                        // tooltip would win the long-press over a wrapper.)
                         : GestureDetector(
                             onSecondaryTap: controller.sendLaterAction,
-                            onLongPress: controller.sendLaterAction,
                             child: IconButton(
                               key: Key('send_button'),
-                              tooltip:
-                                  '${L10n.of(context).send} (right-click or hold: send later)',
+                              tooltip: PlatformInfos.isMobile
+                                  ? null
+                                  : '${L10n.of(context).send} (right-click or hold: send later)',
                               onPressed: controller.send,
+                              onLongPress: controller.sendLaterAction,
                               style: IconButton.styleFrom(
                                 backgroundColor: theme.bubbleColor,
                                 foregroundColor: theme.onBubbleColor,

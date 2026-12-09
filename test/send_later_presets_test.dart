@@ -21,5 +21,14 @@ void main() {
       sat.values.every((at) => at.isAfter(DateTime(2026, 12, 12, 21))),
       isTrue,
     );
+    // Across the fall-back DST change (US, 2026-11-01): still the right day.
+    final dst = {
+      for (final (l, at) in sendLaterPresets(DateTime(2026, 10, 29, 10))) l: at,
+    };
+    expect(dst['next monday'], DateTime(2026, 11, 2, 9));
+    final nov1 = {
+      for (final (l, at) in sendLaterPresets(DateTime(2026, 11, 1, 10))) l: at,
+    };
+    expect(nov1['tomorrow morning'], DateTime(2026, 11, 2, 9));
   });
 }

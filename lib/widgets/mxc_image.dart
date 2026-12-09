@@ -154,7 +154,8 @@ class _MxcImageState extends State<MxcImage> {
       _tryLoad();
     } on MatrixException catch (e) {
       Logs().d('Unable to load image', e);
-      if (uri != null && e.response?.statusCode != 429) {
+      final code = e.response?.statusCode ?? 0;
+      if (uri != null && {400, 403, 404}.contains(code)) {
         _refusedUntil[uri] = DateTime.now().add(const Duration(minutes: 30));
       }
     }

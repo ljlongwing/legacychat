@@ -1363,11 +1363,21 @@ class Client extends MatrixApi {
           timeline.events.forEach(timeline.addAggregatedEvent);
           // LJ fork: an edit of an old message (e.g. a bridge filling in
           // MMS media later) must not become the chat's last message.
-          room.lastEvent = timeline.events.firstWhereOrNull(
+          final last = timeline.events.firstWhereOrNull(
             (event) =>
                 roomPreviewLastEvents.contains(event.type) &&
                 event.relationshipType != RelationshipTypes.edit,
           );
+          // ...shown as last edited (events are newest first).
+          final edit = last == null
+              ? null
+              : timeline.events.firstWhereOrNull(
+                  (e) =>
+                      e.relationshipType == RelationshipTypes.edit &&
+                      e.relationshipEventId == last.eventId &&
+                      e.senderId == last.senderId,
+                );
+          room.lastEvent = edit == null ? last : last!.withEditApplied(edit);
         });
       }
       final jobs = decryptJobs.iterator;
@@ -3350,12 +3360,9 @@ class Client extends MatrixApi {
           );
           if (last != null &&
               newContent != null &&
-              event.relationshipEventId == last.eventId) {
-            room.lastEvent = Event.fromJson(
-              last.toJson()
-                ..['content'] = Map<String, Object?>.from(newContent),
-              room,
-            );
+              event.relationshipEventId == last.eventId &&
+              event.senderId == last.senderId) {
+            room.lastEvent = last.withEditApplied(event);
           }
           break;
         }

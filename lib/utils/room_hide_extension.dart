@@ -37,7 +37,8 @@ extension RoomHideExtension on Room {
       // LJ fork: archiving marks the chat read, so it can't count anywhere.
       final last = lastEvent;
       if (notificationCount > 0 && last != null) {
-        await setReadMarker(last.eventId, mRead: last.eventId);
+        // Private: archiving isn't reading, contacts shouldn't see 'Read'.
+        await setReadMarker(last.eventId, mRead: last.eventId, public: false);
       }
       // The last message's own timestamp, so client/server clock skew can't
       // hide a reply that arrives seconds later.
@@ -86,7 +87,7 @@ void markHiddenArchivedRoomsRead(Client client) {
         last.eventId.startsWith('\$') &&
         _markingRead.add(room.id)) {
       room
-          .setReadMarker(last.eventId, mRead: last.eventId)
+          .setReadMarker(last.eventId, mRead: last.eventId, public: false)
           .catchError((e) => Logs().w('Mark archived room read failed', e))
           .whenComplete(() => _markingRead.remove(room.id));
     } else if (neverRead && _triedNeverRead.add(room.id)) {
@@ -95,7 +96,10 @@ void markHiddenArchivedRoomsRead(Client client) {
           .getRoomEvents(room.id, Direction.b, limit: 1)
           .then((r) {
             final id = r.chunk.firstOrNull?.eventId;
-            if (id != null) return room.setReadMarker(id, mRead: id);
+            // Housekeeping, not reading: never tell the contact via a bridge.
+            if (id != null) {
+              return room.setReadMarker(id, mRead: id, public: false);
+            }
           })
           .catchError((e) => Logs().w('Mark never-read room read failed', e));
     }
@@ -104,6 +108,7 @@ void markHiddenArchivedRoomsRead(Client client) {
 
 /// Bridges backfill history as ordinary events, which the server pushes like
 /// new messages. Anything this old is history, not something to notify about.
+/// shortcut: age is the only signal (bridges don't mark backfill); an hour
+/// leaves room for pushes delayed by Doze/no signal. Raise if one gets lost.
 bool isTooOldToNotify(Event event) =>
-    DateTime.now().difference(event.originServerTs) >
-    const Duration(minutes: 10);
+    DateTime.now().difference(event.originServerTs) > const Duration(hours: 1);

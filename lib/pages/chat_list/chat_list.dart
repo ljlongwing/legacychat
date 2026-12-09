@@ -394,7 +394,12 @@ class ChatListController extends State<ChatList>
   /// The chat just left this list (archived, blocked, left): if it's the one
   /// open on the right, close it like Esc does.
   void _closeIfOpen(Room room) {
-    if (mounted && activeChat == room.id) context.go('/rooms');
+    final open = activeChat;
+    if (!mounted || open == null) return;
+    if (open == room.id ||
+        room.client.mergedWith(room.id).any((r) => r.id == open)) {
+      context.go('/rooms');
+    }
   }
 
   void _processIncomingSharedMedia(List<SharedMediaFile> files) {
@@ -896,6 +901,12 @@ class ChatListController extends State<ChatList>
     if (action == null) return;
     if (!mounted) return;
 
+    // LJ fork: a merged contact is one row; list actions apply to every room
+    // in it, or a sibling network's room just takes the row's place.
+    final group = [room, ...room.client.mergedWith(room.id)];
+    Future<void> forAll(Future<void> Function(Room r) f) =>
+        Future.wait(group.map(f));
+
     switch (action) {
       case ChatContextAction.goToSpace:
         setActiveSpace(space!.id);
@@ -903,22 +914,24 @@ class ChatListController extends State<ChatList>
       case ChatContextAction.favorite:
         await showFutureLoadingDialog(
           context: context,
-          future: () => room.setFavourite(!room.isFavourite),
+          future: () => forAll((r) => r.setFavourite(!room.isFavourite)),
         );
         return;
       case ChatContextAction.markUnread:
         await showFutureLoadingDialog(
           context: context,
-          future: () => room.markUnread(!room.markedUnread),
+          future: () => forAll((r) => r.markUnread(!room.markedUnread)),
         );
         return;
       case ChatContextAction.mute:
         await showFutureLoadingDialog(
           context: context,
-          future: () => room.setPushRuleState(
-            room.pushRuleState == PushRuleState.notify
-                ? PushRuleState.mentionsOnly
-                : PushRuleState.notify,
+          future: () => forAll(
+            (r) => r.setPushRuleState(
+              room.pushRuleState == PushRuleState.notify
+                  ? PushRuleState.mentionsOnly
+                  : PushRuleState.notify,
+            ),
           ),
         );
         return;
@@ -932,14 +945,15 @@ class ChatListController extends State<ChatList>
       case ChatContextAction.archive:
         final result = await showFutureLoadingDialog(
           context: context,
-          future: () => room.setInboxArchived(!room.isInboxArchived),
+          future: () =>
+              forAll((r) => r.setInboxArchived(!room.isInboxArchived)),
         );
         if (result.error == null) _closeIfOpen(room);
         return;
       case ChatContextAction.blockChat:
         final result = await showFutureLoadingDialog(
           context: context,
-          future: () => room.setBlocked(!room.isBlocked),
+          future: () => forAll((r) => r.setBlocked(!room.isBlocked)),
         );
         if (result.error == null) _closeIfOpen(room);
         return;

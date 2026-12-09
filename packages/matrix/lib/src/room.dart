@@ -452,6 +452,21 @@ class Room {
         event = await encryption.decryptRoomEvent(event);
       }
     }
+    // LJ fork: show the message as last edited (the chunk is newest first).
+    final editJson = result.chunk.firstWhereOrNull((e) {
+      final rel = e.content.tryGetMap<String, Object?>('m.relates_to');
+      return rel?['rel_type'] == RelationshipTypes.edit &&
+          rel?['event_id'] == event.eventId &&
+          e.senderId == event.senderId;
+    });
+    if (editJson != null) {
+      var edit = Event.fromMatrixEvent(editJson, this);
+      final encryption = client.encryption;
+      if (edit.type == EventTypes.Encrypted && encryption != null) {
+        edit = await encryption.decryptRoomEvent(edit);
+      }
+      event = event.withEditApplied(edit);
+    }
     lastEvent = event;
 
     Logs().d('Refreshed last event for room', id);

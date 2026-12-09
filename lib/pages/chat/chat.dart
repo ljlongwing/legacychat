@@ -451,7 +451,7 @@ class ChatController extends State<ChatPageWithRoom>
         .map((item) => item.value)
         .toList();
     if (files.isEmpty) return;
-    showAdaptiveDialog(
+    final sent = await showAdaptiveDialog<bool>(
       context: context,
       builder: (c) => SendFileDialog(
         files: files,
@@ -459,8 +459,10 @@ class ChatController extends State<ChatPageWithRoom>
         outerContext: context,
         threadRootEventId: activeThreadId,
         threadLastEventId: threadLastEventId,
+        inReplyTo: replyEvent,
       ),
     );
+    if (sent == true && mounted) setState(() => replyEvent = null);
   }
 
   /// LJ fork: Esc backs out one step: selection, emoji picker, reply,
@@ -591,6 +593,9 @@ class ChatController extends State<ChatPageWithRoom>
         : '';
     WidgetsBinding.instance.addObserver(this);
     _tryLoadTimeline();
+    room.pruneSentScheduled().catchError(
+      (e) => Logs().w('Prune sent scheduled messages failed', e),
+    );
   }
 
   Future<void> _checkMatrixRtcCallSupport() async {
@@ -925,13 +930,16 @@ class ChatController extends State<ChatPageWithRoom>
       room.setTyping(false);
     }
 
+    // LJ fork: in a merged chat a reply/edit goes to the room (network) of
+    // the message it refers to, not to the room that happens to be open.
+    final target = editEvent?.room ?? replyEvent?.room ?? room;
     // ignore: unawaited_futures
-    room.sendTextEvent(
+    target.sendTextEvent(
       sendController.text,
       inReplyTo: replyEvent,
       editEventId: editEvent?.eventId,
       parseCommands: parseCommands,
-      threadRootEventId: activeThreadId,
+      threadRootEventId: target.id == room.id ? activeThreadId : null,
     );
     sendController.value = TextEditingValue(
       text: pendingText,
@@ -1062,7 +1070,7 @@ class ChatController extends State<ChatPageWithRoom>
     if (xFiles == null || xFiles.isEmpty) return;
 
     if (!mounted) return;
-    showAdaptiveDialog(
+    final sent = await showAdaptiveDialog<bool>(
       context: context,
       builder: (c) => SendFileDialog(
         files: xFiles,
@@ -1070,8 +1078,10 @@ class ChatController extends State<ChatPageWithRoom>
         outerContext: context,
         threadRootEventId: activeThreadId,
         threadLastEventId: threadLastEventId,
+        inReplyTo: replyEvent,
       ),
     );
+    if (sent == true && mounted) setState(() => replyEvent = null);
   }
 
   Future<void> _handleClipboardImagePaste() async {
@@ -1085,7 +1095,7 @@ class ChatController extends State<ChatPageWithRoom>
     final files = await Pasteboard.files();
     if (files.isNotEmpty) {
       if (!mounted) return;
-      await showAdaptiveDialog(
+      final sent = await showAdaptiveDialog<bool>(
         context: context,
         builder: (c) => SendFileDialog(
           files: files.map(XFile.new).toList(),
@@ -1093,8 +1103,10 @@ class ChatController extends State<ChatPageWithRoom>
           outerContext: context,
           threadRootEventId: activeThreadId,
           threadLastEventId: threadLastEventId,
+          inReplyTo: replyEvent,
         ),
       );
+      if (sent == true && mounted) setState(() => replyEvent = null);
       return;
     }
     // No image in clipboard — fall back to pasting text
@@ -1729,7 +1741,12 @@ class ChatController extends State<ChatPageWithRoom>
       future: () => room.scheduleText(text, at),
     );
     if (result.error != null || !mounted) return;
-    setState(() => sendController.clear());
+    _storeInputTimeoutTimer?.cancel();
+    Matrix.of(context).store.remove('draft_$roomId');
+    setState(() {
+      sendController.clear();
+      _inputTextIsEmpty = true;
+    });
   }
 
   Future<void> unpinEvent(String eventId) async {

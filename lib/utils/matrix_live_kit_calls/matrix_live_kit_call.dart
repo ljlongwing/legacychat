@@ -18,10 +18,7 @@ extension MatrixRtcClientExtension on Client {
     final wellKnown = await getWellknown();
 
     final rtcTransportsResult = await Result.capture(
-      request(
-        .GET,
-        '/client/v1/rtc/transports',
-      ),
+      request(.GET, '/client/v1/rtc/transports'),
     );
     final rtcTransports =
         rtcTransportsResult.asValue?.value

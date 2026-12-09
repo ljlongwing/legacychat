@@ -10,27 +10,26 @@ Future<DateTime?> showSendLaterDialog(BuildContext context) =>
 
 /// Preset times, computed from [now] (exposed for the self-check test).
 List<(String, DateTime)> sendLaterPresets(DateTime now) {
-  DateTime at(DateTime d, int hour) => DateTime(d.year, d.month, d.day, hour);
-  final today = DateTime(now.year, now.month, now.day);
-  final evening = at(today, 20);
-  // Next occurrence of [weekday], never today.
-  DateTime next(int weekday) {
+  // Calendar arithmetic (not n×24h), so a DST change can't shift the day.
+  DateTime day(int plus, int hour, [int minute = 0]) =>
+      DateTime(now.year, now.month, now.day + plus, hour, minute);
+  final evening = day(0, 20);
+  // Days until the next [weekday], never today.
+  int next(int weekday) {
     final days = (weekday - now.weekday) % 7;
-    return today.add(Duration(days: days == 0 ? 7 : days));
+    return days == 0 ? 7 : days;
   }
 
-  final saturday = next(DateTime.saturday);
-  final monday = next(DateTime.monday);
   return [
     ('in an hour', now.add(const Duration(hours: 1))),
     ('in two hours', now.add(const Duration(hours: 2))),
     if (now.isBefore(evening.subtract(const Duration(minutes: 30))))
       ('this evening', evening),
-    ('tomorrow morning', at(today.add(const Duration(days: 1)), 9)),
-    ('tomorrow', now.add(const Duration(days: 1))),
-    ('this weekend', at(saturday, 9)),
-    ('next monday', at(monday, 9)),
-    ('next week', now.add(const Duration(days: 7))),
+    ('tomorrow morning', day(1, 9)),
+    ('tomorrow', day(1, now.hour, now.minute)),
+    ('this weekend', day(next(DateTime.saturday), 9)),
+    ('next monday', day(next(DateTime.monday), 9)),
+    ('next week', day(7, now.hour, now.minute)),
     (
       'next month',
       DateTime(now.year, now.month + 1, now.day, now.hour, now.minute),
