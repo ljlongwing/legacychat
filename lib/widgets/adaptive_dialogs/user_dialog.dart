@@ -7,6 +7,7 @@ import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/date_time_extension.dart';
 import 'package:fluffychat/utils/fluffy_share.dart';
+import 'package:fluffychat/utils/phone_numbers.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/adaptive_dialog_action.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_text_input_dialog.dart';
 import 'package:fluffychat/widgets/avatar.dart';
@@ -46,6 +47,8 @@ class UserDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final client = Matrix.of(context).client;
     final directChatRoomId = client.getDirectChatFromUserId(profile.userId);
+    // LJ fork: SMS contacts show (and copy) their phone number instead.
+    final shownId = client.phoneNumberFor(profile.userId) ?? profile.userId;
     final displayname =
         profile.displayName ??
         profile.userId.localpart ??
@@ -106,7 +109,7 @@ class UserDialog extends StatelessWidget {
                               child: GestureDetector(
                                 onTap: () {
                                   Clipboard.setData(
-                                    ClipboardData(text: profile.userId),
+                                    ClipboardData(text: shownId),
                                   );
                                   setState(() {
                                     copied = true;
@@ -141,7 +144,7 @@ class UserDialog extends StatelessWidget {
                                           ),
                                         ),
                                       ),
-                                      TextSpan(text: profile.userId),
+                                      TextSpan(text: shownId),
                                     ],
                                     style: theme.textTheme.bodyMedium?.copyWith(
                                       fontSize: 10,

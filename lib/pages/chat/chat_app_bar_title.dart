@@ -10,6 +10,7 @@ import 'package:fluffychat/utils/custom_chat_avatar.dart';
 import 'package:fluffychat/utils/date_time_extension.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/merged_contacts.dart';
+import 'package:fluffychat/utils/phone_numbers.dart';
 import 'package:fluffychat/utils/sync_status_localization.dart';
 import 'package:fluffychat/utils/verified_room_extension.dart';
 import 'package:fluffychat/widgets/avatar.dart';
@@ -105,6 +106,9 @@ class ChatAppBarTitle extends StatelessWidget {
                                           presence?.lastActiveTimestamp;
 
                                       final texts = [
+                                        ?room.client.phoneNumberFor(
+                                          room.directChatMatrixID,
+                                        ),
                                         if (presence?.currentlyActive == true)
                                           L10n.of(context).currentlyActive
                                         else if (lastActiveTimestamp != null)
