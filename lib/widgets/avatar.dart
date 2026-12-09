@@ -85,18 +85,14 @@ class Avatar extends StatelessWidget {
               placeholder: (_) => noPic
                   ? Container(
                       decoration: BoxDecoration(
-                        color:
-                            backgroundColor ??
-                            colors.primaryContainer,
+                        color: backgroundColor ?? colors.primaryContainer,
                       ),
                       alignment: Alignment.center,
                       // LJ fork: a silhouette instead of initials; the name
                       // still picks the colour so neighbours look different.
                       child: Icon(
                         icon ?? Icons.person,
-                        color:
-                            textColor ??
-                            colors.onPrimaryContainer,
+                        color: textColor ?? colors.onPrimaryContainer,
                         size: (size * 0.6).roundToDouble(),
                       ),
                     )
@@ -110,7 +106,9 @@ class Avatar extends StatelessWidget {
             ),
           ),
         ),
-        if (presenceUserId != null)
+        // LJ fork: bridges don't pass online status through; the server's
+        // "last active" for their contacts is just when the bridge last posted.
+        if (presenceUserId != null && !_bridgedUser.hasMatch(presenceUserId))
           PresenceBuilder(
             client: client,
             userId: presenceUserId,
@@ -161,3 +159,7 @@ class Avatar extends StatelessWidget {
     );
   }
 }
+
+final _bridgedUser = RegExp(
+  r'^@(facebook|gmessages|googlechat|gvoice|linkedin|mattermost|slack|telegram|whatsapp)_',
+);
