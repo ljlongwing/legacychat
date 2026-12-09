@@ -31,10 +31,9 @@ class ChatInputRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final textMessageOnly =
-        controller.sendController.text.isNotEmpty ||
-        controller.replyEvent != null ||
-        controller.editEvent != null;
+    // LJ fork: keep the attachment button while typing or replying; only an
+    // edit can't take an attachment.
+    final textMessageOnly = controller.editEvent != null;
 
     if (!controller.room.otherPartyCanReceiveMessages) {
       return Center(

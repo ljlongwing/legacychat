@@ -160,7 +160,7 @@ class ChatController extends State<ChatPageWithRoom>
     setState(() => dragging = false);
     if (details.files.isEmpty) return;
 
-    await showAdaptiveDialog(
+    final sent = await showAdaptiveDialog<bool>(
       context: context,
       builder: (c) => SendFileDialog(
         files: details.files,
@@ -168,8 +168,10 @@ class ChatController extends State<ChatPageWithRoom>
         outerContext: context,
         threadRootEventId: activeThreadId,
         threadLastEventId: threadLastEventId,
+        inReplyTo: replyEvent,
       ),
     );
+    if (sent == true && mounted) setState(() => replyEvent = null);
   }
 
   bool get canSaveSelectedEvent =>
@@ -934,7 +936,7 @@ class ChatController extends State<ChatPageWithRoom>
     final files = await selectFiles(context, allowMultiple: true, type: type);
     if (files.isEmpty) return;
     if (!mounted) return;
-    await showAdaptiveDialog(
+    final sent = await showAdaptiveDialog<bool>(
       context: context,
       builder: (c) => SendFileDialog(
         files: files,
@@ -942,13 +944,15 @@ class ChatController extends State<ChatPageWithRoom>
         outerContext: context,
         threadRootEventId: activeThreadId,
         threadLastEventId: threadLastEventId,
+        inReplyTo: replyEvent,
       ),
     );
+    if (sent == true && mounted) setState(() => replyEvent = null);
   }
 
   Future<void> sendImageFromClipBoard(Uint8List? image) async {
     if (image == null) return;
-    await showAdaptiveDialog(
+    final sent = await showAdaptiveDialog<bool>(
       context: context,
       builder: (c) => SendFileDialog(
         // Pasteboard gives PNG bytes; without a name/type it is sent as an
@@ -964,8 +968,10 @@ class ChatController extends State<ChatPageWithRoom>
         outerContext: context,
         threadRootEventId: activeThreadId,
         threadLastEventId: threadLastEventId,
+        inReplyTo: replyEvent,
       ),
     );
+    if (sent == true && mounted) setState(() => replyEvent = null);
   }
 
   Future<void> openGalleryAction() async {
@@ -976,7 +982,7 @@ class ChatController extends State<ChatPageWithRoom>
     if (files.isEmpty) return;
     if (!mounted) return;
 
-    await showAdaptiveDialog(
+    final sent = await showAdaptiveDialog<bool>(
       context: context,
       builder: (c) => SendFileDialog(
         files: files,
@@ -984,8 +990,10 @@ class ChatController extends State<ChatPageWithRoom>
         outerContext: context,
         threadRootEventId: activeThreadId,
         threadLastEventId: threadLastEventId,
+        inReplyTo: replyEvent,
       ),
     );
+    if (sent == true && mounted) setState(() => replyEvent = null);
   }
 
   Future<void> openCameraAction() async {
@@ -994,7 +1002,7 @@ class ChatController extends State<ChatPageWithRoom>
     if (file == null) return;
     if (!mounted) return;
 
-    await showAdaptiveDialog(
+    final sent = await showAdaptiveDialog<bool>(
       context: context,
       builder: (c) => SendFileDialog(
         files: [file],
@@ -1002,8 +1010,10 @@ class ChatController extends State<ChatPageWithRoom>
         outerContext: context,
         threadRootEventId: activeThreadId,
         threadLastEventId: threadLastEventId,
+        inReplyTo: replyEvent,
       ),
     );
+    if (sent == true && mounted) setState(() => replyEvent = null);
   }
 
   Future<void> _handleClipboardFilePasteWeb(web.Event event) async {
@@ -1101,7 +1111,7 @@ class ChatController extends State<ChatPageWithRoom>
     if (file == null) return;
     if (!mounted) return;
 
-    await showAdaptiveDialog(
+    final sent = await showAdaptiveDialog<bool>(
       context: context,
       builder: (c) => SendFileDialog(
         files: [file],
@@ -1109,8 +1119,10 @@ class ChatController extends State<ChatPageWithRoom>
         outerContext: context,
         threadRootEventId: activeThreadId,
         threadLastEventId: threadLastEventId,
+        inReplyTo: replyEvent,
       ),
     );
+    if (sent == true && mounted) setState(() => replyEvent = null);
   }
 
   Future<void> onVoiceMessageSend(

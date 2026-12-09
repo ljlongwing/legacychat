@@ -33,6 +33,7 @@ class SendFileDialog extends StatefulWidget {
   final List<XFile> files;
   final BuildContext outerContext;
   final String? threadLastEventId, threadRootEventId;
+  final Event? inReplyTo;
 
   const SendFileDialog({
     required this.room,
@@ -40,6 +41,7 @@ class SendFileDialog extends StatefulWidget {
     required this.outerContext,
     required this.threadLastEventId,
     required this.threadRootEventId,
+    this.inReplyTo,
     super.key,
   });
 
@@ -104,7 +106,8 @@ class SendFileDialogState extends State<SendFileDialog> {
         throw OtherPartyCanNotReceiveMessages();
       }
       if (!mounted) return;
-      Navigator.of(context, rootNavigator: false).pop();
+      // true = sent, so the chat can clear its reply.
+      Navigator.of(context, rootNavigator: false).pop(true);
       final clientConfig = await Result.capture(widget.room.client.getConfig());
       final maxUploadSize =
           clientConfig.asValue?.value.mUploadSize ?? 100 * 1000 * 1000;
@@ -158,6 +161,7 @@ class SendFileDialogState extends State<SendFileDialog> {
           await widget.room.sendFileEvent(
             file,
             thumbnail: thumbnail,
+            inReplyTo: widget.inReplyTo,
             shrinkImageMaxDimension: compress ? 1600 : null,
             extraContent: label.isEmpty ? null : {'body': label},
             threadRootEventId: widget.threadRootEventId,
@@ -177,6 +181,7 @@ class SendFileDialogState extends State<SendFileDialog> {
           await widget.room.sendFileEvent(
             file,
             thumbnail: thumbnail,
+            inReplyTo: widget.inReplyTo,
             shrinkImageMaxDimension: compress ? 1600 : null,
             extraContent: label.isEmpty ? null : {'body': label},
           );
