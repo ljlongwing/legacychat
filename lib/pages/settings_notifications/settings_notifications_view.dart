@@ -36,8 +36,7 @@ class SettingsNotificationsView extends StatelessWidget {
     final pushCategories = [
       // LJ fork: per-chat mutes are override rules named by room id; they
       // belong to each chat's own notification setting, not this list.
-      if (overrides.isNotEmpty)
-        (rules: overrides, kind: PushRuleKind.override),
+      if (overrides.isNotEmpty) (rules: overrides, kind: PushRuleKind.override),
       if (pushRules?.content?.isNotEmpty ?? false)
         (rules: pushRules?.content ?? [], kind: PushRuleKind.content),
       if (pushRules?.sender?.isNotEmpty ?? false)
@@ -124,7 +123,7 @@ class SettingsNotificationsView extends StatelessWidget {
                             ),
                           ),
                           trailing: Switch.adaptive(
-                            value: rule.enabled,
+                            value: rule.notifySwitchValue,
                             onChanged: controller.isLoading
                                 ? null
                                 : rule.ruleId != '.m.rule.master' &&

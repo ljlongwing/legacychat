@@ -6,8 +6,45 @@
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:matrix/matrix.dart';
 
+// LJ fork: rules that silence things are shown flipped, so every switch reads
+// "on = notify me". Names/descriptions here are for the flipped meaning.
+const _quietLabels = {
+  '.m.rule.master': (
+    'All notifications',
+    'Turn off to mute everything; overrides every rule below.',
+  ),
+  '.m.rule.suppress_notices': (
+    'Bot messages',
+    'Notify for automated messages from bots and bridges.',
+  ),
+  '.m.rule.member_event': (
+    'Joins and leaves',
+    'Notify when people join or leave a chat.',
+  ),
+  '.m.rule.reaction': ('Reactions', 'Notify for reactions to messages.'),
+  '.m.rule.room.server_acl': (
+    'Server access changes',
+    'Notify when a chat changes which servers may take part.',
+  ),
+  '.m.rule.room_server_acl': (
+    'Server access changes',
+    'Notify when a chat changes which servers may take part.',
+  ),
+  '.m.rule.suppress_edits': ('Edits', 'Notify again when a message is edited.'),
+};
+
 extension PushRuleExtension on PushRule {
+  /// True for rules whose job is to silence something (no notify action).
+  bool get isQuiet => !actions.contains('notify');
+
+  /// Switch position where on always means "notify me".
+  bool get notifySwitchValue => isQuiet ? !enabled : enabled;
+
   String getPushRuleName(L10n l10n) {
+    if (isQuiet) {
+      final label = _quietLabels[ruleId];
+      if (label != null) return label.$1;
+    }
     switch (ruleId) {
       case '.m.rule.contains_user_name':
         return l10n.notificationRuleContainsUserName;
@@ -55,6 +92,10 @@ extension PushRuleExtension on PushRule {
   }
 
   String getPushRuleDescription(L10n l10n) {
+    if (isQuiet) {
+      final label = _quietLabels[ruleId];
+      if (label != null) return label.$2;
+    }
     switch (ruleId) {
       case '.m.rule.contains_user_name':
         return l10n.notificationRuleContainsUserNameDescription;
