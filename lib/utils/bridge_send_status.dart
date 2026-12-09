@@ -49,17 +49,24 @@ extension BridgeSendStatusEvent on Event {
   }
 }
 
-/// Newest message time that someone else (not a bridge bot) has read up to,
-/// from their read receipts; null if none in this timeline.
-DateTime? othersReadUpTo(Timeline timeline) {
+/// Everyone else (not bridge bots) with a read receipt in this timeline:
+/// display name -> time of the newest message they've read up to.
+Map<String, DateTime> othersReadTimes(Timeline timeline) {
   final me = timeline.room.client.userID;
+  final read = <String, DateTime>{};
   for (final event in timeline.events) {
-    final readers = event.receipts.where(
-      (r) => r.user.id != me && !_bridgeBot.hasMatch(r.user.id),
-    );
-    if (readers.isNotEmpty) return event.originServerTs;
+    for (final r in event.receipts) {
+      if (r.user.id == me || _bridgeBot.hasMatch(r.user.id)) continue;
+      read.putIfAbsent(r.user.calcDisplayname(), () => event.originServerTs);
+    }
   }
-  return null;
+  return read;
 }
+
+/// Names of those who have read a message sent at [sent].
+List<String> readersOf(Map<String, DateTime> readTimes, DateTime sent) => [
+  for (final MapEntry(:key, :value) in readTimes.entries)
+    if (!sent.isAfter(value)) key,
+];
 
 final _bridgeBot = RegExp(r'^@[a-z0-9_]*bot:');

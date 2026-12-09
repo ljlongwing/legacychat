@@ -106,7 +106,7 @@ class ChatEventList extends StatelessWidget {
 
     final events = controller.visibleEvents();
     // Read-up-to time per timeline (merged chats have several).
-    final readUpTo = <Timeline, DateTime?>{};
+    final readTimes = <Timeline, Map<String, DateTime>>{};
 
     // create a map of eventId --> index to greatly improve performance of
     // ListView's findChildIndexCallback
@@ -337,15 +337,14 @@ class ChatEventList extends StatelessWidget {
                               '${event.senderFromMemoryOrFallback.mention} ',
                           highlightMarker:
                               controller.scrollToEventIdMarker == event.eventId,
-                          readByOthers: () {
-                            final t = controller.timelineOf(event);
-                            final upTo = readUpTo.putIfAbsent(
-                              t,
-                              () => othersReadUpTo(t),
-                            );
-                            return upTo != null &&
-                                !event.originServerTs.isAfter(upTo);
-                          }(),
+                          readBy: readersOf(
+                            readTimes.putIfAbsent(
+                              controller.timelineOf(event),
+                              () =>
+                                  othersReadTimes(controller.timelineOf(event)),
+                            ),
+                            event.originServerTs,
+                          ),
                           highlightTerms:
                               controller.scrollToEventIdMarker == event.eventId
                               ? controller.highlightTerms

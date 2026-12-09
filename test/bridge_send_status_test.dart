@@ -29,4 +29,15 @@ void main() {
     expect(fail.message, 'No signal');
     expect(BridgeSendStatus.fromContent({'status': 'PENDING'}), isNull);
   });
+
+  test('readersOf: everyone whose read point is at or after the message', () {
+    final t = DateTime(2026, 12, 9, 12);
+    final times = {'Ang': t, 'Jason': t.subtract(const Duration(minutes: 5))};
+    expect(readersOf(times, t), ['Ang']);
+    expect(readersOf(times, t.subtract(const Duration(hours: 1))), [
+      'Ang',
+      'Jason',
+    ]);
+    expect(readersOf(times, t.add(const Duration(seconds: 1))), isEmpty);
+  });
 }

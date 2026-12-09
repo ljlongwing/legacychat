@@ -53,7 +53,7 @@ class Message extends StatelessWidget {
   final Timeline timeline;
   final bool highlightMarker;
   final List<String> highlightTerms;
-  final bool readByOthers;
+  final List<String> readBy;
   final bool animateIn;
   final bool wallpaperMode;
   final ScrollController scrollController;
@@ -79,7 +79,7 @@ class Message extends StatelessWidget {
     required this.timeline,
     this.highlightMarker = false,
     this.highlightTerms = const [],
-    this.readByOthers = false,
+    this.readBy = const [],
     this.animateIn = false,
     this.wallpaperMode = false,
     required this.onMention,
@@ -651,21 +651,21 @@ class Message extends StatelessWidget {
                                       [
                                         const SizedBox(width: 3),
                                         Tooltip(
-                                          message: readByOthers
-                                              ? 'Read'
+                                          message: readBy.isNotEmpty
+                                              ? 'Read by ${readBy.join(', ')}'
                                               : state ==
                                                     BridgeSendState.delivered
                                               ? 'Delivered'
                                               : 'Sent',
                                           child: Icon(
-                                            readByOthers ||
+                                            readBy.isNotEmpty ||
                                                     state ==
                                                         BridgeSendState
                                                             .delivered
                                                 ? Icons.done_all
                                                 : Icons.done,
                                             size: 13,
-                                            color: readByOthers
+                                            color: readBy.isNotEmpty
                                                 ? Colors.lightBlueAccent
                                                 : eventStateTextColor,
                                           ),
