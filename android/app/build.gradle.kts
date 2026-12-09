@@ -66,7 +66,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "tech.mylegacy.fluffychat" // LJ fork: own ID, coexists with official
+        applicationId = "io.github.ljlongwing.legacychat"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
