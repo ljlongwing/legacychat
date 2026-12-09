@@ -134,10 +134,18 @@ class _MxcImageState extends State<MxcImage> {
     }
   }
 
+  /// LJ fork: media the server refused (403/404/400, e.g. an unreachable
+  /// remote server) isn't re-requested every time the avatar scrolls back
+  /// into view; retried after a while instead.
+  static final Map<Uri, DateTime> _refusedUntil = {};
+
   Future<void> _tryLoad() async {
     if (_imageData != null) {
       return;
     }
+    final uri = widget.uri;
+    final refusedUntil = uri == null ? null : _refusedUntil[uri];
+    if (refusedUntil != null && DateTime.now().isBefore(refusedUntil)) return;
     try {
       await _load();
     } on IOException catch (_) {
@@ -146,6 +154,9 @@ class _MxcImageState extends State<MxcImage> {
       _tryLoad();
     } on MatrixException catch (e) {
       Logs().d('Unable to load image', e);
+      if (uri != null && e.response?.statusCode != 429) {
+        _refusedUntil[uri] = DateTime.now().add(const Duration(minutes: 30));
+      }
     }
   }
 
