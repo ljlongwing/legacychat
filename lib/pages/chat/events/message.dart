@@ -11,6 +11,7 @@ import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/adaptive_bottom_sheet.dart';
+import 'package:fluffychat/utils/bridge_send_status.dart';
 import 'package:fluffychat/utils/date_time_extension.dart';
 import 'package:fluffychat/utils/file_description.dart';
 import 'package:fluffychat/utils/ios_tapback.dart';
@@ -613,6 +614,56 @@ class Message extends StatelessWidget {
                                       shadows: wallpaperTextShadow,
                                     ),
                                   ),
+                                // LJ fork: bridge confirmation (✓ sent,
+                                // ✓✓ delivered, or why it failed).
+                                if (ownMessage && event.status.isSent)
+                                  ...switch (event.bridgeSendStatus(timeline)) {
+                                    BridgeSendStatus(
+                                      state: BridgeSendState.failed,
+                                      :final message,
+                                    ) =>
+                                      [
+                                        Text(
+                                          ' Not sent',
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            color: theme.colorScheme.error,
+                                            shadows: wallpaperTextShadow,
+                                          ),
+                                        ),
+                                        Tooltip(
+                                          message:
+                                              message ??
+                                              'The bridge could not send this',
+                                          child: Icon(
+                                            Icons.error_outlined,
+                                            size: 14,
+                                            color: theme.colorScheme.error,
+                                          ),
+                                        ),
+                                      ],
+                                    BridgeSendStatus(:final state)
+                                        when displayTime ||
+                                            !previousEventSameSender ||
+                                            selected =>
+                                      [
+                                        const SizedBox(width: 3),
+                                        Tooltip(
+                                          message:
+                                              state == BridgeSendState.delivered
+                                              ? 'Delivered'
+                                              : 'Sent',
+                                          child: Icon(
+                                            state == BridgeSendState.delivered
+                                                ? Icons.done_all
+                                                : Icons.done,
+                                            size: 13,
+                                            color: eventStateTextColor,
+                                          ),
+                                        ),
+                                      ],
+                                    _ => const <Widget>[],
+                                  },
                                 if (isEdited) ...[
                                   Text(' ', style: TextStyle(fontSize: 11)),
                                   Text(
