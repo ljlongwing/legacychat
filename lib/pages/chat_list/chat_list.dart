@@ -45,6 +45,7 @@ import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 
 import '../../../utils/account_bundles.dart';
 import '../../config/setting_keys.dart';
+import '../../utils/message_search.dart';
 import '../../utils/url_launcher.dart';
 import '../../widgets/matrix.dart';
 
@@ -215,6 +216,9 @@ class ChatListController extends State<ChatList>
   Timer? _coolDown;
   SearchUserDirectoryResponse? userSearchResult;
   QueryPublicRoomsResponse? roomSearchResult;
+  // LJ fork: message text hits from the server search service.
+  List<MessageSearchHit> messageSearchResult = [];
+  bool showAllMessageHits = false;
 
   bool isSearching = false;
   static const String _serverStoreNamespace = 'im.fluffychat.search.server';
@@ -260,6 +264,7 @@ class ChatListController extends State<ChatList>
     SearchUserDirectoryResponse? userSearchResult;
     QueryPublicRoomsResponse? roomSearchResult;
     final searchQuery = searchController.text.trim();
+    final messageHits = searchMessages(client, searchQuery);
     try {
       roomSearchResult = await client.queryPublicRooms(
         server: searchServer,
@@ -299,11 +304,15 @@ class ChatListController extends State<ChatList>
         SnackBar(content: Text(e.toLocalizedString(context))),
       );
     }
-    if (!isSearchMode) return;
+    final messageSearchResult = await messageHits;
+    // Drop stale answers if the text changed while waiting.
+    if (!isSearchMode || searchController.text.trim() != searchQuery) return;
     setState(() {
       isSearching = false;
       this.roomSearchResult = roomSearchResult;
       this.userSearchResult = userSearchResult;
+      this.messageSearchResult = messageSearchResult;
+      showAllMessageHits = false;
     });
   }
 
@@ -321,6 +330,8 @@ class ChatListController extends State<ChatList>
       _coolDown = Timer(const Duration(milliseconds: 500), _search);
     }
   }
+
+  void showAllMessages() => setState(() => showAllMessageHits = true);
 
   void openNavrail() {
     // Desktop (column mode) has its own show/hide setting, default shown.
@@ -344,6 +355,7 @@ class ChatListController extends State<ChatList>
       searchController.clear();
       isSearchMode = false;
       roomSearchResult = userSearchResult = null;
+      messageSearchResult = [];
       isSearching = false;
     });
     if (unfocus) searchFocusNode.unfocus();
