@@ -15,6 +15,7 @@ import 'package:fluffychat/pages/chat/events/message_copy_menu.dart';
 import 'package:fluffychat/pages/chat/seen_by_row.dart';
 import 'package:fluffychat/pages/chat/typing_indicators.dart';
 import 'package:fluffychat/utils/account_config.dart';
+import 'package:fluffychat/utils/bridge_send_status.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/filtered_timeline_extension.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/room_bridge_extension.dart';
@@ -104,6 +105,8 @@ class ChatEventList extends StatelessWidget {
     final horizontalPadding = FluffyThemes.isColumnMode(context) ? 8.0 : 0.0;
 
     final events = controller.visibleEvents();
+    // Read-up-to time per timeline (merged chats have several).
+    final readUpTo = <Timeline, DateTime?>{};
 
     // create a map of eventId --> index to greatly improve performance of
     // ListView's findChildIndexCallback
@@ -334,6 +337,15 @@ class ChatEventList extends StatelessWidget {
                               '${event.senderFromMemoryOrFallback.mention} ',
                           highlightMarker:
                               controller.scrollToEventIdMarker == event.eventId,
+                          readByOthers: () {
+                            final t = controller.timelineOf(event);
+                            final upTo = readUpTo.putIfAbsent(
+                              t,
+                              () => othersReadUpTo(t),
+                            );
+                            return upTo != null &&
+                                !event.originServerTs.isAfter(upTo);
+                          }(),
                           highlightTerms:
                               controller.scrollToEventIdMarker == event.eventId
                               ? controller.highlightTerms

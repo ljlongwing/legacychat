@@ -48,3 +48,18 @@ extension BridgeSendStatusEvent on Event {
     return null;
   }
 }
+
+/// Newest message time that someone else (not a bridge bot) has read up to,
+/// from their read receipts; null if none in this timeline.
+DateTime? othersReadUpTo(Timeline timeline) {
+  final me = timeline.room.client.userID;
+  for (final event in timeline.events) {
+    final readers = event.receipts.where(
+      (r) => r.user.id != me && !_bridgeBot.hasMatch(r.user.id),
+    );
+    if (readers.isNotEmpty) return event.originServerTs;
+  }
+  return null;
+}
+
+final _bridgeBot = RegExp(r'^@[a-z0-9_]*bot:');

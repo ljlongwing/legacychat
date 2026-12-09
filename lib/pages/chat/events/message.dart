@@ -53,6 +53,7 @@ class Message extends StatelessWidget {
   final Timeline timeline;
   final bool highlightMarker;
   final List<String> highlightTerms;
+  final bool readByOthers;
   final bool animateIn;
   final bool wallpaperMode;
   final ScrollController scrollController;
@@ -78,6 +79,7 @@ class Message extends StatelessWidget {
     required this.timeline,
     this.highlightMarker = false,
     this.highlightTerms = const [],
+    this.readByOthers = false,
     this.animateIn = false,
     this.wallpaperMode = false,
     required this.onMention,
@@ -649,16 +651,23 @@ class Message extends StatelessWidget {
                                       [
                                         const SizedBox(width: 3),
                                         Tooltip(
-                                          message:
-                                              state == BridgeSendState.delivered
+                                          message: readByOthers
+                                              ? 'Read'
+                                              : state ==
+                                                    BridgeSendState.delivered
                                               ? 'Delivered'
                                               : 'Sent',
                                           child: Icon(
-                                            state == BridgeSendState.delivered
+                                            readByOthers ||
+                                                    state ==
+                                                        BridgeSendState
+                                                            .delivered
                                                 ? Icons.done_all
                                                 : Icons.done,
                                             size: 13,
-                                            color: eventStateTextColor,
+                                            color: readByOthers
+                                                ? Colors.lightBlueAccent
+                                                : eventStateTextColor,
                                           ),
                                         ),
                                       ],
