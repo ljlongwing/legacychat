@@ -111,6 +111,10 @@ class ChatListHeader extends StatelessWidget implements PreferredSizeWidget {
                             tooltip: L10n.of(context).displayNavigationRail,
                             onPressed: controller.openNavrail,
                             icon: StatusBadge(
+                              // Only while the rail (and its badges) is hidden.
+                              enabled: isColumnMode
+                                  ? AppSettings.hideDesktopNavigationRail.value
+                                  : !AppSettings.displayNavigationRail.value,
                               child: Icon(
                                 Icons.menu,
                                 color: theme.colorScheme.onPrimaryContainer,

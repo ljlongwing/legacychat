@@ -24,7 +24,7 @@ bool isBridgeErrorContent(Map<String, Object?> content) {
 
 // shortcut: looks only at each room's last event, so typing in a bridge bot
 // room after an error hides it; track states per login if that bites.
-bool hasBridgeError(Client client) => client.rooms.any(
+Iterable<Room> bridgeErrorRooms(Client client) => client.rooms.where(
   (r) => r.lastEvent != null && isBridgeErrorContent(r.lastEvent!.content),
 );
 
@@ -36,8 +36,12 @@ class StatusBadge extends StatelessWidget {
 
   /// Defaults to a bare 24 px icon's corner; a 48 px button needs it inset.
   final b.BadgePosition? position;
+
+  /// False shows [child] alone, e.g. while the rail shows the same info.
+  final bool enabled;
   const StatusBadge({
     required this.child,
+    this.enabled = true,
     this.excludeRoomId,
     this.position,
     super.key,
@@ -45,15 +49,16 @@ class StatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!enabled) return child;
     final client = Matrix.of(context).client;
     final theme = Theme.of(context);
     return StreamBuilder(
       // Fires on every sync attempt, including failed ones.
       stream: client.onSyncStatus.stream,
       builder: (context, _) {
-        final problem =
-            client.onSyncStatus.value?.status == SyncStatus.error ||
-            hasBridgeError(client);
+        final syncError = client.onSyncStatus.value?.status == SyncStatus.error;
+        final bridgeRooms = bridgeErrorRooms(client).toList();
+        final problem = syncError || bridgeRooms.isNotEmpty;
         final count = problem
             ? 0
             : unreadMessageCount(
@@ -84,7 +89,16 @@ class StatusBadge extends StatelessWidget {
                     fontSize: 10,
                   ),
                 ),
-          child: child,
+          child: problem
+              ? Tooltip(
+                  message: [
+                    if (syncError) "Can't reach the server",
+                    for (final r in bridgeRooms)
+                      '${r.getLocalizedDisplayname()}: ${(r.lastEvent!.content['fi.mau.bridge_state'] as Map)['state_event']}',
+                  ].join('\n'),
+                  child: child,
+                )
+              : child,
         );
       },
     );
