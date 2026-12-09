@@ -1,0 +1,56 @@
+import 'package:fluffychat/utils/date_time_extension.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:matrix/matrix.dart';
+
+final _url = RegExp(r'''https?://[^\s<>"']+''');
+
+/// Distinct links in a message: plain-text URLs plus hrefs of formatted links.
+List<String> messageLinks(String body, String? formattedBody) {
+  final links = <String>{
+    for (final m in _url.allMatches(body))
+      m[0]!.replaceFirst(RegExp(r'[.,;:!?)\]]+$'), ''),
+    for (final m in RegExp(
+      r'''href=["'](https?://[^"']+)["']''',
+    ).allMatches(formattedBody ?? ''))
+      m[1]!.replaceAll('&amp;', '&'),
+  };
+  return links.toList();
+}
+
+/// Extra right-click items for one message, shown after the selection items.
+List<ContextMenuButtonItem> messageCopyItems(
+  BuildContext context,
+  Event event,
+  Timeline timeline,
+  VoidCallback hideMenu,
+) {
+  final display = event.getDisplayEvent(timeline);
+  final body = display.body;
+  void copy(String text) {
+    Clipboard.setData(ClipboardData(text: text));
+    hideMenu();
+  }
+
+  final links = messageLinks(
+    body,
+    display.content.tryGet<String>('formatted_body'),
+  );
+  return [
+    ContextMenuButtonItem(label: 'Copy message', onPressed: () => copy(body)),
+    ContextMenuButtonItem(
+      label: 'Copy with timestamp',
+      onPressed: () => copy(
+        '[${event.originServerTs.localizedDetailedTime(context)}] '
+        '${event.senderFromMemoryOrFallback.calcDisplayname()}: $body',
+      ),
+    ),
+    for (final link in links.take(3))
+      ContextMenuButtonItem(
+        label: links.length == 1
+            ? 'Copy link'
+            : 'Copy link: ${link.length > 40 ? '${link.substring(0, 40)}…' : link}',
+        onPressed: () => copy(link),
+      ),
+  ];
+}

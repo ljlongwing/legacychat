@@ -187,6 +187,10 @@ class ChatController extends State<ChatPageWithRoom>
 
   List<Event> selectedEvents = [];
 
+  /// Message under the last right-click, with that click's timestamp.
+  ({Event event, Duration at})? rightClickedEvent;
+  Duration? lastRightClickAt;
+
   final Set<String> unfolded = {};
 
   Event? replyEvent;
