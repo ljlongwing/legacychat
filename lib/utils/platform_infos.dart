@@ -62,8 +62,16 @@ abstract class PlatformInfos {
     if (!context.mounted) return;
     showAboutDialog(
       context: context,
+      applicationLegalese:
+          'Based on FluffyChat by Christian Kußowski and contributors. '
+          'Licensed under the GNU AGPL-3.0.',
       children: [
         Text(l10n.versionWithNumber(version)),
+        TextButton.icon(
+          onPressed: () => launchUrlString(AppConfig.upstreamUrl),
+          icon: const Icon(Icons.call_split_outlined),
+          label: const Text('FluffyChat'),
+        ),
         TextButton.icon(
           onPressed: () => launchUrlString(AppConfig.sourceCodeUrl),
           icon: const Icon(Icons.source_outlined),

@@ -1,5 +1,6 @@
 #include <flutter/dart_project.h>
 #include <flutter/flutter_view_controller.h>
+#include <shobjidl.h>
 #include <windows.h>
 
 #include "flutter_window.h"
@@ -9,15 +10,19 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
                       _In_ wchar_t *command_line, _In_ int show_command) {
   // LJ fork: single instance. A second launch brings back the running
   // window (which may be hidden in the tray) and exits.
-  ::CreateMutex(nullptr, TRUE, L"FluffyChat-LJ-single-instance");
+  ::CreateMutex(nullptr, TRUE, L"LegacyChat-single-instance");
   if (::GetLastError() == ERROR_ALREADY_EXISTS) {
     if (HWND existing =
-            ::FindWindow(L"FLUTTER_RUNNER_WIN32_WINDOW", L"FluffyChat")) {
+            ::FindWindow(L"FLUTTER_RUNNER_WIN32_WINDOW", L"LegacyChat")) {
       ::ShowWindow(existing, ::IsIconic(existing) ? SW_RESTORE : SW_SHOW);
       ::SetForegroundWindow(existing);
     }
     return EXIT_SUCCESS;
   }
+
+  // Own taskbar identity (the official FluffyChat uses im.fluffychat.app);
+  // must match AppConfig.appId (the notification registration).
+  ::SetCurrentProcessExplicitAppUserModelID(L"tech.mylegacy.legacychat");
 
   // Attach to console when present (e.g., 'flutter run') or create a
   // new console when running with a debugger.
@@ -39,7 +44,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   FlutterWindow window(project);
   Win32Window::Point origin(10, 10);
   Win32Window::Size size(864, 720);
-  if (!window.CreateAndShow(L"FluffyChat", origin, size)) {
+  if (!window.CreateAndShow(L"LegacyChat", origin, size)) {
     return EXIT_FAILURE;
   }
   window.SetQuitOnClose(true);

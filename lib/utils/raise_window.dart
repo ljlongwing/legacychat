@@ -24,7 +24,7 @@ void raiseAppWindow() {
         'SetForegroundWindow',
       );
   final cls = 'FLUTTER_RUNNER_WIN32_WINDOW'.toNativeUtf16();
-  final title = 'FluffyChat'.toNativeUtf16();
+  final title = 'LegacyChat'.toNativeUtf16();
   try {
     final hwnd = findWindow(cls, title);
     if (hwnd == 0) return;

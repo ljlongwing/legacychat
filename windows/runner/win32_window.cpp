@@ -61,6 +61,15 @@ constexpr UINT kTrayOpen = 1001;
 constexpr UINT kTrayQuit = 1002;
 const UINT kTaskbarCreated = RegisterWindowMessage(L"TaskbarCreated");
 
+// The icon at the size Windows wants, so it never scales the 32px default
+// (the .ico has hand-made small sizes). Shared handles: never destroyed.
+HICON AppIcon(int metric) {
+  const int size = GetSystemMetrics(metric);
+  return static_cast<HICON>(LoadImage(GetModuleHandle(nullptr),
+                                      MAKEINTRESOURCE(IDI_APP_ICON), IMAGE_ICON,
+                                      size, size, LR_SHARED));
+}
+
 void SetTrayIcon(HWND window, bool add) {
   NOTIFYICONDATA nid = {sizeof(nid)};
   nid.hWnd = window;
@@ -68,8 +77,8 @@ void SetTrayIcon(HWND window, bool add) {
   if (add) {
     nid.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP;
     nid.uCallbackMessage = kTrayMessage;
-    nid.hIcon = LoadIcon(GetModuleHandle(nullptr), MAKEINTRESOURCE(IDI_APP_ICON));
-    wcscpy_s(nid.szTip, L"FluffyChat");
+    nid.hIcon = AppIcon(SM_CXSMICON);
+    wcscpy_s(nid.szTip, L"LegacyChat");
   }
   Shell_NotifyIcon(add ? NIM_ADD : NIM_DELETE, &nid);
 }
@@ -204,6 +213,10 @@ bool Win32Window::CreateAndShow(const std::wstring& title,
   }
 
   UpdateTitleBarTheme(window);
+  SendMessage(window, WM_SETICON, ICON_BIG,
+              reinterpret_cast<LPARAM>(AppIcon(SM_CXICON)));
+  SendMessage(window, WM_SETICON, ICON_SMALL,
+              reinterpret_cast<LPARAM>(AppIcon(SM_CXSMICON)));
   RestoreWindowPlacement(window);
   g_save_placement = true;
   SetTrayIcon(window, true);
@@ -272,7 +285,7 @@ Win32Window::MessageHandler(HWND hwnd,
         ShowFromTray(hwnd);
       } else if (lparam == WM_RBUTTONUP) {
         HMENU menu = CreatePopupMenu();
-        AppendMenu(menu, MF_STRING, kTrayOpen, L"Open FluffyChat");
+        AppendMenu(menu, MF_STRING, kTrayOpen, L"Open LegacyChat");
         AppendMenu(menu, MF_STRING, kTrayQuit, L"Quit");
         POINT cursor;
         GetCursorPos(&cursor);

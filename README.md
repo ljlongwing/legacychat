@@ -1,103 +1,81 @@
 <!--
 SPDX-FileCopyrightText: 2019-Present Christian Kußowski
 SPDX-FileCopyrightText: 2019-Present Contributors to FluffyChat
+SPDX-FileCopyrightText: 2026-Present LJ Longwing
 
 SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
-<img src="https://raw.githubusercontent.com/krille-chan/fluffychat/refs/heads/main/assets/logo/img/banner.png">
+<p align="center"><img src="assets/logo/mini/logo_mini.png" width="200" alt="LegacyChat logo"></p>
 
-[FluffyChat](https://fluffychat.im) is an open source, nonprofit and cute [[matrix](https://matrix.org)] client written in [Flutter](https://flutter.dev). The goal of the app is to create an easy to use instant messenger which is open source and accessible for everyone.
+# LegacyChat
 
-### Links:
+LegacyChat is a [Matrix](https://matrix.org) chat client for people who use Matrix
+as one inbox for all their other networks (SMS, WhatsApp, Telegram, Slack, Facebook
+and more, through [mautrix](https://docs.mau.fi/bridges/) bridges). It runs on
+Windows and Android.
 
-- 🌐 [[Weblate] Translate FluffyChat into your language](https://hosted.weblate.org/projects/fluffychat/)
-- 🌍 [[m] Join the community](https://matrix.to/#/#fluffy-space:matrix.org)
-- 📰 [[Mastodon] Get updates on social media](https://troet.cafe/@krille)
-- 💝 [[Liberapay] Support FluffyChat development](https://de.liberapay.com/KrilleChritzelius)
+LegacyChat is a fork of [FluffyChat](https://github.com/krille-chan/fluffychat) by
+Christian Kußowski and contributors, and is licensed under the same
+[GNU AGPL-3.0](LICENSE). It is not affiliated with or endorsed by the FluffyChat
+project.
 
-<a href='https://ko-fi.com/krille' target='_blank'><img height='36' style='border:0px;height:36px;' src='https://storage.ko-fi.com/cdn/kofi5.png?v=3' border='0' alt='Buy Me a Coffee at ko-fi.com' /></a>
+## What's different from FluffyChat
 
-### Screenshots:
+**Bridged networks**
+- Merged contacts: one chat per person across networks, with a reply-via picker
+- Sent / delivered / read ticks for bridged messages, with who read it
+- Network badges, phone numbers for SMS contacts, iPhone tapbacks as reactions
+- Bridge connection problems shown on the chat list
+- Old history copied in by bridges doesn't sort chats to the top or notify you
 
-<img src="https://github.com/krille-chan/fluffychat-website/blob/main/public/img/screenshot_mobile.png?raw=true" height="300">
-<img src="https://github.com/krille-chan/fluffychat-website/blob/main/public/img/screenshot_desktop.png?raw=true" height="300">
+**Inbox**
+- Archive and block chats without leaving them; archived chats come back on a new message
+- Pinned chats as an avatar grid, drag to reorder, custom pictures
+- Denser chat list, one filter dropdown, search across inbox and archive
+- Optional full-text search of message contents (needs a server-side index)
 
-# Features
+**Messages**
+- Right-click: copy, copy with timestamp, copy link
+- Send later (server-side scheduled messages)
+- Hover for each message's time, reply/react bar with your most-used reactions
+- Search results jump to the message and highlight the words
+- GIFs animate in the chat
 
-- 📩 Send all kinds of messages, images and files
-- 🤙 Video calls with Matrix RTC
-- 🎙️ Voice messages
-- 📍 Location sharing
-- 🔔 Push notifications
-- 💬 Unlimited private and public group chats
-- 📣 Public channels with thousands of participants
-- 🛠️ Feature rich group moderation including all matrix features
-- 🔍 Discover and join public groups
-- 🎨 Material You design
-- 😄 Custom emotes and stickers
-- 🌌 Spaces
-- 🔐 End to end encryption
-- 🔒 Encrypted chat backup
-- 😀 Emoji verification & cross signing
-... and much more.
+**Windows**
+- Tray icon, single instance, remembers size and monitor
+- Clicking a notification brings the window to the front
+- Follows the Windows light/dark title bar
 
+**Fixes** for a number of bugs that are still present in FluffyChat, e.g. call
+support detection, double-encoded links, link text for message permalinks, profile
+refetch storms and notifications that don't clear.
 
-# Installation
+## Install
 
-Please visit the website for installation instructions:
+Download the latest Windows zip or Android APK from
+[Releases](https://github.com/ljlongwing/legacychat/releases).
 
-- https://fluffychat.im
+## Build
 
-# Configuration and Mobile Device Management (MDM)
-
-FluffyChat supports configuration via MDM on Android&iOS (since v2.10.0) and via a config.json file on web. You can see the populated configuration for MDM on Android in this file under `/android/app/src/main/res/xml/app_restrictions.xml`.
-An example configuration can be found in the `config.sample.json` file.
-
-# How to build
-
-1. To build FluffyChat you need [Flutter](https://flutter.dev) and [Rust](https://www.rust-lang.org/tools/install)
-
-2. Clone the repo:
-```
-git clone https://github.com/krille-chan/fluffychat.git
-cd fluffychat
-```
-3. Debug on your platform with: `flutter run`
-
-### Web
-
-* Execute once before run or build:
-```bash
-./scripts/prepare-web.sh # To install Vodozemac
-```
-
-* Optionally configure by serving a `config.json` at the same path as fluffychat.
-  An example can be found at `config.sample.json`. All values there are optional.
-  **Please only the values, you really need**. If you e.g. only want
-  to change the default homeserver, then only modify the `defaultHomeserver` key.
-
-## How to run integration tests
-
-You need to have docker installed locally! Run the preparation script before every test run:
+LegacyChat builds like FluffyChat ([Flutter](https://flutter.dev) 3.x):
 
 ```sh
-./scripts/prepare_integration_test.sh
+flutter pub get
+flutter build windows --release
+flutter build apk --release --target-platform android-arm64
 ```
 
-Then run all tests with:
+The Windows build also needs Rust and NASM on the PATH (for the encryption library).
 
-```sh
-flutter test integration_test/mobile_test.dart
-```
+Translations come from FluffyChat's [Weblate](https://hosted.weblate.org/projects/fluffychat/);
+after pulling them in, run `python scripts/rebrand_l10n.py` and `flutter gen-l10n`.
 
+## Privacy
 
-# Special thanks
+See [PRIVACY.md](PRIVACY.md).
 
-* <a href="https://github.com/fabiyamada">Fabiyamada</a> is a graphics designer and has made the fluffychat logo and the banner. Big thanks for her great designs.
+## Thanks
 
-* Also thanks to all translators and testers! With your help, fluffychat is now available in more than 12 languages.
-
-* The Matrix Foundation for making and maintaining the [emoji translations](https://github.com/matrix-org/matrix-spec/blob/main/data-definitions/sas-emoji.json) used for emoji verification, licensed Apache 2.0
-
-* Special thanks to MTRNord, Sorunome and Advocatux.
+All the hard work underneath is FluffyChat's. If you like the client, consider
+supporting [FluffyChat's development](https://github.com/krille-chan/fluffychat).
