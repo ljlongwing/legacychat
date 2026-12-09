@@ -210,6 +210,27 @@ bool Win32Window::CreateAndShow(const std::wstring& title,
   return OnCreate();
 }
 
+// Called by FlutterWindow before plugins see the message: window_manager
+// swallows WM_EXITSIZEMOVE, so a drag was never saved.
+void Win32Window::TrackPlacement(HWND hwnd, UINT message) {
+  switch (message) {
+    case WM_ENTERSIZEMOVE:
+      g_in_size_move = true;
+      break;
+    case WM_EXITSIZEMOVE:
+      g_in_size_move = false;
+      SaveWindowPlacement(hwnd);
+      break;
+    // Maximize, snap and Win+Shift+Arrow don't go through a drag; save those
+    // too (the installer kills the app, so WM_CLOSE never comes).
+    case WM_WINDOWPOSCHANGED:
+      if (!g_in_size_move && IsWindowVisible(hwnd) && !IsIconic(hwnd)) {
+        SaveWindowPlacement(hwnd);
+      }
+      break;
+  }
+}
+
 // static
 LRESULT CALLBACK Win32Window::WndProc(HWND const window,
                                       UINT const message,
@@ -240,20 +261,6 @@ Win32Window::MessageHandler(HWND hwnd,
     return 0;
   }
   switch (message) {
-    case WM_ENTERSIZEMOVE:
-      g_in_size_move = true;
-      break;
-    case WM_EXITSIZEMOVE:
-      g_in_size_move = false;
-      SaveWindowPlacement(hwnd);
-      break;
-    // Maximize, snap and Win+Shift+Arrow don't go through a drag; save those
-    // too (the installer kills the app, so WM_CLOSE never comes).
-    case WM_WINDOWPOSCHANGED:
-      if (!g_in_size_move && IsWindowVisible(hwnd) && !IsIconic(hwnd)) {
-        SaveWindowPlacement(hwnd);
-      }
-      break;
 
     case WM_CLOSE:
       SaveWindowPlacement(hwnd);
