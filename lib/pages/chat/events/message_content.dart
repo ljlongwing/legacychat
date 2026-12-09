@@ -86,11 +86,18 @@ class MessageContent extends StatelessWidget {
                 width = max(32, maxSize * (w / h));
               }
             }
+            // LJ fork: GIFs play in the timeline (the thumbnail, often a
+            // still JPEG from the sender or bridge, can't animate).
+            final playGif =
+                event.attachmentMimetype == 'image/gif' &&
+                AppSettings.autoplayImages.value;
             return ImageBubble(
               event,
               width: width,
               height: height,
               fit: fit,
+              animated: playGif,
+              thumbnailOnly: !playGif,
               borderRadius: borderRadius,
               timeline: timeline,
               textColor: textColor,
