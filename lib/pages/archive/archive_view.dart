@@ -23,7 +23,7 @@ class ArchiveView extends StatelessWidget {
       builder: (BuildContext context, snapshot) => Scaffold(
         appBar: AppBar(
           leading: const Center(child: BackButton()),
-          title: Text(L10n.of(context).archive),
+          title: const Text('Left chats'),
           actions: [
             if (snapshot.data?.isNotEmpty ?? false)
               Padding(

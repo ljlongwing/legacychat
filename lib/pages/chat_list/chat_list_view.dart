@@ -7,6 +7,7 @@ import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/pages/chat_list/chat_list.dart';
+import 'package:fluffychat/pages/chat_list/client_chooser_button.dart';
 import 'package:fluffychat/pages/chat_list/navigation_rail.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -52,6 +53,7 @@ class ChatListView extends StatelessWidget {
                       onGoToSpaceId: controller.setActiveSpace,
                       activeFilter: controller.activeFilter,
                       onGoToFilter: controller.goToFilter,
+                      footer: ClientChooserButton(controller),
                     )
                   : SizedBox(
                       width: 0,
@@ -61,7 +63,7 @@ class ChatListView extends StatelessWidget {
           ),
           if (FluffyThemes.isColumnMode(context) &&
               !AppSettings.hideDesktopNavigationRail.value)
-              Container(width: 1, color: Theme.of(context).dividerColor),
+            Container(width: 1, color: Theme.of(context).dividerColor),
 
           Expanded(
             child: GestureDetector(

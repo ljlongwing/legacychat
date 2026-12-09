@@ -23,6 +23,7 @@ class SpacesNavigationRail extends StatelessWidget {
   final void Function(String) onGoToSpaceId;
   final ActiveFilter activeFilter;
   final void Function(ActiveFilter) onGoToFilter;
+  final Widget? footer;
 
   const SpacesNavigationRail({
     required this.activeSpaceId,
@@ -30,6 +31,7 @@ class SpacesNavigationRail extends StatelessWidget {
     required this.onGoToSpaceId,
     required this.activeFilter,
     required this.onGoToFilter,
+    this.footer,
     super.key,
   });
 
@@ -157,6 +159,11 @@ class SpacesNavigationRail extends StatelessWidget {
                       },
                     ),
                   ),
+                  if (footer != null)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: footer,
+                    ),
                 ],
               ),
             );

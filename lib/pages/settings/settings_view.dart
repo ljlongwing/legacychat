@@ -235,6 +235,12 @@ class SettingsView extends StatelessWidget {
                   ? theme.colorScheme.surfaceContainerHigh
                   : null,
             ),
+            // LJ fork: chats you've left (moved here from the account menu).
+            ListTile(
+              leading: const Icon(Icons.history_outlined),
+              title: const Text('Left chats'),
+              onTap: () => context.go('/rooms/archive'),
+            ),
             Divider(color: theme.dividerColor),
             ListTile(
               leading: const Icon(Icons.dns_outlined),

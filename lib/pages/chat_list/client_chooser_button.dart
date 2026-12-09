@@ -32,16 +32,6 @@ class ClientChooserButton extends StatelessWidget {
       );
     return <PopupMenuEntry<Object>>[
       PopupMenuItem(
-        value: SettingsAction.newGroup,
-        child: Row(
-          children: [
-            const Icon(Icons.group_add_outlined),
-            const SizedBox(width: 18),
-            Text(L10n.of(context).createGroup),
-          ],
-        ),
-      ),
-      PopupMenuItem(
         value: SettingsAction.setStatus,
         child: Row(
           children: [
@@ -58,16 +48,6 @@ class ClientChooserButton extends StatelessWidget {
             Icon(Icons.adaptive.share_outlined),
             const SizedBox(width: 18),
             Text(L10n.of(context).inviteContact),
-          ],
-        ),
-      ),
-      PopupMenuItem(
-        value: SettingsAction.archive,
-        child: Row(
-          children: [
-            const Icon(Icons.archive_outlined),
-            const SizedBox(width: 18),
-            Text(L10n.of(context).archive),
           ],
         ),
       ),
@@ -184,12 +164,12 @@ class ClientChooserButton extends StatelessWidget {
           tooltip: L10n.of(context).accountsAndSettings,
           onSelected: (o) => _clientSelected(o, context),
           itemBuilder: _bundleMenuItems,
-          // Plain arrow instead of the colored profile circle.
-          iconSize: 20,
+          // LJ fork: lives at the bottom of the side rail as your avatar.
           padding: EdgeInsets.zero,
-          icon: Icon(
-            Icons.keyboard_arrow_down,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          icon: Avatar(
+            mxContent: snapshot.data?.avatarUrl,
+            name: snapshot.data?.displayName ?? client?.userID?.localpart,
+            size: 34,
           ),
         ),
       ),
@@ -207,9 +187,6 @@ class ClientChooserButton extends StatelessWidget {
           if (!context.mounted) return;
           context.go('/rooms/settings/addaccount');
           break;
-        case SettingsAction.newGroup:
-          context.go('/rooms/newgroup');
-          break;
         case SettingsAction.invite:
           FluffyShare.shareInviteLink(context);
           break;
@@ -221,9 +198,6 @@ class ClientChooserButton extends StatelessWidget {
         case SettingsAction.settings:
           context.go('/rooms/settings');
           break;
-        case SettingsAction.archive:
-          context.go('/rooms/archive');
-          break;
         case SettingsAction.setStatus:
           controller.setStatus();
           break;
@@ -232,12 +206,4 @@ class ClientChooserButton extends StatelessWidget {
   }
 }
 
-enum SettingsAction {
-  addAccount,
-  newGroup,
-  setStatus,
-  invite,
-  support,
-  settings,
-  archive,
-}
+enum SettingsAction { addAccount, setStatus, invite, support, settings }

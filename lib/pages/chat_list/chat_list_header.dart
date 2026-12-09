@@ -31,6 +31,12 @@ class ChatListHeader extends StatelessWidget implements PreferredSizeWidget {
     final theme = Theme.of(context);
     final client = Matrix.of(context).client;
     final isColumnMode = FluffyThemes.isColumnMode(context);
+    // The account menu lives in the side rail; if the rail can't be opened
+    // here, keep it in the search bar so Settings stays reachable.
+    final railReachable =
+        isColumnMode ||
+        controller.spaces.isNotEmpty ||
+        AppSettings.displayNavigationRail.value;
 
     return SliverAppBar(
       floating: true,
@@ -78,7 +84,7 @@ class ChatListHeader extends StatelessWidget implements PreferredSizeWidget {
                 borderRadius: BorderRadius.circular(99),
               ),
               hintText: hide
-                  ? L10n.of(context).searchChatsRooms
+                  ? L10n.of(context).search
                   : status.calcLocalizedString(context),
               hintStyle: TextStyle(
                 fontSize: 14,
@@ -94,9 +100,7 @@ class ChatListHeader extends StatelessWidget implements PreferredSizeWidget {
                             onPressed: controller.cancelSearch,
                             color: theme.colorScheme.onPrimaryContainer,
                           )
-                        : !isColumnMode &&
-                              (controller.spaces.isEmpty &&
-                                  !AppSettings.displayNavigationRail.value)
+                        : !railReachable
                         ? IconButton(
                             tooltip: L10n.of(context).search,
                             onPressed: controller.startSearch,
@@ -115,10 +119,23 @@ class ChatListHeader extends StatelessWidget implements PreferredSizeWidget {
                               enabled: isColumnMode
                                   ? AppSettings.hideDesktopNavigationRail.value
                                   : !AppSettings.displayNavigationRail.value,
-                              child: Icon(
-                                Icons.menu,
-                                color: theme.colorScheme.onPrimaryContainer,
-                              ),
+                              // Desktop: a "sidebar" panel icon (panel on the
+                              // left); phones keep the usual menu icon.
+                              child: isColumnMode
+                                  ? Transform.flip(
+                                      flipX: true,
+                                      child: Icon(
+                                        Icons.view_sidebar_outlined,
+                                        color: theme
+                                            .colorScheme
+                                            .onPrimaryContainer,
+                                      ),
+                                    )
+                                  : Icon(
+                                      Icons.menu,
+                                      color:
+                                          theme.colorScheme.onPrimaryContainer,
+                                    ),
                             ),
                           )
                   : SizedBox(
@@ -160,6 +177,8 @@ class ChatListHeader extends StatelessWidget implements PreferredSizeWidget {
                               maxLines: 2,
                             ),
                           )
+                  : railReachable
+                  ? null
                   : ClientChooserButton(controller),
             ),
           );
@@ -173,13 +192,28 @@ class ChatListHeader extends StatelessWidget implements PreferredSizeWidget {
                 _ChatFilterPill(controller),
               ],
               if (!controller.isSearchMode)
-                IconButton(
+                PopupMenuButton<String>(
                   tooltip: L10n.of(context).newChat,
                   iconSize: 20,
-                  visualDensity: VisualDensity.compact,
-                  color: theme.colorScheme.onSurfaceVariant,
-                  onPressed: () => context.go('/rooms/newprivatechat'),
+                  iconColor: theme.colorScheme.onSurfaceVariant,
                   icon: const Icon(Icons.rate_review_outlined),
+                  onSelected: context.go,
+                  itemBuilder: (context) => [
+                    PopupMenuItem(
+                      value: '/rooms/newprivatechat',
+                      child: ListTile(
+                        leading: const Icon(Icons.person_add_outlined),
+                        title: Text(L10n.of(context).newChat),
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: '/rooms/newgroup',
+                      child: ListTile(
+                        leading: const Icon(Icons.group_add_outlined),
+                        title: Text(L10n.of(context).createGroup),
+                      ),
+                    ),
+                  ],
                 ),
             ],
           );
