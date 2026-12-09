@@ -391,6 +391,12 @@ class ChatListController extends State<ChatList>
 
   String? get activeChat => widget.activeChat;
 
+  /// The chat just left this list (archived, blocked, left): if it's the one
+  /// open on the right, close it like Esc does.
+  void _closeIfOpen(Room room) {
+    if (mounted && activeChat == room.id) context.go('/rooms');
+  }
+
   void _processIncomingSharedMedia(List<SharedMediaFile> files) {
     files.removeWhere(
       (file) =>
@@ -924,16 +930,18 @@ class ChatListController extends State<ChatList>
           extra: inviteEvent?.senderId,
         );
       case ChatContextAction.archive:
-        await showFutureLoadingDialog(
+        final result = await showFutureLoadingDialog(
           context: context,
           future: () => room.setInboxArchived(!room.isInboxArchived),
         );
+        if (result.error == null) _closeIfOpen(room);
         return;
       case ChatContextAction.blockChat:
-        await showFutureLoadingDialog(
+        final result = await showFutureLoadingDialog(
           context: context,
           future: () => room.setBlocked(!room.isBlocked),
         );
+        if (result.error == null) _closeIfOpen(room);
         return;
       case ChatContextAction.leave:
         final confirmed = await showOkCancelAlertDialog(
@@ -947,8 +955,11 @@ class ChatListController extends State<ChatList>
         if (confirmed == OkCancelResult.cancel) return;
         if (!mounted) return;
 
-        await showFutureLoadingDialog(context: context, future: room.leave);
-
+        final result = await showFutureLoadingDialog(
+          context: context,
+          future: room.leave,
+        );
+        if (result.error == null) _closeIfOpen(room);
         return;
       case ChatContextAction.addToSpace:
         final space = await showModalActionPopup(
