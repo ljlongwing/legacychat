@@ -126,6 +126,7 @@ class ChatListItem extends StatelessWidget {
                                       AppConfig.spaceBorderRadius,
                                     )
                                   : null,
+                              icon: room.isDirectChat ? null : Icons.group,
                               mxContent: room.displayAvatar,
                               size: _avatarSize,
                               name: displayname,

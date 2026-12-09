@@ -42,19 +42,11 @@ class Avatar extends StatelessWidget {
     super.key,
   });
 
-  String _calcFallbackLetters() {
-    final name = this.name?.trim();
-    if (name == null || name.isEmpty) return '@';
-    final words = name.split(' ');
-    if (words.length <= 1) return name.characters.first;
-    return '${words.first.characters.first}${words.last.characters.first}';
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    final fallbackLetters = _calcFallbackLetters();
+    final colors = (name?.trim() ?? '@').colorScheme;
 
     final noPic =
         mxContent == null ||
@@ -95,20 +87,17 @@ class Avatar extends StatelessWidget {
                       decoration: BoxDecoration(
                         color:
                             backgroundColor ??
-                            fallbackLetters.colorScheme.primaryContainer,
+                            colors.primaryContainer,
                       ),
                       alignment: Alignment.center,
-                      child: Text(
-                        fallbackLetters,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontFamily: 'RobotoMono',
-                          color:
-                              textColor ??
-                              fallbackLetters.colorScheme.onPrimaryContainer,
-                          fontWeight: FontWeight.bold,
-                          fontSize: (size / 2.5).roundToDouble(),
-                        ),
+                      // LJ fork: a silhouette instead of initials; the name
+                      // still picks the colour so neighbours look different.
+                      child: Icon(
+                        icon ?? Icons.person,
+                        color:
+                            textColor ??
+                            colors.onPrimaryContainer,
+                        size: (size * 0.6).roundToDouble(),
                       ),
                     )
                   : Center(

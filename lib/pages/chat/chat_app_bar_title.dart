@@ -48,6 +48,7 @@ class ChatAppBarTitle extends StatelessWidget {
           Hero(
             tag: 'content_banner',
             child: Avatar(
+              icon: room.isDirectChat ? null : Icons.group,
               mxContent: room.displayAvatar,
               name: room.getLocalizedDisplayname(
                 MatrixLocals(L10n.of(context)),
