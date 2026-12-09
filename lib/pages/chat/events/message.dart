@@ -395,8 +395,8 @@ class Message extends StatelessWidget {
                                 enabled:
                                     !longPressSelect &&
                                     !event.redacted &&
-                                    !PlatformInfos.isMobile &&
-                                    event.room.canSendDefaultMessages,
+                                    !PlatformInfos.isMobile,
+                                showButtons: event.room.canSendDefaultMessages,
                                 onReply: onSwipe,
                                 onMore: () => onSelect(event),
                                 child: GestureDetector(
@@ -1069,6 +1069,7 @@ class _HoverActions extends StatelessWidget {
   final Timeline timeline;
   final bool ownMessage;
   final bool enabled;
+  final bool showButtons;
   final VoidCallback onReply;
   final VoidCallback onMore;
   final Widget child;
@@ -1077,6 +1078,7 @@ class _HoverActions extends StatelessWidget {
     required this.timeline,
     required this.ownMessage,
     required this.enabled,
+    required this.showButtons,
     required this.onReply,
     required this.onMore,
     required this.child,
@@ -1109,27 +1111,43 @@ class _HoverActions extends StatelessWidget {
             ? const SizedBox.shrink()
             : Row(
                 mainAxisSize: MainAxisSize.min,
+                // Time sits next to the bubble on either side.
+                textDirection: ownMessage ? TextDirection.rtl : null,
                 children: [
-                  IconButton(
-                    tooltip: L10n.of(context).reply,
-                    iconSize: 18,
-                    visualDensity: VisualDensity.compact,
-                    icon: const Icon(Icons.reply_outlined),
-                    onPressed: onReply,
-                  ),
-                  IconButton(
-                    tooltip: L10n.of(context).customReaction,
-                    iconSize: 18,
-                    visualDensity: VisualDensity.compact,
-                    icon: const Icon(Icons.add_reaction_outlined),
-                    onPressed: onMore,
-                  ),
-                  for (final emoji in ReactionUsage.top3())
-                    IconButton(
-                      visualDensity: VisualDensity.compact,
-                      icon: Text(emoji, style: const TextStyle(fontSize: 16)),
-                      onPressed: () => _toggle(emoji),
+                  // Own time for every message; grouped ones only show the
+                  // last message's time underneath.
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: Text(
+                      event.originServerTs.localizedTimeOfDay(context),
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: Theme.of(context).colorScheme.outline,
+                      ),
                     ),
+                  ),
+                  if (showButtons) ...[
+                    IconButton(
+                      tooltip: L10n.of(context).reply,
+                      iconSize: 18,
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(Icons.reply_outlined),
+                      onPressed: onReply,
+                    ),
+                    IconButton(
+                      tooltip: L10n.of(context).customReaction,
+                      iconSize: 18,
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(Icons.add_reaction_outlined),
+                      onPressed: onMore,
+                    ),
+                    for (final emoji in ReactionUsage.top3())
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
+                        icon: Text(emoji, style: const TextStyle(fontSize: 16)),
+                        onPressed: () => _toggle(emoji),
+                      ),
+                  ],
                 ],
               );
         return Row(
