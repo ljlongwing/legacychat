@@ -63,24 +63,42 @@ extension RoomHideExtension on Room {
 }
 
 final _markingRead = <String>{};
+// Once per app run, so a receipt that doesn't stick can't loop every sync.
+final _triedNeverRead = <String>{};
 
 /// LJ fork: an archived room stays hidden while its new events predate the
 /// archive point (bridge backfill), but the server still counts them as
 /// unread. Mark such rooms read so no badge counts what can't be seen.
+/// Also: Synapse's push badge counts the invite in a room the user never sent
+/// a receipt in (bridge-created rooms) though sync shows 0, so give those a
+/// receipt too.
 void markHiddenArchivedRoomsRead(Client client) {
   for (final room in client.rooms) {
     final last = room.lastEvent;
-    if (!room.isInboxArchived ||
-        room.notificationCount == 0 ||
-        last == null ||
-        last.eventId.startsWith('\$') == false ||
-        !_markingRead.add(room.id)) {
-      continue;
+    final archivedUnread = room.isInboxArchived && room.notificationCount > 0;
+    final neverRead =
+        room.membership == Membership.join &&
+        room.notificationCount == 0 &&
+        !room.markedUnread &&
+        room.receiptState.global.latestOwnReceipt == null;
+    if (archivedUnread &&
+        last != null &&
+        last.eventId.startsWith('\$') &&
+        _markingRead.add(room.id)) {
+      room
+          .setReadMarker(last.eventId, mRead: last.eventId)
+          .catchError((e) => Logs().w('Mark archived room read failed', e))
+          .whenComplete(() => _markingRead.remove(room.id));
+    } else if (neverRead && _triedNeverRead.add(room.id)) {
+      // Rooms with only membership events have no lastEvent: ask the server.
+      client
+          .getRoomEvents(room.id, Direction.b, limit: 1)
+          .then((r) {
+            final id = r.chunk.firstOrNull?.eventId;
+            if (id != null) return room.setReadMarker(id, mRead: id);
+          })
+          .catchError((e) => Logs().w('Mark never-read room read failed', e));
     }
-    room
-        .setReadMarker(last.eventId, mRead: last.eventId)
-        .catchError((e) => Logs().w('Mark archived room read failed', e))
-        .whenComplete(() => _markingRead.remove(room.id));
   }
 }
 
