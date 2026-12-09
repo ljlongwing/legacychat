@@ -226,6 +226,8 @@ String markdown(
     ],
   );
 
+  ret = _fixAutolinkPercentEncoding(ret);
+
   var stripPTags = '<p>'.allMatches(ret).length <= 1;
   if (stripPTags) {
     const otherBlockTags = {
@@ -295,3 +297,27 @@ extension on String {
     return parts.join('$tagName>');
   }
 }
+
+/// package:markdown's GFM autolinks run Uri.encodeFull on the raw URL, so an
+/// existing escape like `%20` becomes `%2520` and the link breaks for
+/// everyone else (upstream #3528). Re-encode autolinks (href == encoded
+/// text) the way explicit links are: keep existing %XX escapes as they are.
+String _fixAutolinkPercentEncoding(String html) =>
+    html.replaceAllMapped(RegExp(r'<a href="([^"]*)">([^<]*)</a>'), (m) {
+      final href = m[1]!, text = m[2]!;
+      if (!text.contains('%')) return m[0]!;
+      final raw = text.replaceAll('&amp;', '&');
+      String encoded;
+      try {
+        encoded = Uri.encodeFull(raw);
+      } catch (_) {
+        return m[0]!;
+      }
+      if (encoded.replaceAll('&', '&amp;') != href) return m[0]!;
+      final fixed = raw.splitMapJoin(
+        RegExp('%[0-9A-Fa-f]{2}'),
+        onMatch: (e) => e[0]!,
+        onNonMatch: Uri.encodeFull,
+      );
+      return '<a href="${fixed.replaceAll('&', '&amp;')}">$text</a>';
+    });
