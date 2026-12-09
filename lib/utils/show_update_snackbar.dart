@@ -20,9 +20,9 @@ abstract class UpdateNotifier {
   static const String versionStoreKey = 'last_known_version';
   static const String dismissedUpdateStoreKey = 'dismissed_update_version';
   static const String _windowsInstallerAssetName =
-      'fluffychat-windows-x64-setup.exe';
+      'LegacyChat-windows-x64.zip';
 
-  /// Checks GitHub for a newer release with a Windows installer and
+  /// Checks GitHub for a newer release with a Windows zip and
   /// displays a banner with a download link. Only for Windows, as all other
   /// platforms get updated by their store or package manager.
   static Future<void> showUpdateAvailableBanner(BuildContext context) async {
