@@ -782,12 +782,18 @@ class ChatController extends State<ChatPageWithRoom>
         final last = other.lastEvent?.eventId;
         if (last == null || !last.isValidMatrixIdStrict()) continue;
         if (!other.hasNewMessages && other.notificationCount == 0) continue;
-        if (other.fullyRead == last) continue;
+        if (other.fullyRead == last) {
+          // ignore: unawaited_futures
+          _clearStaleUnreadCount(other, last);
+          continue;
+        }
         // ignore: unawaited_futures
-        t.setReadMarker(
-          eventId: last,
-          public: AppSettings.sendPublicReadReceipts.value,
-        );
+        t
+            .setReadMarker(
+              eventId: last,
+              public: AppSettings.sendPublicReadReceipts.value,
+            )
+            .then((_) => _clearStaleUnreadCount(other, last));
       }
     }
 
@@ -850,9 +856,34 @@ class ChatController extends State<ChatPageWithRoom>
           eventId: eventId,
           public: AppSettings.sendPublicReadReceipts.value,
         )
+        .then((_) => _clearStaleUnreadCount(room, eventId!))
         .whenComplete(() {
           if (_setReadMarkerEventId == eventId) _setReadMarkerEventId = null;
         });
+  }
+
+  /// Synapse sends no sync update when a receipt doesn't move, so a count
+  /// that went stale locally would never clear. Read up to the newest
+  /// message = nothing unread; zero it the same way the SDK applies local
+  /// updates, which also persists it.
+  Future<void> _clearStaleUnreadCount(Room room, String eventId) async {
+    if (room.lastEvent?.eventId != eventId) return;
+    if (room.notificationCount == 0 && room.highlightCount == 0) return;
+    await room.client.handleSync(
+      SyncUpdate(
+        nextBatch: '',
+        rooms: RoomsUpdate(
+          join: {
+            room.id: JoinedRoomUpdate(
+              unreadNotifications: UnreadNotificationCounts(
+                notificationCount: 0,
+                highlightCount: 0,
+              ),
+            ),
+          },
+        ),
+      ),
+    );
   }
 
   @override
