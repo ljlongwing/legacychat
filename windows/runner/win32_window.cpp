@@ -80,6 +80,26 @@ HICON AppIcon(int metric) {
                                       size, size, LR_SHARED));
 }
 
+constexpr UINT_PTR kIconRefreshTimer = 0x4C43;
+
+// Fresh (non-shared) handles, so the taskbar sees a real change.
+void RefreshWindowIcons(HWND window) {
+  static HICON big_icon = nullptr, small_icon = nullptr;
+  HICON old_big = big_icon, old_small = small_icon;
+  auto load = [](int metric) {
+    const int size = GetSystemMetrics(metric);
+    return static_cast<HICON>(LoadImage(GetModuleHandle(nullptr),
+                                        MAKEINTRESOURCE(IDI_APP_ICON),
+                                        IMAGE_ICON, size, size, 0));
+  };
+  big_icon = load(SM_CXICON);
+  small_icon = load(SM_CXSMICON);
+  SendMessage(window, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(big_icon));
+  SendMessage(window, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(small_icon));
+  if (old_big) DestroyIcon(old_big);
+  if (old_small) DestroyIcon(old_small);
+}
+
 void SetTrayIcon(HWND window, bool add) {
   NOTIFYICONDATA nid = {sizeof(nid)};
   nid.hWnd = window;
@@ -219,9 +239,7 @@ bool Win32Window::CreateAndShow(const std::wstring& title,
 
   HWND window = CreateWindow(
       window_class, title.c_str(),
-      // Created hidden and shown only after WM_SETICON: Windows 11 23H2 keeps
-      // a blank taskbar button if the icon arrives after the button exists.
-      WS_OVERLAPPEDWINDOW,
+      WS_OVERLAPPEDWINDOW | (g_start_hidden ? 0 : WS_VISIBLE),
       Scale(origin.x, scale_factor), Scale(origin.y, scale_factor),
       Scale(size.width, scale_factor), Scale(size.height, scale_factor),
       nullptr, nullptr, GetModuleHandle(nullptr), this);
@@ -231,16 +249,9 @@ bool Win32Window::CreateAndShow(const std::wstring& title,
   }
 
   UpdateTitleBarTheme(window);
-  SendMessage(window, WM_SETICON, ICON_BIG,
-              reinterpret_cast<LPARAM>(AppIcon(SM_CXICON)));
-  SendMessage(window, WM_SETICON, ICON_SMALL,
-              reinterpret_cast<LPARAM>(AppIcon(SM_CXSMICON)));
   RestoreWindowPlacement(window);
   g_save_placement = true;
   SetTrayIcon(window, true);
-  if (!g_start_hidden && !IsWindowVisible(window)) {
-    ShowWindow(window, SW_SHOWNORMAL);
-  }
   return OnCreate();
 }
 
@@ -279,6 +290,14 @@ LRESULT CALLBACK Win32Window::WndProc(HWND const window,
     EnableFullDpiSupportIfAvailable(window);
     that->window_handle_ = window;
   } else if (Win32Window* that = GetThisFromHandle(window)) {
+    if (message == WM_CREATE) {
+      // Icons go on before WS_VISIBLE shows the window: Windows 11 23H2
+      // keeps a blank taskbar button if they arrive after it exists.
+      SendMessage(window, WM_SETICON, ICON_BIG,
+                  reinterpret_cast<LPARAM>(AppIcon(SM_CXICON)));
+      SendMessage(window, WM_SETICON, ICON_SMALL,
+                  reinterpret_cast<LPARAM>(AppIcon(SM_CXSMICON)));
+    }
     return that->MessageHandler(window, message, wparam, lparam);
   }
 
@@ -295,6 +314,23 @@ Win32Window::MessageHandler(HWND hwnd,
     return 0;
   }
   switch (message) {
+
+    // The taskbar sometimes draws the button before the icon lookup finishes
+    // and leaves it blank until clicked; re-sending the icon a moment after
+    // every show makes it redraw.
+    case WM_SHOWWINDOW:
+      if (wparam) {
+        SetTimer(hwnd, kIconRefreshTimer, 1500, nullptr);
+      }
+      break;
+
+    case WM_TIMER:
+      if (wparam == kIconRefreshTimer) {
+        KillTimer(hwnd, kIconRefreshTimer);
+        RefreshWindowIcons(hwnd);
+        return 0;
+      }
+      break;
 
     case WM_CLOSE:
       SaveWindowPlacement(hwnd);
