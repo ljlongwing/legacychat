@@ -6,7 +6,7 @@ SPDX-FileCopyrightText: 2026-Present LJ Longwing
 SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
-<p align="center"><img src="assets/logo/mini/logo_mini.png" width="200" alt="LegacyChat logo"></p>
+<p align="center"><img src="assets/logo/legacychat_logo.png" width="260" alt="LegacyChat logo"></p>
 
 # LegacyChat
 
