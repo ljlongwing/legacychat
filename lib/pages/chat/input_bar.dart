@@ -11,6 +11,7 @@ import 'package:fluffychat/pages/chat/trust_user_key_dialog.dart';
 import 'package:fluffychat/utils/emoticons.dart';
 import 'package:fluffychat/utils/markdown_context_builder.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
+import 'package:fluffychat/utils/windows_spell_check.dart';
 import 'package:fluffychat/widgets/mxc_image.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,6 +22,8 @@ import 'package:slugify/slugify.dart';
 import '../../widgets/avatar.dart';
 import '../../widgets/matrix.dart';
 import 'command_hints.dart';
+
+final _spellCheck = WindowsSpellCheckService();
 
 class InputBar extends StatelessWidget {
   final Room room;
@@ -421,6 +424,9 @@ class InputBar extends StatelessWidget {
               // To not lose focus on iOS:
               // https://github.com/krille-chan/fluffychat/issues/2784
             },
+            spellCheckConfiguration: PlatformInfos.isWindows
+                ? SpellCheckConfiguration(spellCheckService: _spellCheck)
+                : null,
             contextMenuBuilder: (c, e) => MarkdownContextBuilder(
               editableTextState: e,
               controller: controller,

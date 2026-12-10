@@ -4,7 +4,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/utils/windows_spell_check.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_text_input_dialog.dart';
+import 'package:flutter/services.dart' show SpellCheckResults;
 import 'package:material_ui/material_ui.dart';
 
 class MarkdownContextBuilder extends StatelessWidget {
@@ -25,10 +27,48 @@ class MarkdownContextBuilder extends StatelessWidget {
     final selectedText = value.selection.textInside(value.text);
     final buttonItems = editableTextState.contextMenuButtonItems;
     final l10n = L10n.of(context);
+    // Right-click on an underlined word: its suggestions come first.
+    final misspelled = editableTextState.spellCheckEnabled
+        ? editableTextState.findSuggestionSpanAtCursorIndex(
+            value.selection.start,
+          )
+        : null;
 
     return AdaptiveTextSelectionToolbar.buttonItems(
       anchors: editableTextState.contextMenuAnchors,
       buttonItems: [
+        if (misspelled != null) ...[
+          for (final suggestion in misspelled.suggestions)
+            ContextMenuButtonItem(
+              label: suggestion,
+              onPressed: () {
+                ContextMenuController.removeAny();
+                controller.value = controller.value.replaced(
+                  misspelled.range,
+                  suggestion,
+                );
+              },
+            ),
+          ContextMenuButtonItem(
+            label: 'Add to dictionary',
+            onPressed: () async {
+              ContextMenuController.removeAny();
+              final word = misspelled.range.textInside(value.text);
+              await WindowsSpellCheckService.addToDictionary(word);
+              final results = editableTextState.spellCheckResults;
+              if (results == null || !editableTextState.mounted) return;
+              // ignore: invalid_use_of_protected_member
+              editableTextState.setState(
+                () => editableTextState.spellCheckResults = SpellCheckResults(
+                  results.spellCheckedText,
+                  results.suggestionSpans
+                      .where((s) => s.range.textInside(value.text) != word)
+                      .toList(),
+                ),
+              );
+            },
+          ),
+        ],
         ...buttonItems,
         if (onPasteImage != null)
           ContextMenuButtonItem(

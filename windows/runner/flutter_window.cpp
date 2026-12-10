@@ -1,4 +1,5 @@
 #include "flutter_window.h"
+#include "spell_check.h"
 
 #include <optional>
 
@@ -25,11 +26,14 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
   RegisterPlugins(flutter_controller_->engine());
+  spell_check_channel_ =
+      RegisterSpellCheckChannel(flutter_controller_->engine()->messenger());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
   return true;
 }
 
 void FlutterWindow::OnDestroy() {
+  spell_check_channel_ = nullptr;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
