@@ -367,6 +367,21 @@ class MatrixState extends State<Matrix> {
           android: const AndroidInitializationSettings('notifications_icon'),
         ),
         onDidReceiveNotificationResponse: (response) {
+          // Windows reports a click on the toast itself as an "action" whose
+          // id is the payload: treat anything but our own actions as a click.
+          if (response.notificationResponseType ==
+                  NotificationResponseType.selectedNotificationAction &&
+              !FluffyChatNotificationActions.values.any(
+                (a) => a.name == response.actionId,
+              )) {
+            response = NotificationResponse(
+              notificationResponseType:
+                  NotificationResponseType.selectedNotification,
+              id: response.id,
+              payload: response.payload,
+              data: response.data,
+            );
+          }
           if (response.notificationResponseType ==
               NotificationResponseType.selectedNotification) {
             raiseAppWindow();
