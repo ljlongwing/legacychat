@@ -14,6 +14,7 @@ import 'package:fluffychat/utils/error_reporter.dart';
 import 'package:fluffychat/utils/notification_background_handler.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/start_push_foreground_service.dart';
+import 'package:fluffychat/utils/windows_autostart.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_vodozemac/flutter_vodozemac.dart' as vod;
@@ -105,6 +106,12 @@ void main(List<String> args) => runZonedGuarded(() async {
   }
 
   final clients = await ClientManager.getClients(store: store);
+
+  try {
+    WindowsAutostart.refresh();
+  } catch (e) {
+    Logs().w('Unable to refresh Start with Windows entry', e);
+  }
 
   // Started in foreground mode.
   Logs().i(

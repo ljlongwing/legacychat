@@ -24,16 +24,21 @@ static bool MigrateDataFolder() {
   return ::MoveFileEx(from.c_str(), to.c_str(), 0) != 0;
 }
 
+extern bool g_start_hidden;  // win32_window.cpp
+
 int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
                       _In_ wchar_t *command_line, _In_ int show_command) {
   // LJ fork: single instance. A second launch brings back the running
   // window (which may be hidden in the tray) and exits.
+  g_start_hidden = command_line && wcsstr(command_line, L"--hidden");
   ::CreateMutex(nullptr, TRUE, L"LegacyChat-single-instance");
   if (::GetLastError() == ERROR_ALREADY_EXISTS) {
     if (HWND existing =
-            ::FindWindow(L"FLUTTER_RUNNER_WIN32_WINDOW", L"LegacyChat")) {
-      ::ShowWindow(existing, ::IsIconic(existing) ? SW_RESTORE : SW_SHOW);
-      ::SetForegroundWindow(existing);
+            ::FindWindow(L"FLUTTER_RUNNER_WIN32_WINDOW", L"LegacyChat");
+        existing && !g_start_hidden) {
+      // Same as the tray's Open (keeps a maximized window maximized).
+      ::AllowSetForegroundWindow(ASFW_ANY);
+      ::SendMessage(existing, WM_COMMAND, 1001 /* kTrayOpen */, 0);
     }
     return EXIT_SUCCESS;
   }

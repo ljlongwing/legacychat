@@ -6,6 +6,9 @@
 
 #include "resource.h"
 
+// Set by main() for --hidden (Start minimized): start in the tray.
+bool g_start_hidden = false;
+
 namespace {
 
 // LJ fork: dark title bar when Windows apps use dark mode (as in Flutter's
@@ -28,6 +31,8 @@ constexpr const wchar_t kPlacementKey[] = L"Software\\FluffyChat-LJ";
 // Off until the saved placement is applied, so window creation can't
 // overwrite it; off while dragging, to save once at the end.
 bool g_save_placement = false;
+// The hidden start skipped a saved maximized state; apply it on first show.
+static bool g_show_maximized = false;
 bool g_in_size_move = false;
 
 void SaveWindowPlacement(HWND window) {
@@ -50,7 +55,12 @@ void RestoreWindowPlacement(HWND window) {
   if (MonitorFromRect(&wp.rcNormalPosition, MONITOR_DEFAULTTONULL) == nullptr) {
     return;
   }
-  if (wp.showCmd != SW_SHOWMAXIMIZED) wp.showCmd = SW_SHOWNORMAL;
+  if (g_start_hidden) {
+    g_show_maximized = wp.showCmd == SW_SHOWMAXIMIZED;
+    wp.showCmd = SW_HIDE;
+  } else if (wp.showCmd != SW_SHOWMAXIMIZED) {
+    wp.showCmd = SW_SHOWNORMAL;
+  }
   SetWindowPlacement(window, &wp);
 }
 
@@ -84,7 +94,12 @@ void SetTrayIcon(HWND window, bool add) {
 }
 
 void ShowFromTray(HWND window) {
-  ShowWindow(window, IsIconic(window) ? SW_RESTORE : SW_SHOW);
+  if (g_show_maximized) {
+    g_show_maximized = false;
+    ShowWindow(window, SW_SHOWMAXIMIZED);
+  } else {
+    ShowWindow(window, IsIconic(window) ? SW_RESTORE : SW_SHOW);
+  }
   SetForegroundWindow(window);
 }
 
@@ -203,7 +218,8 @@ bool Win32Window::CreateAndShow(const std::wstring& title,
   double scale_factor = dpi / 96.0;
 
   HWND window = CreateWindow(
-      window_class, title.c_str(), WS_OVERLAPPEDWINDOW | WS_VISIBLE,
+      window_class, title.c_str(),
+      WS_OVERLAPPEDWINDOW | (g_start_hidden ? 0 : WS_VISIBLE),
       Scale(origin.x, scale_factor), Scale(origin.y, scale_factor),
       Scale(size.width, scale_factor), Scale(size.height, scale_factor),
       nullptr, nullptr, GetModuleHandle(nullptr), this);

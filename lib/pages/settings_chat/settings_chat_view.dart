@@ -9,6 +9,7 @@ import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/adaptive_bottom_sheet.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
+import 'package:fluffychat/utils/windows_autostart.dart';
 import 'package:fluffychat/widgets/layouts/max_width_body.dart';
 import 'package:fluffychat/widgets/settings_switch_list_tile.dart';
 import 'package:go_router/go_router.dart';
@@ -35,6 +36,45 @@ class SettingsChatView extends StatelessWidget {
         child: MaxWidthBody(
           child: Column(
             children: [
+              if (PlatformInfos.isWindows)
+                StatefulBuilder(
+                  builder: (context, setState) {
+                    final enabled = WindowsAutostart.enabled;
+                    final minimized = WindowsAutostart.minimized;
+                    return Column(
+                      children: [
+                        SwitchListTile.adaptive(
+                          title: const Text('Start with Windows'),
+                          subtitle: const Text(
+                            'Opens LegacyChat when you sign in to Windows',
+                          ),
+                          value: enabled,
+                          onChanged: (on) => setState(
+                            () => WindowsAutostart.set(
+                              enabled: on,
+                              minimized: minimized,
+                            ),
+                          ),
+                        ),
+                        SwitchListTile.adaptive(
+                          title: const Text('Start minimized'),
+                          subtitle: const Text(
+                            'At sign-in, go straight to the tray',
+                          ),
+                          value: enabled && minimized,
+                          onChanged: enabled
+                              ? (on) => setState(
+                                  () => WindowsAutostart.set(
+                                    enabled: true,
+                                    minimized: on,
+                                  ),
+                                )
+                              : null,
+                        ),
+                      ],
+                    );
+                  },
+                ),
               SettingsSwitchListTile.adaptive(
                 title: L10n.of(context).formattedMessages,
                 subtitle: L10n.of(context).formattedMessagesDescription,
