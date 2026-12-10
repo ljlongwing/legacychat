@@ -29,6 +29,14 @@ class KlipyGif {
   );
 
   static KlipyGif? fromJson(Map<String, dynamic> json) {
+    try {
+      return _fromJson(json);
+    } catch (_) {
+      return null; // one odd item shouldn't hide the whole result list
+    }
+  }
+
+  static KlipyGif? _fromJson(Map<String, dynamic> json) {
     if (json['type'] != null && json['type'] != 'gif') return null; // ads
     final file = json['file'] as Map<String, dynamic>?;
     final preview = file?['sm']?['webp'] ?? file?['sm']?['gif'];

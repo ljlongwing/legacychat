@@ -135,6 +135,10 @@ class ChatController extends State<ChatPageWithRoom>
     with WidgetsBindingObserver {
   Room get room => sendingClient.getRoomById(roomId) ?? widget.room;
 
+  /// LJ fork: in a merged chat a reply goes to the room (network) of the
+  /// message it answers, not to whichever of the merged rooms is open.
+  Room get replyTarget => replyEvent?.room ?? room;
+
   late Client sendingClient;
 
   Timeline? timeline;
@@ -175,7 +179,7 @@ class ChatController extends State<ChatPageWithRoom>
       context: context,
       builder: (c) => SendFileDialog(
         files: details.files,
-        room: room,
+        room: replyTarget,
         outerContext: context,
         threadRootEventId: activeThreadId,
         threadLastEventId: threadLastEventId,
@@ -458,7 +462,7 @@ class ChatController extends State<ChatPageWithRoom>
       context: context,
       builder: (c) => SendFileDialog(
         files: files,
-        room: room,
+        room: replyTarget,
         outerContext: context,
         threadRootEventId: activeThreadId,
         threadLastEventId: threadLastEventId,
@@ -966,7 +970,7 @@ class ChatController extends State<ChatPageWithRoom>
       context: context,
       builder: (c) => SendFileDialog(
         files: files,
-        room: room,
+        room: replyTarget,
         outerContext: context,
         threadRootEventId: activeThreadId,
         threadLastEventId: threadLastEventId,
@@ -995,7 +999,7 @@ class ChatController extends State<ChatPageWithRoom>
             mimeType: 'image/png',
           ),
         ],
-        room: room,
+        room: replyTarget,
         outerContext: context,
         threadRootEventId: activeThreadId,
         threadLastEventId: threadLastEventId,
@@ -1022,7 +1026,7 @@ class ChatController extends State<ChatPageWithRoom>
       context: context,
       builder: (c) => SendFileDialog(
         files: files,
-        room: room,
+        room: replyTarget,
         outerContext: context,
         threadRootEventId: activeThreadId,
         threadLastEventId: threadLastEventId,
@@ -1042,7 +1046,7 @@ class ChatController extends State<ChatPageWithRoom>
       context: context,
       builder: (c) => SendFileDialog(
         files: [file],
-        room: room,
+        room: replyTarget,
         outerContext: context,
         threadRootEventId: activeThreadId,
         threadLastEventId: threadLastEventId,
@@ -1087,7 +1091,7 @@ class ChatController extends State<ChatPageWithRoom>
       context: context,
       builder: (c) => SendFileDialog(
         files: xFiles,
-        room: room,
+        room: replyTarget,
         outerContext: context,
         threadRootEventId: activeThreadId,
         threadLastEventId: threadLastEventId,
@@ -1112,7 +1116,7 @@ class ChatController extends State<ChatPageWithRoom>
         context: context,
         builder: (c) => SendFileDialog(
           files: files.map(XFile.new).toList(),
-          room: room,
+          room: replyTarget,
           outerContext: context,
           threadRootEventId: activeThreadId,
           threadLastEventId: threadLastEventId,
@@ -1155,7 +1159,7 @@ class ChatController extends State<ChatPageWithRoom>
       context: context,
       builder: (c) => SendFileDialog(
         files: [file],
-        room: room,
+        room: replyTarget,
         outerContext: context,
         threadRootEventId: activeThreadId,
         threadLastEventId: threadLastEventId,
@@ -1201,7 +1205,7 @@ class ChatController extends State<ChatPageWithRoom>
     );
 
     try {
-      await room.sendFileEvent(
+      await replyTarget.sendFileEvent(
         file,
         inReplyTo: replyEvent,
         threadRootEventId: activeThreadId,
@@ -1244,19 +1248,28 @@ class ChatController extends State<ChatPageWithRoom>
     final data = bytes.result;
     if (data == null || !mounted) return;
     final reply = replyEvent;
+    final target = replyTarget;
+    final scaffoldMessenger = ScaffoldMessenger.of(context);
     setState(() => replyEvent = null);
-    await room.sendFileEvent(
-      MatrixImageFile(
-        bytes: data,
-        name: '${gif.title}.gif',
-        mimeType: 'image/gif',
-        width: gif.width,
-        height: gif.height,
-      ),
-      inReplyTo: reply,
-      threadRootEventId: activeThreadId,
-      threadLastEventId: threadLastEventId,
-    );
+    try {
+      await target.sendFileEvent(
+        MatrixImageFile(
+          bytes: data,
+          name: '${gif.title}.gif',
+          mimeType: 'image/gif',
+          width: gif.width,
+          height: gif.height,
+        ),
+        inReplyTo: reply,
+        threadRootEventId: activeThreadId,
+        threadLastEventId: threadLastEventId,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      scaffoldMessenger.showSnackBar(
+        SnackBar(content: Text(e.toLocalizedString(context))),
+      );
+    }
   }
 
   void hideEmojiPicker() {

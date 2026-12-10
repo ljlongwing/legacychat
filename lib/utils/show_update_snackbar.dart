@@ -16,6 +16,23 @@ import 'package:matrix/matrix.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
+/// True if [latest] (e.g. a release tag "2.12.0") is a higher x.y.z than
+/// [current]. Suffixes like "-lj.1" or "+3580" are ignored, so an equal,
+/// older or unparsable release never shows the update banner.
+bool isNewerVersion(String latest, String current) {
+  List<int>? parse(String v) {
+    final m = RegExp(r'^v?(\d+)\.(\d+)\.(\d+)').firstMatch(v.trim());
+    return m == null ? null : [for (var i = 1; i <= 3; i++) int.parse(m[i]!)];
+  }
+
+  final a = parse(latest), b = parse(current);
+  if (a == null || b == null) return false;
+  for (var i = 0; i < 3; i++) {
+    if (a[i] != b[i]) return a[i] > b[i];
+  }
+  return false;
+}
+
 abstract class UpdateNotifier {
   static const String versionStoreKey = 'last_known_version';
   static const String dismissedUpdateStoreKey = 'dismissed_update_version';
@@ -58,7 +75,7 @@ abstract class UpdateNotifier {
     }
 
     final currentVersion = await PlatformInfos.getVersion();
-    if (latestVersion == currentVersion) return;
+    if (!isNewerVersion(latestVersion, currentVersion)) return;
 
     final store = await SharedPreferences.getInstance();
     if (store.getString(dismissedUpdateStoreKey) == latestVersion) return;

@@ -32,9 +32,11 @@ std::string WideToUtf8(const wchar_t* w) {
 // The checker for the user's Windows language (falls back to en-US).
 // Created on first use, on the platform (UI) thread where COM is initialized.
 ISpellChecker* Checker() {
-  static ComPtr<ISpellChecker> checker;
+  // Raw and never released: a static ComPtr would Release() after COM has
+  // been shut down at exit.
+  static ISpellChecker* checker = nullptr;
   static bool tried = false;
-  if (tried) return checker.Get();
+  if (tried) return checker;
   tried = true;
   ComPtr<ISpellCheckerFactory> factory;
   if (FAILED(CoCreateInstance(__uuidof(SpellCheckerFactory), nullptr,
@@ -48,7 +50,7 @@ ISpellChecker* Checker() {
     wcscpy_s(locale, L"en-US");
   }
   factory->CreateSpellChecker(locale, &checker);
-  return checker.Get();
+  return checker;
 }
 
 EncodableList Suggestions(ISpellChecker* checker, const std::wstring& word) {
