@@ -27,6 +27,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_new_badger/flutter_new_badger.dart';
 import 'package:flutter_shortcuts_new/flutter_shortcuts_new.dart';
 import 'package:http/http.dart' as http;
+import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart' hide Result;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -217,6 +218,11 @@ Future<void> _tryPushHelper(
           removeMarkdown: true,
         );
 
+  // LJ fork: pictures (camera alerts etc.) show in the notification itself.
+  final picture = PlatformInfos.isAndroid
+      ? await _tryNotificationPicture(event)
+      : null;
+
   // The person object for the android message style notification
   final avatar = event.room.avatar;
   final senderAvatar = event.room.isDirectChat
@@ -291,20 +297,31 @@ Future<void> _tryPushHelper(
     number: notification.counts?.unread,
     category: AndroidNotificationCategory.message,
     shortcutId: event.room.id,
-    styleInformation:
-        messagingStyleInformation ??
-        MessagingStyleInformation(
-          Person(
-            name: ownUser.calcDisplayname(),
-            icon: userAvatarFile == null
+    styleInformation: picture != null
+        ? BigPictureStyleInformation(
+            ByteArrayAndroidBitmap(picture),
+            largeIcon: senderAvatarFile == null
                 ? null
-                : ByteArrayAndroidIcon(userAvatarFile),
-            key: event.room.client.userID,
-          ),
-          conversationTitle: event.room.isDirectChat ? null : roomName,
-          groupConversation: !event.room.isDirectChat,
-          messages: [newMessage],
-        ),
+                : ByteArrayAndroidBitmap(senderAvatarFile),
+            contentTitle: event.room.isDirectChat
+                ? senderName
+                : '$senderName · $roomName',
+            summaryText: body,
+            hideExpandedLargeIcon: true,
+          )
+        : messagingStyleInformation ??
+              MessagingStyleInformation(
+                Person(
+                  name: ownUser.calcDisplayname(),
+                  icon: userAvatarFile == null
+                      ? null
+                      : ByteArrayAndroidIcon(userAvatarFile),
+                  key: event.room.client.userID,
+                ),
+                conversationTitle: event.room.isDirectChat ? null : roomName,
+                groupConversation: !event.room.isDirectChat,
+                messages: [newMessage],
+              ),
     ticker: event.room.isDirectChat
         ? body
         : l10n.senderMessage(senderName, body),
@@ -368,7 +385,7 @@ Future<void> _tryPushHelper(
     await _setShortcut(event, l10n, title, roomAvatarFile);
   }
 
-  final needsTitleAndBody = !PlatformInfos.isAndroid;
+  final needsTitleAndBody = !PlatformInfos.isAndroid || picture != null;
 
   await flutterLocalNotificationsPlugin.show(
     id: notification.notificationId,
@@ -391,6 +408,33 @@ Future<void> _tryPushHelper(
     );
   }
   Logs().v('Push helper has been completed!');
+}
+
+/// Image/sticker bytes small enough for a notification, or null.
+Future<Uint8List?> _tryNotificationPicture(Event event) async {
+  if (event.messageType != MessageTypes.Image &&
+      event.type != EventTypes.Sticker) {
+    return null;
+  }
+  try {
+    final file = await event
+        .downloadAndDecryptAttachment(getThumbnail: event.hasThumbnail)
+        .timeout(const Duration(seconds: 10));
+    var bytes = file.bytes;
+    // Notification bitmaps travel through Binder; keep them small.
+    if (bytes.length > 512 * 1024) {
+      final decoded = img.decodeImage(bytes);
+      if (decoded == null) return null;
+      bytes = img.encodeJpg(
+        decoded.width > 800 ? img.copyResize(decoded, width: 800) : decoded,
+        quality: 80,
+      );
+    }
+    return bytes;
+  } catch (e, s) {
+    Logs().w('Unable to load notification picture', e, s);
+    return null;
+  }
 }
 
 void updateAppBadge(int unreadCount) {
