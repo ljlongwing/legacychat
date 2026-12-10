@@ -43,6 +43,21 @@ class SettingsChatView extends StatelessWidget {
                   builder: (context, setState) {
                     final enabled = WindowsAutostart.enabled;
                     final minimized = WindowsAutostart.minimized;
+                    void apply({required bool on, required bool min}) {
+                      try {
+                        WindowsAutostart.set(enabled: on, minimized: min);
+                      } catch (e) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Windows did not allow changing the startup setting: $e',
+                            ),
+                          ),
+                        );
+                      }
+                      setState(() {});
+                    }
+
                     return Column(
                       children: [
                         SwitchListTile.adaptive(
@@ -51,12 +66,7 @@ class SettingsChatView extends StatelessWidget {
                             'Opens LegacyChat when you sign in to Windows',
                           ),
                           value: enabled,
-                          onChanged: (on) => setState(
-                            () => WindowsAutostart.set(
-                              enabled: on,
-                              minimized: minimized,
-                            ),
-                          ),
+                          onChanged: (on) => apply(on: on, min: minimized),
                         ),
                         SwitchListTile.adaptive(
                           title: const Text('Start minimized'),
@@ -65,12 +75,7 @@ class SettingsChatView extends StatelessWidget {
                           ),
                           value: enabled && minimized,
                           onChanged: enabled
-                              ? (on) => setState(
-                                  () => WindowsAutostart.set(
-                                    enabled: true,
-                                    minimized: on,
-                                  ),
-                                )
+                              ? (on) => apply(on: true, min: on)
                               : null,
                         ),
                       ],

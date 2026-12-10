@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:matrix/matrix.dart';
 import 'package:win32_registry/win32_registry.dart';
 
 /// "Start with Windows" (a Run entry) and "Start minimized" (the entry
@@ -21,7 +22,15 @@ abstract class WindowsAutostart {
     }
   }
 
-  static String? get _entry => _withKey((k) => k.getString(_name));
+  /// Null when there is no entry, or the key can't be read (shown as off).
+  static String? get _entry {
+    try {
+      return _withKey((k) => k.getString(_name));
+    } catch (e) {
+      Logs().w('Unable to read Start with Windows entry', e);
+      return null;
+    }
+  }
 
   static bool get enabled => _entry != null;
 
