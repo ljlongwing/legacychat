@@ -27,10 +27,15 @@ class MarkdownContextBuilder extends StatelessWidget {
     final selectedText = value.selection.textInside(value.text);
     final buttonItems = editableTextState.contextMenuButtonItems;
     final l10n = L10n.of(context);
-    // Right-click on an underlined word: its suggestions come first.
+    // Right-click on an underlined word: its suggestions come first. The
+    // word under the mouse, not the caret (right-click doesn't move it).
     final misspelled = editableTextState.spellCheckEnabled
         ? editableTextState.findSuggestionSpanAtCursorIndex(
-            value.selection.start,
+            editableTextState.renderEditable
+                .getPositionForPoint(
+                  editableTextState.contextMenuAnchors.primaryAnchor,
+                )
+                .offset,
           )
         : null;
 
