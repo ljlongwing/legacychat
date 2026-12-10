@@ -15,6 +15,7 @@ import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat/chat_view.dart';
 import 'package:fluffychat/pages/chat/event_info_dialog.dart';
+import 'package:fluffychat/pages/chat/gif_picker.dart';
 import 'package:fluffychat/pages/chat/input_bar.dart';
 import 'package:fluffychat/pages/chat/send_later_dialog.dart';
 import 'package:fluffychat/pages/chat/start_poll_bottom_sheet.dart';
@@ -45,6 +46,7 @@ import 'package:fluffychat/widgets/share_scaffold_dialog.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:http/http.dart' as http;
 import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -1223,6 +1225,38 @@ class ChatController extends State<ChatPageWithRoom>
       replyEvent = null;
     });
     return;
+  }
+
+  /// LJ fork: sends a KLIPY GIF as a normal animated image so bridges
+  /// (WhatsApp, Google Messages, ...) treat it like any picture.
+  Future<void> sendGif(KlipyGif gif) async {
+    final proceed = await showTrustUserInRoomDialog(context, room);
+    if (!mounted || !proceed) return;
+    hideEmojiPicker();
+    final bytes = await showFutureLoadingDialog(
+      context: context,
+      future: () async {
+        final resp = await http.get(Uri.parse(gif.sendUrl));
+        if (resp.statusCode != 200) throw Exception('GIF ${resp.statusCode}');
+        return resp.bodyBytes;
+      },
+    );
+    final data = bytes.result;
+    if (data == null || !mounted) return;
+    final reply = replyEvent;
+    setState(() => replyEvent = null);
+    await room.sendFileEvent(
+      MatrixImageFile(
+        bytes: data,
+        name: '${gif.title}.gif',
+        mimeType: 'image/gif',
+        width: gif.width,
+        height: gif.height,
+      ),
+      inReplyTo: reply,
+      threadRootEventId: activeThreadId,
+      threadLastEventId: threadLastEventId,
+    );
   }
 
   void hideEmojiPicker() {

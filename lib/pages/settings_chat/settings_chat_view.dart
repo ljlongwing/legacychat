@@ -7,9 +7,11 @@ import 'package:emoji_picker_flutter/emoji_picker_flutter.dart';
 import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/pages/chat/gif_picker.dart';
 import 'package:fluffychat/utils/adaptive_bottom_sheet.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/windows_autostart.dart';
+import 'package:fluffychat/widgets/adaptive_dialogs/show_text_input_dialog.dart';
 import 'package:fluffychat/widgets/layouts/max_width_body.dart';
 import 'package:fluffychat/widgets/settings_switch_list_tile.dart';
 import 'package:go_router/go_router.dart';
@@ -75,6 +77,38 @@ class SettingsChatView extends StatelessWidget {
                     );
                   },
                 ),
+              StatefulBuilder(
+                builder: (context, setState) {
+                  final own = AppSettings.klipyApiKey.value.trim().isNotEmpty;
+                  return ListTile(
+                    leading: const Icon(Icons.gif_box_outlined),
+                    title: const Text('GIF search key (KLIPY)'),
+                    subtitle: Text(
+                      own
+                          ? 'Using your own key'
+                          : GifPicker.hasBuiltInKey
+                          ? 'Using the built-in key. Tap to use your own.'
+                          : 'Not set. Get a free key at partner.klipy.com',
+                    ),
+                    onTap: () async {
+                      final key = await showTextInputDialog(
+                        context: context,
+                        title: 'KLIPY API key',
+                        message:
+                            '1. Sign up at klipy.com/join\n'
+                            '2. Open partner.klipy.com and click Add Platform\n'
+                            '3. Under API Keys, copy your key and paste it here\n\n'
+                            'Leave empty to use the built-in key.',
+                        initialText: AppSettings.klipyApiKey.value,
+                        autocorrect: false,
+                      );
+                      if (key == null) return;
+                      await AppSettings.klipyApiKey.setItem(key.trim());
+                      setState(() {});
+                    },
+                  );
+                },
+              ),
               SettingsSwitchListTile.adaptive(
                 title: L10n.of(context).formattedMessages,
                 subtitle: L10n.of(context).formattedMessagesDescription,

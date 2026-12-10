@@ -39,6 +39,8 @@ enum AppSettings<T> {
   fontSizeFactor<double>('chat.fluffy.font_size_factor', 1.0),
   // LJ fork: user-dragged width of the chat list column.
   chatListWidth<double>('lj.chat_list_width', 380.0),
+  // LJ fork: user's own KLIPY key for GIF search; empty = built-in key.
+  klipyApiKey<String>('io.github.ljlongwing.klipy_api_key', ''),
   hideRedactedEvents<bool>('chat.fluffy.hideRedactedEvents', false),
   hideUnknownEvents<bool>('chat.fluffy.hideUnknownEvents', true),
   autoplayImages<bool>('chat.fluffy.autoplay_images', true),
