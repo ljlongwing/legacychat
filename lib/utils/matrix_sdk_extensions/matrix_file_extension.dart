@@ -55,13 +55,13 @@ extension MatrixFileExtension on MatrixFile {
 
   MatrixFile get detectFileType {
     if (msgType == MessageTypes.Image) {
-      return MatrixImageFile(bytes: bytes, name: name);
+      return MatrixImageFile(bytes: bytes, name: name, mimeType: mimeType);
     }
     if (msgType == MessageTypes.Video) {
-      return MatrixVideoFile(bytes: bytes, name: name);
+      return MatrixVideoFile(bytes: bytes, name: name, mimeType: mimeType);
     }
     if (msgType == MessageTypes.Audio) {
-      return MatrixAudioFile(bytes: bytes, name: name);
+      return MatrixAudioFile(bytes: bytes, name: name, mimeType: mimeType);
     }
     return this;
   }

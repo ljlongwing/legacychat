@@ -78,7 +78,7 @@ class SendFileDialogState extends State<SendFileDialog> {
       _files[index] = XFile.fromData(
         result,
         mimeType: 'image/png',
-        name: '$baseName.png',
+        path: '$baseName.png', // desktop XFile.fromData ignores `name`
         length: result.length,
       );
     });

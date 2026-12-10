@@ -232,11 +232,17 @@ class MatrixImageFile extends MatrixFile {
   ) {
     final image = decodeImage(arguments.bytes);
 
-    final resized = copyResize(
-      image!,
-      height: image.height > image.width ? arguments.maxDimension : null,
-      width: image.width >= image.height ? arguments.maxDimension : null,
-    );
+    // Only ever shrink: a small screenshot was blown up to maxDimension.
+    final fits =
+        image!.width <= arguments.maxDimension &&
+        image.height <= arguments.maxDimension;
+    final resized = fits
+        ? image
+        : copyResize(
+            image,
+            height: image.height > image.width ? arguments.maxDimension : null,
+            width: image.width >= image.height ? arguments.maxDimension : null,
+          );
 
     final encoded = encodeNamedImage(arguments.fileName, resized);
     if (encoded == null) return null;

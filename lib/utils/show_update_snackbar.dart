@@ -19,8 +19,7 @@ import 'package:url_launcher/url_launcher_string.dart';
 abstract class UpdateNotifier {
   static const String versionStoreKey = 'last_known_version';
   static const String dismissedUpdateStoreKey = 'dismissed_update_version';
-  static const String _windowsInstallerAssetName =
-      'LegacyChat-windows-x64.zip';
+  static const String _windowsInstallerAssetName = 'LegacyChat-windows-x64.zip';
 
   /// Checks GitHub for a newer release with a Windows zip and
   /// displays a banner with a download link. Only for Windows, as all other

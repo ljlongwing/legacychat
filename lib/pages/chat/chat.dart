@@ -45,6 +45,7 @@ import 'package:fluffychat/widgets/share_scaffold_dialog.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
@@ -975,15 +976,20 @@ class ChatController extends State<ChatPageWithRoom>
 
   Future<void> sendImageFromClipBoard(Uint8List? image) async {
     if (image == null) return;
+    // Windows' Pasteboard gives an uncompressed BMP; send a PNG.
+    if (image.length > 2 && image[0] == 0x42 && image[1] == 0x4D) {
+      image = await compute(_bmpToPng, image) ?? image;
+    }
+    if (!mounted) return;
     final sent = await showAdaptiveDialog<bool>(
       context: context,
       builder: (c) => SendFileDialog(
-        // Pasteboard gives PNG bytes; without a name/type it is sent as an
-        // unnamed application/octet-stream file instead of an image.
+        // On desktop XFile.fromData ignores `name`; the name comes from
+        // `path`. Without it the image is sent as application/octet-stream.
         files: [
           XFile.fromData(
-            image,
-            name: 'screenshot-${DateTime.now().millisecondsSinceEpoch}.png',
+            image!,
+            path: 'screenshot-${DateTime.now().millisecondsSinceEpoch}.png',
             mimeType: 'image/png',
           ),
         ],
@@ -995,6 +1001,11 @@ class ChatController extends State<ChatPageWithRoom>
       ),
     );
     if (sent == true && mounted) setState(() => replyEvent = null);
+  }
+
+  static Uint8List? _bmpToPng(Uint8List bmp) {
+    final decoded = img.decodeBmp(bmp);
+    return decoded == null ? null : img.encodePng(decoded);
   }
 
   Future<void> openGalleryAction() async {
