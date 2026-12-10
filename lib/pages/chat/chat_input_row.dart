@@ -321,7 +321,6 @@ class ChatInputRow extends StatelessWidget {
                           counter: const SizedBox.shrink(),
                           hintText: controller.room.bridgeProtocolName != null
                               ? L10n.of(context).messageOnNetwork(
-                                  controller.room.getLocalizedDisplayname(),
                                   controller.room.bridgeProtocolName!,
                                 )
                               : controller.room.encrypted

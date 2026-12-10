@@ -192,13 +192,10 @@
     "unarchive": "Unarchive",
     "archivedChats": "Archived",
     "unblock": "Unblock",
-    "messageOnNetwork": "Message {name} on {network}",
+    "messageOnNetwork": "Message on {network}",
     "@messageOnNetwork": {
         "type": "String",
         "placeholders": {
-            "name": {
-                "type": "String"
-            },
             "network": {
                 "type": "String"
             }
