@@ -219,7 +219,9 @@ bool Win32Window::CreateAndShow(const std::wstring& title,
 
   HWND window = CreateWindow(
       window_class, title.c_str(),
-      WS_OVERLAPPEDWINDOW | (g_start_hidden ? 0 : WS_VISIBLE),
+      // Created hidden and shown only after WM_SETICON: Windows 11 23H2 keeps
+      // a blank taskbar button if the icon arrives after the button exists.
+      WS_OVERLAPPEDWINDOW,
       Scale(origin.x, scale_factor), Scale(origin.y, scale_factor),
       Scale(size.width, scale_factor), Scale(size.height, scale_factor),
       nullptr, nullptr, GetModuleHandle(nullptr), this);
@@ -236,6 +238,9 @@ bool Win32Window::CreateAndShow(const std::wstring& title,
   RestoreWindowPlacement(window);
   g_save_placement = true;
   SetTrayIcon(window, true);
+  if (!g_start_hidden && !IsWindowVisible(window)) {
+    ShowWindow(window, SW_SHOWNORMAL);
+  }
   return OnCreate();
 }
 
