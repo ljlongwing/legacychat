@@ -73,7 +73,8 @@ class ChatAppBarTitle extends StatelessWidget {
                         size: 16,
                       ),
                     Expanded(
-                      // LJ fork: topic after the name, smaller and muted; the
+                      // LJ fork: group topic after the name (bridges put filler topics on
+                      // DMs), smaller and muted; the
                       // ellipsis cuts the topic before the name.
                       child: Text.rich(
                         TextSpan(
@@ -81,7 +82,8 @@ class ChatAppBarTitle extends StatelessWidget {
                             MatrixLocals(L10n.of(context)),
                           ),
                           children: [
-                            if (room.topic.trim().isNotEmpty)
+                            if (!room.isDirectChat &&
+                                room.topic.trim().isNotEmpty)
                               TextSpan(
                                 text:
                                     '  ◦  ${room.topic.trim().replaceAll(RegExp(r'\s+'), ' ')}',
