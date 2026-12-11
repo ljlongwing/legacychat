@@ -6,12 +6,12 @@
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat/chat.dart';
+import 'package:fluffychat/pages/chat/participant_names_text.dart';
 import 'package:fluffychat/utils/custom_chat_avatar.dart';
 import 'package:fluffychat/utils/date_time_extension.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/merged_contacts.dart';
 import 'package:fluffychat/utils/phone_numbers.dart';
-import 'package:fluffychat/utils/room_bridge_extension.dart';
 import 'package:fluffychat/utils/sync_status_localization.dart';
 import 'package:fluffychat/utils/verified_room_extension.dart';
 import 'package:fluffychat/widgets/avatar.dart';
@@ -128,29 +128,7 @@ class ChatAppBarTitle extends StatelessWidget {
                                       return Text(text, style: style);
                                     },
                                   )
-                                : Row(
-                                    children: [
-                                      if (room.summary.mJoinedMemberCount !=
-                                          null)
-                                        Text(
-                                          L10n.of(
-                                            context,
-                                          ).countParticipants(room.peopleCount),
-                                          maxLines: 1,
-                                          style: style,
-                                        ),
-                                      if (room.topic.isNotEmpty) ...[
-                                        Text(' ◦ ', style: style),
-                                        Expanded(
-                                          child: Text(
-                                            room.topic,
-                                            style: style,
-                                            maxLines: 1,
-                                          ),
-                                        ),
-                                      ],
-                                    ],
-                                  )
+                                : ParticipantNamesText(room, style: style)
                           : Row(
                               children: [
                                 SizedBox.square(

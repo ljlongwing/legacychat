@@ -37,10 +37,15 @@ extension RoomBridgeExtension on Room {
   int get peopleCount {
     final count =
         (summary.mJoinedMemberCount ?? 0) + (summary.mInvitedMemberCount ?? 0);
-    final hasBot = [
+    return bridgeBotIds.isNotEmpty && count > 1 ? count - 1 : count;
+  }
+
+  /// LJ fork: the bridge bot account(s) of this room (MSC2346 `bridgebot`).
+  Set<String> get bridgeBotIds => {
+    for (final e in [
       ...?states['m.bridge']?.values,
       ...?states['uk.half-shot.bridge']?.values,
-    ].any((e) => e.content.tryGet<String>('bridgebot') != null);
-    return hasBot && count > 1 ? count - 1 : count;
-  }
+    ])
+      ?e.content.tryGet<String>('bridgebot'),
+  };
 }
