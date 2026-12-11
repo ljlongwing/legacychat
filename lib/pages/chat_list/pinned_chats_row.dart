@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'package:collection/collection.dart';
+import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat_list/chat_list.dart';
 import 'package:fluffychat/utils/custom_chat_avatar.dart';
@@ -121,6 +122,8 @@ class _PinnedChat extends StatelessWidget {
       0,
       (sum, r) => sum + (r.notificationCount > 0 ? r.notificationCount : 1),
     );
+    final mentioned = unreadRooms.any((r) => r.highlightCount > 0);
+    final showNumber = AppSettings.showUnreadCounts.value || mentioned;
     // Newest unread message, shown in a bubble over the avatar like Beeper.
     final preview = unread
         ? (unreadRooms..sort(
@@ -208,12 +211,25 @@ class _PinnedChat extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (unread)
+                  // Same as the chat list: a dot unless counts are on or
+                  // someone mentioned you (then a red count).
+                  if (unread && !showNumber)
+                    Container(
+                      width: 10,
+                      height: 10,
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.primary,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  if (unread && showNumber)
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 5),
                       constraints: const BoxConstraints(minWidth: 16),
                       decoration: BoxDecoration(
-                        color: theme.colorScheme.primary,
+                        color: mentioned
+                            ? theme.colorScheme.error
+                            : theme.colorScheme.primary,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
@@ -221,7 +237,9 @@ class _PinnedChat extends StatelessWidget {
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 11,
-                          color: theme.colorScheme.onPrimary,
+                          color: mentioned
+                              ? theme.colorScheme.onError
+                              : theme.colorScheme.onPrimary,
                         ),
                       ),
                     ),
