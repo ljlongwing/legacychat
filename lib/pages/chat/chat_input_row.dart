@@ -312,11 +312,11 @@ class ChatInputRow extends StatelessWidget {
                         focusNode: controller.inputFocus,
                         controller: controller.sendController,
                         decoration: InputDecoration(
-                          contentPadding: const EdgeInsets.only(
-                            left: 6.0,
-                            right: 6.0,
-                            bottom: 6.0,
-                            top: 3.0,
+                          // LJ fork: symmetric so the text centers with the
+                          // icons; 24 px line + 2×8 + 2×2 outer = 44 row height.
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 6.0,
+                            vertical: 8.0,
                           ),
                           counter: const SizedBox.shrink(),
                           hintText: controller.room.bridgeProtocolName != null
