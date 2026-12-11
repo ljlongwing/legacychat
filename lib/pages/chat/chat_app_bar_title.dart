@@ -73,8 +73,27 @@ class ChatAppBarTitle extends StatelessWidget {
                         size: 16,
                       ),
                     Expanded(
-                      child: Text(
-                        room.mergedDisplayname(MatrixLocals(L10n.of(context))),
+                      // LJ fork: topic after the name, smaller and muted; the
+                      // ellipsis cuts the topic before the name.
+                      child: Text.rich(
+                        TextSpan(
+                          text: room.mergedDisplayname(
+                            MatrixLocals(L10n.of(context)),
+                          ),
+                          children: [
+                            if (room.topic.trim().isNotEmpty)
+                              TextSpan(
+                                text:
+                                    '  ◦  ${room.topic.trim().replaceAll(RegExp(r'\s+'), ' ')}',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                          ],
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 16),
