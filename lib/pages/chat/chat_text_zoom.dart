@@ -3,8 +3,9 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-/// Pinch with two fingers (or Ctrl + mouse wheel) to change the message text
-/// size. Same setting as Settings > Style > Font size, same range and steps.
+/// Pinch with two fingers (or Ctrl + mouse wheel) to change the text size of
+/// messages and the chat list. Same setting as Settings > Style > Font size,
+/// same range and steps.
 class ChatTextZoom extends StatefulWidget {
   /// [locked]: stop the list from scrolling while a zoom gesture is active.
   final Widget Function(BuildContext context, double factor, bool locked)
@@ -13,6 +14,10 @@ class ChatTextZoom extends StatefulWidget {
   const ChatTextZoom({super.key, required this.builder});
 
   static const min = 0.5, max = 2.5;
+
+  /// Bumped on every save so other open zoom areas (chat list next to the
+  /// chat on desktop) follow right away.
+  static final _saved = ValueNotifier(0);
 
   /// Rounded to the Settings slider's 0.1 steps.
   static double clampFactor(double f) =>
@@ -40,11 +45,15 @@ class _ChatTextZoomState extends State<ChatTextZoom> {
   void initState() {
     super.initState();
     HardwareKeyboard.instance.addHandler(_onKey);
+    ChatTextZoom._saved.addListener(_onSaved);
   }
+
+  void _onSaved() => setState(() {});
 
   @override
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_onKey);
+    ChatTextZoom._saved.removeListener(_onSaved);
     super.dispose();
   }
 
@@ -56,7 +65,8 @@ class _ChatTextZoomState extends State<ChatTextZoom> {
 
   void _save(double f) {
     AppSettings.fontSizeFactor.setItem(f);
-    setState(() => _live = null);
+    _live = null;
+    ChatTextZoom._saved.value++;
   }
 
   void _down(PointerDownEvent e) {
