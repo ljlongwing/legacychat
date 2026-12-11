@@ -185,9 +185,11 @@ class ChatListItem extends StatelessWidget {
                     Expanded(
                       child: Text(
                         displayname,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: room.isUnread
+                              ? FontWeight.bold
+                              : FontWeight.normal,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -397,6 +399,9 @@ class ChatListItem extends StatelessWidget {
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     fontSize: 13,
+                                    fontWeight: room.isUnread
+                                        ? FontWeight.w600
+                                        : null,
                                     decoration: room.lastEvent?.redacted == true
                                         ? TextDecoration.lineThrough
                                         : null,

@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/config/themes.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
@@ -16,8 +17,12 @@ class UnreadBubble extends StatelessWidget {
     final theme = Theme.of(context);
     final unread = room.isUnreadOrInvited;
     final hasNotifications = room.notificationCount > 0;
+    // Counts off (default): a dot, unless someone mentioned you.
+    final showNumber =
+        (hasNotifications || room.markedUnread) &&
+        (AppSettings.showUnreadCounts.value || room.highlightCount > 0);
     final unreadBubbleSize = unread || room.hasNewMessages
-        ? room.notificationCount > 0
+        ? showNumber
               ? 20.0
               : 14.0
         : 0.0;
@@ -29,6 +34,8 @@ class UnreadBubble extends StatelessWidget {
       height: unreadBubbleSize,
       width: !hasNotifications && !unread && !room.hasNewMessages
           ? 0
+          : !showNumber
+          ? unreadBubbleSize
           : (unreadBubbleSize - 9) * room.notificationCount.toString().length +
                 9,
       decoration: BoxDecoration(
@@ -41,7 +48,7 @@ class UnreadBubble extends StatelessWidget {
             : theme.colorScheme.primaryContainer,
         borderRadius: BorderRadius.circular(unreadBubbleSize),
       ),
-      child: hasNotifications || room.markedUnread
+      child: showNumber
           ? Text(
               room.notificationCount.toString(),
               style: TextStyle(

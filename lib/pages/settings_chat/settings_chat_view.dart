@@ -115,6 +115,12 @@ class SettingsChatView extends StatelessWidget {
                 },
               ),
               SettingsSwitchListTile.adaptive(
+                title: 'Show unread message counts',
+                subtitle:
+                    'Off: unread chats are bold with a dot; mentions still show a red count',
+                setting: AppSettings.showUnreadCounts,
+              ),
+              SettingsSwitchListTile.adaptive(
                 title: L10n.of(context).formattedMessages,
                 subtitle: L10n.of(context).formattedMessagesDescription,
                 setting: AppSettings.renderHtml,

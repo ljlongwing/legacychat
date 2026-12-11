@@ -41,6 +41,7 @@ enum AppSettings<T> {
   chatListWidth<double>('lj.chat_list_width', 380.0),
   // LJ fork: user's own KLIPY key for GIF search; empty = built-in key.
   klipyApiKey<String>('io.github.ljlongwing.klipy_api_key', ''),
+  showUnreadCounts<bool>('io.github.ljlongwing.show_unread_counts', false),
   hideRedactedEvents<bool>('chat.fluffy.hideRedactedEvents', false),
   hideUnknownEvents<bool>('chat.fluffy.hideUnknownEvents', true),
   autoplayImages<bool>('chat.fluffy.autoplay_images', true),
