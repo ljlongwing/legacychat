@@ -11,6 +11,7 @@ import 'package:fluffychat/utils/date_time_extension.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/merged_contacts.dart';
 import 'package:fluffychat/utils/phone_numbers.dart';
+import 'package:fluffychat/utils/room_bridge_extension.dart';
 import 'package:fluffychat/utils/sync_status_localization.dart';
 import 'package:fluffychat/utils/verified_room_extension.dart';
 import 'package:fluffychat/widgets/avatar.dart';
@@ -132,14 +133,9 @@ class ChatAppBarTitle extends StatelessWidget {
                                       if (room.summary.mJoinedMemberCount !=
                                           null)
                                         Text(
-                                          L10n.of(context).countParticipants(
-                                            (room.summary.mJoinedMemberCount ??
-                                                    1) +
-                                                (room
-                                                        .summary
-                                                        .mInvitedMemberCount ??
-                                                    0),
-                                          ),
+                                          L10n.of(
+                                            context,
+                                          ).countParticipants(room.peopleCount),
                                           maxLines: 1,
                                           style: style,
                                         ),

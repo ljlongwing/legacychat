@@ -5,6 +5,7 @@
 
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/localized_exception_extension.dart';
+import 'package:fluffychat/utils/room_bridge_extension.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
@@ -35,17 +36,13 @@ class ChatMembersView extends StatelessWidget {
 
     final members = controller.filteredMembers;
 
-    final roomCount =
-        (room.summary.mJoinedMemberCount ?? 0) +
-        (room.summary.mInvitedMemberCount ?? 0);
-
     final error = controller.error;
     final theme = Theme.of(context);
 
     return Scaffold(
       appBar: AppBar(
         leading: const Center(child: BackButton()),
-        title: Text(L10n.of(context).countParticipants(roomCount)),
+        title: Text(L10n.of(context).countParticipants(room.peopleCount)),
         actions: [
           if (room.canInvite)
             IconButton(

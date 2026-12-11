@@ -31,4 +31,16 @@ extension RoomBridgeExtension on Room {
     }
     return null;
   }
+
+  /// LJ fork: joined + invited members, not counting the bridge bot (bridges
+  /// keep their bot in every portal, so it isn't a person in the chat).
+  int get peopleCount {
+    final count =
+        (summary.mJoinedMemberCount ?? 0) + (summary.mInvitedMemberCount ?? 0);
+    final hasBot = [
+      ...?states['m.bridge']?.values,
+      ...?states['uk.half-shot.bridge']?.values,
+    ].any((e) => e.content.tryGet<String>('bridgebot') != null);
+    return hasBot && count > 1 ? count - 1 : count;
+  }
 }
