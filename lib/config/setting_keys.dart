@@ -42,6 +42,8 @@ enum AppSettings<T> {
   // LJ fork: user's own KLIPY key for GIF search; empty = built-in key.
   klipyApiKey<String>('io.github.ljlongwing.klipy_api_key', ''),
   showUnreadCounts<bool>('io.github.ljlongwing.show_unread_counts', false),
+  // LJ fork: per-device notification switch (local only; push rules stay account-wide).
+  deviceNotifications<bool>('io.github.ljlongwing.device_notifications', true),
   hideRedactedEvents<bool>('chat.fluffy.hideRedactedEvents', false),
   hideUnknownEvents<bool>('chat.fluffy.hideUnknownEvents', true),
   autoplayImages<bool>('chat.fluffy.autoplay_images', true),

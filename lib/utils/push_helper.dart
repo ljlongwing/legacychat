@@ -186,6 +186,11 @@ Future<void> _tryPushHelper(
     return;
   }
 
+  if (!AppSettings.deviceNotifications.value) {
+    Logs().i('Push helper: notifications are off on this device.');
+    return;
+  }
+
   if (isTooOldToNotify(event)) {
     Logs().i('Push helper: skipping notification for old (backfilled) event.');
     return;

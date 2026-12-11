@@ -26,6 +26,7 @@ extension LocalNotificationsExtension on MatrixState {
     ..load();
 
   Future<void> showLocalNotification(Event event) async {
+    if (!AppSettings.deviceNotifications.value) return;
     if (isTooOldToNotify(event)) return;
     if (event.type == RtcNotificationContent.eventType &&
         event.tryParseRtcNotificationContent()?.notificationType == .ring) {

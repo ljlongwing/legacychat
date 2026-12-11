@@ -74,6 +74,12 @@ class SettingsNotificationsView extends StatelessWidget {
                       title: Text('Last received push notification'),
                       subtitle: Text(lastReceivedPush.toIso8601String()),
                     ),
+                  SettingsSwitchListTile.adaptive(
+                    title: 'Notifications on this device',
+                    subtitle:
+                        'Only affects this device. The switches below apply to all your devices.',
+                    setting: AppSettings.deviceNotifications,
+                  ),
                   if (kIsWeb)
                     SettingsSwitchListTile.adaptive(
                       title: L10n.of(context).playSoundOnNotification,
