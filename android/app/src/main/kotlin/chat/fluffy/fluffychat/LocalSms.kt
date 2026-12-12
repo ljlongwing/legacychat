@@ -47,13 +47,17 @@ object LocalSms {
                 when (call.method) {
                     "hasPermissions" -> result.success(hasPermissions(app))
                     "requestPermissions" -> {
-                        activity?.let { ActivityCompat.requestPermissions(it, PERMISSIONS, 4711) }
+                        activity?.let { ActivityCompat.requestPermissions(it, PERMISSIONS + Manifest.permission.RECEIVE_MMS, 4711) }
                         result.success(null)
                     }
                     "online" -> result.success(isOnline(app))
                     "ownNumbers" -> result.success(if (hasPermissions(app)) ownNumbers(app) else emptyList())
                     "query" -> {
                         ensureObserver(app)
+                        // Added after SMS: same permission group, so Android grants it without asking.
+                        if (hasPermissions(app) && ContextCompat.checkSelfPermission(app, Manifest.permission.RECEIVE_MMS) != PackageManager.PERMISSION_GRANTED) {
+                            activity?.let { ActivityCompat.requestPermissions(it, arrayOf(Manifest.permission.RECEIVE_MMS), 4712) }
+                        }
                         result.success(
                             if (hasPermissions(app)) query(app, call.argument<Number>("since")!!.toLong())
                             else emptyList<Map<String, Any?>>()
@@ -147,7 +151,7 @@ object LocalSms {
         return out
     }
 
-    private fun mmsText(c: Context, id: Long): String {
+    fun mmsText(c: Context, id: Long): String {
         val sb = StringBuilder()
         c.contentResolver.query(
             Uri.parse("content://mms/part"), arrayOf("ct", "text"), "mid = ?", arrayOf(id.toString()), null,
@@ -160,7 +164,7 @@ object LocalSms {
     }
 
     /** (address, type) pairs; type 137 = sender. */
-    private fun mmsAddresses(c: Context, id: Long): List<Pair<String, Int>> {
+    fun mmsAddresses(c: Context, id: Long): List<Pair<String, Int>> {
         val list = mutableListOf<Pair<String, Int>>()
         c.contentResolver.query(
             Uri.parse("content://mms/$id/addr"), arrayOf("address", "type"), null, null, null,
@@ -186,20 +190,59 @@ object LocalSms {
 /** Notifies about a text that arrives while data is down (push can't). */
 class LocalSmsReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != Telephony.Sms.Intents.SMS_RECEIVED_ACTION) return
         val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
         if (!prefs.getBoolean("flutter.io.github.ljlongwing.offline_sms", false)) return
         if (!prefs.getBoolean("flutter.io.github.ljlongwing.device_notifications", true)) return
         if (LocalSms.isOnline(context)) return
-        val msgs = Telephony.Sms.Intents.getMessagesFromIntent(intent) ?: return
-        if (msgs.isEmpty()) return
-        val number = msgs[0].displayOriginatingAddress ?: ""
+        when (intent.action) {
+            Telephony.Sms.Intents.SMS_RECEIVED_ACTION -> {
+                val msgs = Telephony.Sms.Intents.getMessagesFromIntent(intent) ?: return
+                if (msgs.isEmpty()) return
+                notify(context, prefs, msgs[0].displayOriginatingAddress ?: "", false,
+                    msgs.joinToString("") { it.displayMessageBody ?: "" })
+            }
+            Telephony.Sms.Intents.WAP_PUSH_RECEIVED_ACTION -> {
+                // Only a download notice; Google Messages fetches the MMS. Wait for it (≤ 9 s,
+                // receivers get ~10) and show who it's from, else a generic notice.
+                // By row id: an MMS's date is when it was sent, which can be long ago.
+                val lastId = newestInboxMms(context, 0) ?: 0
+                val pending = goAsync()
+                Thread {
+                    try {
+                        var shown = false
+                        for (i in 0 until 9) {
+                            Thread.sleep(1000)
+                            val mms = newestInboxMms(context, lastId) ?: continue
+                            val addrs = LocalSms.mmsAddresses(context, mms)
+                            val from = addrs.firstOrNull { it.second == 137 }?.first ?: ""
+                            val group = addrs.map { it.first }.distinct().size > 2
+                            notify(context, prefs, from, group, LocalSms.mmsText(context, mms).ifBlank { "Picture or message" })
+                            shown = true
+                            break
+                        }
+                        if (!shown) notify(context, prefs, "", true, "New picture or group message")
+                    } finally {
+                        pending.finish()
+                    }
+                }.start()
+            }
+        }
+    }
+
+    /** Id of the newest inbox MMS with an id above [afterId], or null. */
+    private fun newestInboxMms(c: Context, afterId: Long): Long? = c.contentResolver.query(
+        Telephony.Mms.CONTENT_URI, arrayOf(Telephony.Mms._ID),
+        "${Telephony.Mms._ID} > ? AND ${Telephony.Mms.MESSAGE_BOX} = ${Telephony.Mms.MESSAGE_BOX_INBOX}",
+        arrayOf(afterId.toString()), "${Telephony.Mms._ID} DESC",
+    )?.use { if (it.moveToFirst()) it.getLong(0) else null }
+
+    private fun notify(context: Context, prefs: android.content.SharedPreferences, number: String, group: Boolean, body: String) {
         // Names come from Dart (sms_names: {last 10 digits: name}), cached while online.
-        val from = try {
+        val name = if (number.isEmpty()) "LegacyChat" else try {
             org.json.JSONObject(prefs.getString("flutter.io.github.ljlongwing.sms_names", "{}")!!)
                 .optString(number.filter { it.isDigit() }.takeLast(10), number)
         } catch (e: Exception) { number }
-        val body = msgs.joinToString("") { it.displayMessageBody ?: "" }
+        val title = if (group && number.isNotEmpty()) "$name (group)" else name
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         nm.createNotificationChannel(
             NotificationChannel("offline_sms", "Offline texts", NotificationManager.IMPORTANCE_HIGH)
@@ -210,10 +253,10 @@ class LocalSmsReceiver : BroadcastReceiver() {
             PendingIntent.FLAG_IMMUTABLE,
         )
         nm.notify(
-            number.hashCode(),
+            (title + body).hashCode(),
             NotificationCompat.Builder(context, "offline_sms")
                 .setSmallIcon(R.drawable.notifications_icon)
-                .setContentTitle(from)
+                .setContentTitle(title)
                 .setContentText(body)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(body))
                 .setContentIntent(open)
