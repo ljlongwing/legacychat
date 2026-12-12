@@ -44,6 +44,9 @@ enum AppSettings<T> {
   showUnreadCounts<bool>('io.github.ljlongwing.show_unread_counts', false),
   // LJ fork: per-device notification switch (local only; push rules stay account-wide).
   deviceNotifications<bool>('io.github.ljlongwing.device_notifications', true),
+  // LJ fork: offline texts (lib/utils/local_sms.dart); keys read by LocalSms.kt too.
+  offlineSms<bool>('io.github.ljlongwing.offline_sms', false),
+  smsNames<String>('io.github.ljlongwing.sms_names', '{}'),
   hideRedactedEvents<bool>('chat.fluffy.hideRedactedEvents', false),
   hideUnknownEvents<bool>('chat.fluffy.hideUnknownEvents', true),
   autoplayImages<bool>('chat.fluffy.autoplay_images', true),

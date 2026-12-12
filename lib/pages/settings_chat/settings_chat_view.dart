@@ -9,6 +9,7 @@ import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat/gif_picker.dart';
 import 'package:fluffychat/utils/adaptive_bottom_sheet.dart';
+import 'package:fluffychat/utils/local_sms.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/windows_autostart.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_text_input_dialog.dart';
@@ -114,6 +115,17 @@ class SettingsChatView extends StatelessWidget {
                   );
                 },
               ),
+              if (LocalSms.supported)
+                SettingsSwitchListTile.adaptive(
+                  title: 'Offline texts',
+                  subtitle:
+                      'With no data, show and send texts straight from this phone',
+                  setting: AppSettings.offlineSms,
+                  onChanged: (on) async {
+                    if (!on || await LocalSms.hasPermissions()) return;
+                    await LocalSms.requestPermissions();
+                  },
+                ),
               SettingsSwitchListTile.adaptive(
                 title: 'Show unread message counts',
                 subtitle:

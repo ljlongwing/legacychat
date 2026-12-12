@@ -27,6 +27,7 @@ import 'package:fluffychat/utils/emoticons.dart';
 import 'package:fluffychat/utils/error_reporter.dart';
 import 'package:fluffychat/utils/file_selector.dart';
 import 'package:fluffychat/utils/highlight_terms.dart';
+import 'package:fluffychat/utils/local_sms.dart';
 import 'package:fluffychat/utils/matrix_live_kit_calls/matrix_live_kit_call.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/event_extension.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/filtered_timeline_extension.dart';
@@ -336,8 +337,73 @@ class ChatController extends State<ChatPageWithRoom>
       ? [timeline!, ...mergedTimelines].any((t) => t.isRequestingHistory)
       : timeline!.isRequestingHistory;
 
-  /// The events the chat shows, newest first.
+  /// LJ fork: texts from the phone's SMS store per SMS room (offline texts).
+  Map<String, List<LocalText>> _localTexts = {};
+
+  void _onSmsChange() => _refreshLocalSms();
+
+  Future<void> _refreshLocalSms() async {
+    final timeline = this.timeline;
+    if (!LocalSms.enabled || timeline == null) return;
+    final smsTimelines = [
+      timeline,
+      ...mergedTimelines,
+    ].where((t) => t.room.isSmsRoom).toList();
+    if (smsTimelines.isEmpty) return;
+    try {
+      final texts = await LocalSms.query(
+        DateTime.now().subtract(const Duration(days: 3)),
+      );
+      final own = await LocalSms.ownNumbers();
+      final result = <String, List<LocalText>>{};
+      for (final t in smsTimelines) {
+        if (!t.room.isDirectChat) {
+          await t.room.requestParticipants([
+            Membership.join,
+            Membership.invite,
+          ]);
+        }
+        final numbers = t.room.smsNumbers.keys.toSet();
+        result[t.room.id] = texts
+            .where((x) => textBelongsTo(numbers, x.addresses, own))
+            .toList();
+      }
+      if (!mounted) return;
+      setState(() => _localTexts = result);
+      await LocalSms.cacheNames(room.client);
+    } catch (e, s) {
+      Logs().w('Offline texts unavailable', e, s);
+    }
+  }
+
+  /// The events the chat shows, newest first, plus phone texts the bridge
+  /// hasn't delivered yet.
   List<Event> visibleEvents({String? exceptionEventId}) {
+    final events = _visibleMatrixEvents(exceptionEventId: exceptionEventId);
+    if (_localTexts.isEmpty || activeThreadId != null) return events;
+    final oldestShown = events.lastOrNull?.originServerTs;
+    final me = room.client.userID;
+    final local = <Event>[
+      for (final t in [timeline!, ...mergedTimelines])
+        for (final x in unmatchedTexts(_localTexts[t.room.id] ?? const [], [
+          for (final e in t.events)
+            if (e.type == EventTypes.Message)
+              (body: e.body, fromMe: e.senderId == me, ts: e.originServerTs),
+        ]))
+          // Older than what's loaded: its bridged copy may just not be loaded.
+          if (oldestShown == null ||
+              !x.ts.isBefore(oldestShown) ||
+              !t.canRequestHistory)
+            t.room.localSmsEvent(x),
+    ];
+    if (local.isEmpty) return events;
+    return [
+      ...events,
+      ...local,
+    ].sorted((a, b) => b.originServerTs.compareTo(a.originServerTs));
+  }
+
+  List<Event> _visibleMatrixEvents({String? exceptionEventId}) {
     final own = timeline!.events.filterByVisibleInGui(
       exceptionEventId: exceptionEventId,
       threadId: activeThreadId,
@@ -566,6 +632,7 @@ class ChatController extends State<ChatPageWithRoom>
 
     scrollController.addListener(_updateScrollController);
     inputFocus.addListener(_inputFocusListener);
+    LocalSms.changes.addListener(_onSmsChange);
 
     _loadDraft();
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -739,6 +806,7 @@ class ChatController extends State<ChatPageWithRoom>
     timeline!.requestKeys(onlineKeyBackupOnly: false);
     if (room.markedUnread) room.markUnread(false);
     if (mergedTimelines.isEmpty) await _loadMergedTimelines();
+    _refreshLocalSms();
 
     return;
   }
@@ -888,6 +956,7 @@ class ChatController extends State<ChatPageWithRoom>
 
   @override
   void dispose() {
+    LocalSms.changes.removeListener(_onSmsChange);
     timeline?.cancelSubscriptions();
     timeline = null;
     for (final t in mergedTimelines) {
@@ -971,6 +1040,42 @@ class ChatController extends State<ChatPageWithRoom>
     // LJ fork: in a merged chat a reply/edit goes to the room (network) of
     // the message it refers to, not to the room that happens to be open.
     final target = editEvent?.room ?? replyEvent?.room ?? room;
+
+    // LJ fork: no data → the bridge can't reach the phone, so text directly.
+    if (editEvent == null &&
+        LocalSms.enabled &&
+        target.isSmsRoom &&
+        !await LocalSms.online()) {
+      if (!mounted) return;
+      final numbers = target.smsNumbers.values.toList();
+      if (numbers.length != 1) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'No data: group texts can only be sent from Google Messages',
+            ),
+          ),
+        );
+        return;
+      }
+      try {
+        await LocalSms.send(numbers.single, sendController.text);
+      } catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Text not sent: $e')));
+        return;
+      }
+      if (!mounted) return;
+      setState(() {
+        sendController.clear();
+        _inputTextIsEmpty = true;
+        replyEvent = null;
+      });
+      return;
+    }
+
     // ignore: unawaited_futures
     target.sendTextEvent(
       sendController.text,
@@ -1530,6 +1635,8 @@ class ChatController extends State<ChatPageWithRoom>
   }
 
   void replyAction({Event? replyTo}) {
+    // LJ fork: a phone text has no Matrix event to reply to; just type.
+    if (replyTo?.isLocalSms == true) return inputFocus.requestFocus();
     setState(() {
       replyEvent = replyTo ?? selectedEvents.first;
       selectedEvents.clear();
@@ -1740,6 +1847,7 @@ class ChatController extends State<ChatPageWithRoom>
   }
 
   void onSelectMessage(Event event) {
+    if (event.isLocalSms) return; // LJ fork: no actions on phone texts
     if (!event.redacted) {
       if (selectedEvents.contains(event)) {
         setState(() => selectedEvents.remove(event));

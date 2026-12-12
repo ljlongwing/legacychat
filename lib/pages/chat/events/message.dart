@@ -15,6 +15,7 @@ import 'package:fluffychat/utils/bridge_send_status.dart';
 import 'package:fluffychat/utils/date_time_extension.dart';
 import 'package:fluffychat/utils/file_description.dart';
 import 'package:fluffychat/utils/ios_tapback.dart';
+import 'package:fluffychat/utils/local_sms.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/reaction_usage.dart';
@@ -676,6 +677,18 @@ class Message extends StatelessWidget {
                                       ],
                                     _ => const <Widget>[],
                                   },
+                                if (event.isLocalSms) ...[
+                                  const SizedBox(width: 3),
+                                  Tooltip(
+                                    message:
+                                        'From this phone (no data); the bridge copy replaces it later',
+                                    child: Icon(
+                                      Icons.phone_android,
+                                      size: 12,
+                                      color: eventStateTextColor,
+                                    ),
+                                  ),
+                                ],
                                 if (isEdited) ...[
                                   Text(' ', style: TextStyle(fontSize: 11)),
                                   Text(

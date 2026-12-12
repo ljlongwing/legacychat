@@ -1,0 +1,208 @@
+// LJ fork: offline texts. When the phone has no data, Google Messages can't
+// hand texts to the bridge, so the chat shows them straight from the phone's
+// own SMS store (android LocalSms.kt) until the bridged copies arrive.
+
+import 'dart:convert';
+
+import 'package:fluffychat/config/setting_keys.dart';
+import 'package:fluffychat/utils/phone_numbers.dart';
+import 'package:fluffychat/utils/platform_infos.dart';
+import 'package:fluffychat/utils/room_bridge_extension.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:matrix/matrix.dart';
+
+/// One text from the phone's store.
+class LocalText {
+  final String id;
+  final bool inbound;
+  final List<String> addresses;
+  final String? from;
+  final String body;
+  final DateTime ts;
+
+  const LocalText({
+    required this.id,
+    required this.inbound,
+    required this.addresses,
+    required this.from,
+    required this.body,
+    required this.ts,
+  });
+
+  factory LocalText.fromMap(Map map) => LocalText(
+    id: map['id'] as String,
+    inbound: map['inbound'] as bool,
+    addresses: (map['addresses'] as List).cast<String>(),
+    from: map['from'] as String?,
+    body: map['body'] as String,
+    ts: DateTime.fromMillisecondsSinceEpoch((map['ts'] as num).toInt()),
+  );
+}
+
+/// Comparable form of a phone number: its last 10 digits (US numbers come as
+/// +1XXXXXXXXXX, XXXXXXXXXX or 1XXXXXXXXXX); short codes stay as they are.
+String smsKey(String number) {
+  final digits = number.replaceAll(RegExp(r'\D'), '');
+  return digits.length > 10 ? digits.substring(digits.length - 10) : digits;
+}
+
+/// Whether a text with [addresses] belongs to the chat with [roomNumbers]
+/// (keys). The phone's own number is dropped; if it is unknown, a group text
+/// may carry exactly one extra (own) address.
+bool textBelongsTo(
+  Set<String> roomNumbers,
+  List<String> addresses,
+  Set<String> ownNumbers,
+) {
+  if (roomNumbers.isEmpty) return false;
+  final a = addresses.map(smsKey).where((k) => k.isNotEmpty).toSet()
+    ..removeAll(ownNumbers);
+  if (setEquals(a, roomNumbers)) return true;
+  return ownNumbers.isEmpty &&
+      roomNumbers.length >= 2 &&
+      a.length == roomNumbers.length + 1 &&
+      a.containsAll(roomNumbers);
+}
+
+String _norm(String body) => body.trim().replaceAll(RegExp(r'\s+'), ' ');
+
+/// The texts that have no bridged twin yet: same direction, same text and
+/// within 15 minutes. Each bridged message cancels out one text.
+List<LocalText> unmatchedTexts(
+  List<LocalText> texts,
+  List<({String body, bool fromMe, DateTime ts})> bridged,
+) {
+  final used = <int>{};
+  final result = <LocalText>[];
+  for (final t in texts) {
+    final body = _norm(t.body);
+    var found = false;
+    for (var i = 0; i < bridged.length; i++) {
+      final b = bridged[i];
+      if (used.contains(i) || b.fromMe == t.inbound) continue;
+      if (_norm(b.body) != body) continue;
+      if (b.ts.difference(t.ts).inMinutes.abs() > 15) continue;
+      used.add(i);
+      found = true;
+      break;
+    }
+    if (!found) result.add(t);
+  }
+  return result;
+}
+
+abstract class LocalSms {
+  static const _channel = MethodChannel('io.github.ljlongwing.legacychat/sms');
+
+  /// Bumped whenever the phone's SMS store changes.
+  static final changes = ValueNotifier<int>(0);
+  static bool _listening = false;
+  static Set<String>? _own;
+
+  static bool get supported => PlatformInfos.isAndroid;
+  static bool get enabled => supported && AppSettings.offlineSms.value;
+
+  static void _listen() {
+    if (_listening) return;
+    _listening = true;
+    _channel.setMethodCallHandler((call) async {
+      if (call.method == 'changed') changes.value++;
+    });
+  }
+
+  static Future<bool> hasPermissions() async =>
+      supported && await _channel.invokeMethod<bool>('hasPermissions') == true;
+
+  static Future<void> requestPermissions() =>
+      _channel.invokeMethod('requestPermissions');
+
+  /// False only when Android says there's no working internet.
+  static Future<bool> online() async {
+    if (!supported) return true;
+    try {
+      return await _channel.invokeMethod<bool>('online') ?? true;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  static Future<Set<String>> ownNumbers() async =>
+      _own ??= ((await _channel.invokeListMethod<String>('ownNumbers')) ?? [])
+          .map(smsKey)
+          .toSet();
+
+  static Future<List<LocalText>> query(DateTime since) async {
+    _listen();
+    final list = await _channel.invokeListMethod<Map>('query', {
+      'since': since.millisecondsSinceEpoch,
+    });
+    return (list ?? []).map(LocalText.fromMap).toList();
+  }
+
+  static Future<void> send(String address, String body) =>
+      _channel.invokeMethod('send', {'address': address, 'body': body});
+
+  /// Gives the native offline-text notification names to show instead of
+  /// numbers: {key: name} from the SMS direct chats.
+  static Future<void> cacheNames(Client client) async {
+    final names = <String, String>{};
+    for (final room in client.rooms) {
+      if (!room.isSmsRoom || !room.isDirectChat) continue;
+      final numbers = room.smsNumbers;
+      if (numbers.length != 1) continue;
+      names[numbers.keys.first] = room.getLocalizedDisplayname();
+    }
+    await AppSettings.smsNames.setItem(jsonEncode(names));
+  }
+}
+
+extension LocalSmsRoom on Room {
+  /// A Google Messages (SMS/RCS) portal.
+  bool get isSmsRoom =>
+      bridgeBotIds.any((id) => id.localpart?.startsWith('gmessages') == true);
+
+  /// The other members' numbers: {key: number as the bridge knows it}.
+  Map<String, String> get smsNumbers {
+    final map = client.accountData[phoneNumbersType]?.content ?? const {};
+    final ids = {
+      ?directChatMatrixID,
+      ...getParticipants([Membership.join, Membership.invite]).map((u) => u.id),
+    }..removeAll({client.userID, ...bridgeBotIds});
+    return {
+      for (final id in ids)
+        if (map[id] case final String n) smsKey(n): n,
+    };
+  }
+
+  /// The ghost user who has [number], else null.
+  String? smsSenderFor(String number) {
+    final key = smsKey(number);
+    final map = client.accountData[phoneNumbersType]?.content ?? const {};
+    for (final e in map.entries) {
+      if (e.value is String && smsKey(e.value as String) == key) return e.key;
+    }
+    return null;
+  }
+
+  /// A phone text shown in this chat as if it were a message.
+  Event localSmsEvent(LocalText t) => Event(
+    content: {'msgtype': MessageTypes.Text, 'body': t.body},
+    type: EventTypes.Message,
+    eventId: 'lj-local-${t.id}',
+    senderId: t.inbound
+        ? (smsSenderFor(t.from ?? t.addresses.first) ??
+              bridgeBotIds.firstOrNull ??
+              '')
+        : client.userID!,
+    originServerTs: t.ts,
+    room: this,
+    unsigned: {localSmsFlag: true},
+  );
+}
+
+const localSmsFlag = 'io.github.ljlongwing.local_sms';
+
+extension LocalSmsEvent on Event {
+  bool get isLocalSms => unsigned?[localSmsFlag] == true;
+}

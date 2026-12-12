@@ -11,6 +11,12 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
+        LocalSms.activity = this
+    }
+
+    override fun onDestroy() {
+        if (LocalSms.activity === this) LocalSms.activity = null
+        super.onDestroy()
     }
 
 
@@ -31,7 +37,9 @@ class MainActivity : FlutterFragmentActivity() {
     companion object {
         var engine: FlutterEngine? = null
         fun provideEngine(context: Context): FlutterEngine {
-            val eng = engine ?: FlutterEngine(context, emptyArray(), true, false)
+            val eng = engine ?: FlutterEngine(context, emptyArray(), true, false).also {
+                LocalSms.register(context, it)
+            }
             engine = eng
             return eng
         }
