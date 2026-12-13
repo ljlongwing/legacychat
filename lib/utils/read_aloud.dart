@@ -1,0 +1,102 @@
+import 'dart:async';
+
+import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:matrix/matrix.dart';
+
+/// LJ fork: Android text-to-speech, e.g. for listening while driving.
+abstract class ReadAloud {
+  static const _channel = MethodChannel(
+    'io.github.ljlongwing.legacychat/speak',
+  );
+
+  static bool isReadable(Event e, String? me) =>
+      e.senderId != me &&
+      {EventTypes.Message, EventTypes.Sticker}.contains(e.type);
+
+  /// "Ang, 2:14 PM, running late". [timeline] resolves edits.
+  static String describe(BuildContext context, Event e, Timeline timeline) {
+    final l10n = L10n.of(context);
+    return [
+      e.senderId == e.room.client.userID
+          ? l10n.you
+          : e.senderFromMemoryOrFallback.calcDisplayname(),
+      TimeOfDay.fromDateTime(e.originServerTs).format(context),
+      e
+          .getDisplayEvent(timeline)
+          .calcLocalizedBody(
+            MatrixLocals(l10n),
+            hideReply: true,
+            plaintextBody: true,
+            removeMarkdown: true,
+          ),
+    ].join(', ');
+  }
+
+  /// Speaks [texts] with a "Stop" snackbar; returns when done or stopped.
+  static Future<void> speak(BuildContext context, List<String> texts) async {
+    final messenger = ScaffoldMessenger.of(context);
+    if (texts.isEmpty) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('No unread messages to read')),
+      );
+      return;
+    }
+    final bar = messenger.showSnackBar(
+      SnackBar(
+        duration: const Duration(days: 1),
+        content: Text(
+          'Reading ${texts.length} message${texts.length == 1 ? '' : 's'} aloud…',
+        ),
+        action: SnackBarAction(label: 'Stop', onPressed: () {}),
+      ),
+    );
+    // Any way the bar goes away (Stop, swipe, leaving the screen) stops speech.
+    unawaited(bar.closed.then((_) => _channel.invokeMethod('stop')));
+    try {
+      await _channel.invokeMethod('speak', texts);
+    } on PlatformException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message ?? e.code)));
+    } finally {
+      bar.close();
+    }
+  }
+
+  /// Reads a chat's unread messages (from others) without opening it, so
+  /// nothing is marked read. [rooms] = one chat, or every room of a merged one.
+  static Future<void> readUnread(BuildContext context, List<Room> rooms) async {
+    final found = <(Event, Timeline)>[];
+    final timelines = <Timeline>[];
+    try {
+      for (final room in rooms) {
+        if (!room.hasNewMessages || room.fullyRead.isEmpty) continue;
+        final timeline = await room.getTimeline();
+        timelines.add(timeline);
+        // shortcut: gives up after 5 history pages (~150+ msgs) and reads
+        // what's loaded; raise if long backlogs get cut short.
+        for (var i = 0; i < 5; i++) {
+          if (timeline.events.any((e) => e.eventId == room.fullyRead) ||
+              !timeline.canRequestHistory) {
+            break;
+          }
+          await timeline.requestHistory();
+        }
+        for (final e in timeline.events) {
+          if (e.eventId == room.fullyRead) break;
+          if (isReadable(e, room.client.userID)) found.add((e, timeline));
+        }
+      }
+      found.sort((a, b) => a.$1.originServerTs.compareTo(b.$1.originServerTs));
+      if (!context.mounted) return;
+      await speak(context, [
+        for (final (e, t) in found) describe(context, e, t),
+      ]);
+    } finally {
+      for (final t in timelines) {
+        t.cancelSubscriptions();
+      }
+    }
+  }
+}

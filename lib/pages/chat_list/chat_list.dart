@@ -22,6 +22,7 @@ import 'package:fluffychat/utils/localized_exception_extension.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/merged_contacts.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
+import 'package:fluffychat/utils/read_aloud.dart';
 import 'package:fluffychat/utils/room_bridge_extension.dart';
 import 'package:fluffychat/utils/room_hide_extension.dart';
 import 'package:fluffychat/utils/show_scaffold_dialog.dart';
@@ -641,6 +642,18 @@ class ChatListController extends State<ChatList>
               ],
             ),
           ),
+          if (PlatformInfos.isAndroid && room.isUnread)
+            const PopupMenuItem(
+              value: ChatContextAction.readAloud,
+              child: Row(
+                mainAxisSize: .min,
+                children: [
+                  Icon(Icons.volume_up_outlined),
+                  SizedBox(width: 12),
+                  Text('Read unread aloud'),
+                ],
+              ),
+            ),
           PopupMenuItem(
             value: ChatContextAction.markUnread,
             child: Row(
@@ -916,6 +929,9 @@ class ChatListController extends State<ChatList>
           context: context,
           future: () => forAll((r) => r.setFavourite(!room.isFavourite)),
         );
+        return;
+      case ChatContextAction.readAloud:
+        await ReadAloud.readUnread(context, group);
         return;
       case ChatContextAction.markUnread:
         await showFutureLoadingDialog(
@@ -1383,5 +1399,6 @@ enum ChatContextAction {
   resetImage,
   renameMerged,
   unmerge,
+  readAloud,
   showMore,
 }
