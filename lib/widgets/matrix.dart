@@ -210,6 +210,7 @@ class MatrixState extends State<Matrix> {
   @override
   void initState() {
     super.initState();
+    Outbox.init(store);
     _listener = AppLifecycleListener(onStateChange: didChangeAppLifecycleState);
     initMatrix();
   }

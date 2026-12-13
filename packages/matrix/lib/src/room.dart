@@ -1787,20 +1787,76 @@ class Room {
   /// read receipt's location.
   /// If you set `public` to false, only a private receipt will be sent. A private receipt is always sent if `mRead` is set. If no value is provided, the default from the `client` is used.
   /// You can leave out the `eventId`, which will not update the read marker but just send receipts, but there are few cases where that makes sense.
+  /// LJ fork: when the server can't be reached, the marker is applied on the
+  /// device and handed to this callback to be sent later
+  /// (lib/utils/outbox.dart). Without a callback the error is thrown as before.
+  static void Function(Room room, String eventId, String? mRead, bool? public)?
+  onReadMarkerOffline;
+
   Future<void> setReadMarker(
     String? eventId, {
     String? mRead,
     bool? public,
   }) async {
-    await client.setReadMarker(
-      id,
-      mFullyRead: eventId,
-      mRead: (public ?? client.receiptsPublicByDefault) ? mRead : null,
-      // we always send the private receipt, because there is no reason not to.
-      mReadPrivate: mRead,
-    );
-    return;
+    try {
+      await client.setReadMarker(
+        id,
+        mFullyRead: eventId,
+        mRead: (public ?? client.receiptsPublicByDefault) ? mRead : null,
+        // we always send the private receipt, because there is no reason not to.
+        mReadPrivate: mRead,
+      );
+    } catch (e) {
+      final queue = onReadMarkerOffline;
+      // A server answer (MatrixException) is a real error, not "offline".
+      if (queue == null || eventId == null || e is MatrixException) rethrow;
+      Logs().w('Offline: read marker for $id applied locally, queued', e);
+      await applyReadMarkerLocally(eventId, mRead ?? eventId);
+      queue(this, eventId, mRead, public);
+    }
   }
+
+  /// LJ fork: what the server would echo back for our own read marker:
+  /// fully-read point, private receipt, and no unread count when read to
+  /// the newest message.
+  Future<void> applyReadMarkerLocally(String fullyRead, String read) =>
+      _handleFakeSync(
+        SyncUpdate(
+          nextBatch: '',
+          rooms: RoomsUpdate(
+            join: {
+              id: JoinedRoomUpdate(
+                accountData: [
+                  BasicEvent(
+                    type: 'm.fully_read',
+                    content: {'event_id': fullyRead},
+                  ),
+                ],
+                ephemeral: [
+                  BasicEvent(
+                    type: 'm.receipt',
+                    content: {
+                      read: {
+                        'm.read.private': {
+                          client.userID!: {
+                            'ts': DateTime.now().millisecondsSinceEpoch,
+                          },
+                        },
+                      },
+                    },
+                  ),
+                ],
+                unreadNotifications: read == lastEvent?.eventId
+                    ? UnreadNotificationCounts(
+                        notificationCount: 0,
+                        highlightCount: 0,
+                      )
+                    : null,
+              ),
+            },
+          ),
+        ),
+      );
 
   Future<TimelineChunk?> getEventContext(String eventId) async {
     final resp = await client.getEventContext(

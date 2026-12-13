@@ -1,6 +1,7 @@
 import 'package:fluffychat/utils/outbox.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matrix/matrix.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
@@ -37,4 +38,61 @@ void main() {
       'newest',
     ]);
   });
+
+  test(
+    'offline read marker: read on the device at once, queued for later',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final store = await SharedPreferences.getInstance();
+      Outbox.init(store);
+      // No homeserver set: the request fails the way it does with no connection.
+      final client = Client(
+        'outbox_read_test',
+        database: await MatrixSdkDatabase.init(
+          'outbox_read_test',
+          database: await databaseFactoryFfi.openDatabase(':memory:'),
+          sqfliteFactory: databaseFactoryFfi,
+        ),
+      );
+      client.setUserId('@lj:x');
+      await client.handleSync(
+        SyncUpdate(
+          nextBatch: '',
+          rooms: RoomsUpdate(
+            join: {
+              '!r:x': JoinedRoomUpdate(
+                timeline: TimelineUpdate(
+                  events: [
+                    MatrixEvent(
+                      type: EventTypes.Message,
+                      content: {'msgtype': 'm.text', 'body': 'hi'},
+                      eventId: r'$last',
+                      senderId: '@ang:x',
+                      originServerTs: DateTime.now(),
+                    ),
+                  ],
+                ),
+                unreadNotifications: UnreadNotificationCounts(
+                  notificationCount: 3,
+                  highlightCount: 0,
+                ),
+              ),
+            },
+          ),
+        ),
+      );
+      final room = client.getRoomById('!r:x')!;
+      expect(room.isUnread, isTrue);
+
+      await room.setReadMarker(r'$last', mRead: r'$last', public: false);
+
+      expect(room.notificationCount, 0);
+      expect(room.fullyRead, r'$last');
+      expect(room.hasNewMessages, isFalse);
+      expect(
+        store.getString('io.github.ljlongwing.pending_read_markers'),
+        contains(r'outbox_read_test|!r:x'),
+      );
+    },
+  );
 }
