@@ -360,6 +360,7 @@ class ChatController extends State<ChatPageWithRoom>
       ...mergedTimelines,
     ].where((t) => t.room.isSmsRoom).toList();
     if (smsTimelines.isEmpty) return;
+    final watch = Stopwatch()..start();
     try {
       final texts = await LocalSms.query(
         DateTime.now().subtract(const Duration(days: 3)),
@@ -384,6 +385,11 @@ class ChatController extends State<ChatPageWithRoom>
       }
       if (!mounted) return;
       setState(() => _localTexts = result);
+      Logs().i(
+        '[ChatOpen] ${room.id} offline texts: ${texts.length} on phone, '
+        '${result.values.fold(0, (n, l) => n + l.length)} here, '
+        '${watch.elapsedMilliseconds} ms',
+      );
       await LocalSms.cacheNames(room.client);
     } catch (e, s) {
       Logs().w('Offline texts unavailable', e, s);
@@ -642,6 +648,7 @@ class ChatController extends State<ChatPageWithRoom>
 
   @override
   void initState() {
+    _openWatch.start();
     inputFocus = FocusNode(onKeyEvent: _customEnterKeyHandling);
 
     scrollController.addListener(_updateScrollController);
@@ -738,7 +745,9 @@ class ChatController extends State<ChatPageWithRoom>
       // Read marker is existing but not found in first events. Try a single
       // requestHistory call before opening timeline on event context:
       if (readMarkerEventId.isNotEmpty && readMarkerEventIndex == -1) {
+        logOpenStep('read marker not loaded, fetching history');
         await timeline?.requestHistory(historyCount: _loadHistoryCount);
+        logOpenStep('history fetched');
         readMarkerEventIndex = visibleEvents(
           exceptionEventId: readMarkerEventId,
         ).indexWhere((e) => e.eventId == readMarkerEventId);
@@ -753,6 +762,7 @@ class ChatController extends State<ChatPageWithRoom>
 
       // Mark room as read on first visit if requirements are fulfilled
       setReadMarker();
+      logOpenStep('positioned at read marker');
 
       if (!mounted) return;
     } catch (e, s) {
@@ -790,10 +800,25 @@ class ChatController extends State<ChatPageWithRoom>
 
   Future<void>? loadTimelineFuture;
 
+  /// LJ fork: timings of opening a chat, in the log as [ChatOpen].
+  final _openWatch = Stopwatch();
+  bool _firstEventsDrawn = false;
+  void logOpenStep(String step) => Logs().i(
+    '[ChatOpen] ${room.id} $step at ${_openWatch.elapsedMilliseconds} ms',
+  );
+
+  /// Called by the event list when it first has messages to draw.
+  void onEventsDrawn() {
+    if (_firstEventsDrawn) return;
+    _firstEventsDrawn = true;
+    logOpenStep('first messages drawn');
+  }
+
   Future<void> _getTimeline({String? eventContextId}) async {
     final matrix = Matrix.of(context);
     await matrix.client.roomsLoading;
     await matrix.client.accountDataLoading;
+    logOpenStep('rooms + account data ready');
     if (eventContextId != null &&
         (!eventContextId.isValidMatrixIdStrict() ||
             eventContextId.sigil != '\$')) {
@@ -817,9 +842,11 @@ class ChatController extends State<ChatPageWithRoom>
         _showScrollUpMaterialBanner(eventContextId!);
       }
     }
+    logOpenStep('timeline loaded (${timeline!.events.length} events)');
     timeline!.requestKeys(onlineKeyBackupOnly: false);
     if (room.markedUnread) room.markUnread(false);
     if (mergedTimelines.isEmpty) await _loadMergedTimelines();
+    logOpenStep('merged chats loaded (${mergedTimelines.length})');
     _refreshLocalSms();
 
     return;

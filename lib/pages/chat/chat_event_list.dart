@@ -105,6 +105,7 @@ class ChatEventList extends StatelessWidget {
     final horizontalPadding = FluffyThemes.isColumnMode(context) ? 8.0 : 0.0;
 
     final events = controller.visibleEvents();
+    if (events.isNotEmpty) controller.onEventsDrawn();
     // Read-up-to time per timeline (merged chats have several).
     final readTimes = <Timeline, Map<String, DateTime>>{};
 
