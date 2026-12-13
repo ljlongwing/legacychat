@@ -6,7 +6,10 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.dart.DartExecutor.DartEntrypoint
 
 import android.content.Context
+import android.os.Bundle
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsAnimationCompat
+import androidx.core.view.WindowInsetsCompat
 
 class MainActivity : FlutterFragmentActivity() {
 
@@ -17,6 +20,26 @@ class MainActivity : FlutterFragmentActivity() {
 
     // LJ fork: if the keyboard closed while we were in the background, Flutter
     // can keep the old keyboard inset and leave a blank half-screen; re-send insets.
+    // On resume the keyboard is often still animating closed, so also re-send
+    // once that animation ends (seen 2026-12-13: hide(ime()) right after resume).
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // On the decor view, so the FlutterView keeps its own callback.
+        ViewCompat.setWindowInsetsAnimationCallback(
+            window.decorView,
+            object : WindowInsetsAnimationCompat.Callback(DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
+                override fun onProgress(
+                    insets: WindowInsetsCompat,
+                    running: MutableList<WindowInsetsAnimationCompat>,
+                ): WindowInsetsCompat = insets
+
+                override fun onEnd(animation: WindowInsetsAnimationCompat) {
+                    if (animation.typeMask and WindowInsetsCompat.Type.ime() != 0) refreshInsets()
+                }
+            },
+        )
+    }
+
     override fun onResume() {
         super.onResume()
         refreshInsets()
