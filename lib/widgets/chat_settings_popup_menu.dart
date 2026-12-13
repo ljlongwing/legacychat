@@ -14,13 +14,19 @@ import 'package:matrix/matrix.dart';
 
 import 'matrix.dart';
 
-enum ChatPopupMenuActions { details, encryption, leave, search }
+enum ChatPopupMenuActions { details, encryption, leave, search, readAloud }
 
 class ChatSettingsPopupMenu extends StatefulWidget {
   final Room room;
   final bool displayChatDetails;
+  final VoidCallback? onReadUnreadAloud;
 
-  const ChatSettingsPopupMenu(this.room, this.displayChatDetails, {super.key});
+  const ChatSettingsPopupMenu(
+    this.room,
+    this.displayChatDetails, {
+    this.onReadUnreadAloud,
+    super.key,
+  });
 
   @override
   ChatSettingsPopupMenuState createState() => ChatSettingsPopupMenuState();
@@ -82,12 +88,26 @@ class ChatSettingsPopupMenuState extends State<ChatSettingsPopupMenu> {
               case ChatPopupMenuActions.search:
                 context.go('/rooms/${widget.room.id}/search');
                 break;
+              case ChatPopupMenuActions.readAloud:
+                widget.onReadUnreadAloud?.call();
+                break;
               case ChatPopupMenuActions.encryption:
                 context.go('/rooms/${widget.room.id}/encryption');
                 break;
             }
           },
           itemBuilder: (BuildContext context) => [
+            if (widget.onReadUnreadAloud != null)
+              const PopupMenuItem<ChatPopupMenuActions>(
+                value: ChatPopupMenuActions.readAloud,
+                child: Row(
+                  children: [
+                    Icon(Icons.volume_up_outlined),
+                    SizedBox(width: 12),
+                    Text('Read unread aloud'),
+                  ],
+                ),
+              ),
             if (widget.displayChatDetails && widget.room.membership == .join)
               PopupMenuItem<ChatPopupMenuActions>(
                 value: ChatPopupMenuActions.details,

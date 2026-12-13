@@ -17,6 +17,7 @@ import 'package:fluffychat/pages/chat/pinned_events.dart';
 import 'package:fluffychat/pages/chat/reply_display.dart';
 import 'package:fluffychat/utils/account_config.dart';
 import 'package:fluffychat/utils/matrix_live_kit_calls/matrix_live_kit_call.dart';
+import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/room_bridge_extension.dart';
 import 'package:fluffychat/widgets/chat_settings_popup_menu.dart';
 import 'package:fluffychat/widgets/matrix.dart';
@@ -156,6 +157,12 @@ class ChatView extends StatelessWidget {
                             onPressed: () => controller.enterThread(
                               controller.selectedEvents.single.eventId,
                             ),
+                          ),
+                        if (PlatformInfos.isAndroid)
+                          IconButton(
+                            icon: const Icon(Icons.volume_up_outlined),
+                            tooltip: 'Read aloud',
+                            onPressed: controller.readSelectedAloud,
                           ),
                         IconButton(
                           icon: const Icon(Icons.copy_outlined),
@@ -341,7 +348,13 @@ class ChatView extends StatelessWidget {
                               ),
                             ),
                           ),
-                        ChatSettingsPopupMenu(controller.room, true),
+                        ChatSettingsPopupMenu(
+                          controller.room,
+                          true,
+                          onReadUnreadAloud: PlatformInfos.isAndroid
+                              ? controller.readUnreadAloud
+                              : null,
+                        ),
                       ],
                     ],
                     bottom: PreferredSize(

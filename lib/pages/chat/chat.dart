@@ -1827,6 +1827,85 @@ class ChatController extends State<ChatPageWithRoom>
     inputFocus.requestFocus();
   }
 
+  static const _speakChannel = MethodChannel(
+    'io.github.ljlongwing.legacychat/speak',
+  );
+
+  /// LJ fork: Android text-to-speech, e.g. for listening while driving.
+  Future<void> readAloud(List<Event> events) async {
+    final messenger = ScaffoldMessenger.of(context);
+    if (events.isEmpty) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('No unread messages to read')),
+      );
+      return;
+    }
+    final l10n = L10n.of(context);
+    final me = room.client.userID;
+    final texts = [
+      for (final e in events)
+        [
+          e.senderId == me
+              ? l10n.you
+              : e.senderFromMemoryOrFallback.calcDisplayname(),
+          TimeOfDay.fromDateTime(e.originServerTs).format(context),
+          e
+              .getDisplayEvent(timeline!)
+              .calcLocalizedBody(
+                MatrixLocals(l10n),
+                hideReply: true,
+                plaintextBody: true,
+                removeMarkdown: true,
+              ),
+        ].join(', '),
+    ];
+    final bar = messenger.showSnackBar(
+      SnackBar(
+        duration: const Duration(days: 1),
+        content: Text(
+          'Reading ${texts.length} message${texts.length == 1 ? '' : 's'} aloud…',
+        ),
+        action: SnackBarAction(label: 'Stop', onPressed: () {}),
+      ),
+    );
+    // Any way the bar goes away (Stop, swipe, leaving the chat) stops speech.
+    unawaited(bar.closed.then((_) => _speakChannel.invokeMethod('stop')));
+    try {
+      await _speakChannel.invokeMethod('speak', texts);
+    } on PlatformException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message ?? e.code)));
+    } finally {
+      bar.close();
+    }
+  }
+
+  void readSelectedAloud() {
+    final events = List.of(selectedEvents)
+      ..sort((a, b) => a.originServerTs.compareTo(b.originServerTs));
+    clearSelectedEvents();
+    readAloud(events);
+  }
+
+  /// Messages from others that were unread when this chat was opened.
+  void readUnreadAloud() {
+    final events = visibleEvents(); // newest first
+    final i = readMarkerEventId.isEmpty
+        ? 0
+        : events.indexWhere((e) => e.eventId == readMarkerEventId);
+    // shortcut: marker not loaded (huge backlog) → reads all loaded messages;
+    // load further history first if that ever matters.
+    final unread = (i == -1 ? events : events.take(i))
+        .where(
+          (e) =>
+              e.senderId != room.client.userID &&
+              {EventTypes.Message, EventTypes.Sticker}.contains(e.type),
+        )
+        .toList()
+        .reversed
+        .toList();
+    readAloud(unread);
+  }
+
   void emojiPickerBackspace() {
     sendController
       ..text = sendController.text.characters.skipLast(1).toString()
