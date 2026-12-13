@@ -654,6 +654,26 @@ class ChatListController extends State<ChatList>
                 ],
               ),
             ),
+          if (PlatformInfos.isAndroid)
+            PopupMenuItem(
+              value: ChatContextAction.autoRead,
+              child: Row(
+                mainAxisSize: .min,
+                children: [
+                  Icon(
+                    ReadAloud.isAutoReadChat(room)
+                        ? Icons.voice_over_off_outlined
+                        : Icons.record_voice_over_outlined,
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    ReadAloud.isAutoReadChat(room)
+                        ? 'Stop auto-reading this chat'
+                        : 'Auto-read this chat aloud',
+                  ),
+                ],
+              ),
+            ),
           PopupMenuItem(
             value: ChatContextAction.markUnread,
             child: Row(
@@ -929,6 +949,10 @@ class ChatListController extends State<ChatList>
           context: context,
           future: () => forAll((r) => r.setFavourite(!room.isFavourite)),
         );
+        return;
+      case ChatContextAction.autoRead:
+        await ReadAloud.setAutoRead(group, !ReadAloud.isAutoReadChat(room));
+        setState(() {});
         return;
       case ChatContextAction.readAloud:
         await ReadAloud.readUnread(context, group);
@@ -1400,5 +1424,6 @@ enum ChatContextAction {
   renameMerged,
   unmerge,
   readAloud,
+  autoRead,
   showMore,
 }

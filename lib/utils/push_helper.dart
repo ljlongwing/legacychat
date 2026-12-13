@@ -19,6 +19,7 @@ import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/notification_avatar_extension.dart';
 import 'package:fluffychat/utils/notification_background_handler.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
+import 'package:fluffychat/utils/read_aloud.dart';
 import 'package:fluffychat/utils/room_hide_extension.dart';
 import 'package:fluffychat/utils/start_push_foreground_service.dart';
 import 'package:flutter/foundation.dart';
@@ -202,6 +203,9 @@ Future<void> _tryPushHelper(
     _showIncomingCall(event, l10n);
     return;
   }
+
+  // LJ fork: driving mode; also speaks when that chat is open on screen.
+  if (PlatformInfos.isAndroid) await ReadAloud.autoRead(event, l10n);
 
   if (notification.roomId != null &&
       activeRoomId == notification.roomId &&

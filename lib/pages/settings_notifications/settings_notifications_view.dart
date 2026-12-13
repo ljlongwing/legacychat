@@ -80,6 +80,13 @@ class SettingsNotificationsView extends StatelessWidget {
                         'Only affects this device. The switches below apply to all your devices.',
                     setting: AppSettings.deviceNotifications,
                   ),
+                  if (PlatformInfos.isAndroid)
+                    SettingsSwitchListTile.adaptive(
+                      title: 'Read new messages aloud',
+                      subtitle:
+                          'Every chat, on this device (e.g. while driving). For single chats: long-press the chat in the list.',
+                      setting: AppSettings.autoReadAloud,
+                    ),
                   if (kIsWeb)
                     SettingsSwitchListTile.adaptive(
                       title: L10n.of(context).playSoundOnNotification,

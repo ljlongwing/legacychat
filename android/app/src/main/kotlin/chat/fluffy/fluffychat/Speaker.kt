@@ -1,0 +1,103 @@
+package chat.fluffy.fluffychat
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+
+/**
+ * LJ fork: text-to-speech for "read aloud" (and auto-read while driving).
+ * App-context based so it also works from a push with no activity.
+ * speak = replace the queue and return when finished/stopped;
+ * enqueue = add to the queue, return at once; stop = silence everything.
+ * Utterance ids carry a generation so callbacks from a flushed queue are ignored.
+ */
+object Speaker {
+    private const val CHANNEL = "io.github.ljlongwing.legacychat/speak"
+    private val main = Handler(Looper.getMainLooper())
+    private var tts: TextToSpeech? = null
+    private var ready = false
+    private val pending = mutableListOf<() -> Unit>()
+    private var speakResult: MethodChannel.Result? = null
+    private var gen = 0
+    private var seq = 0
+    private var lastUtterance = ""
+
+    fun register(context: Context, engine: FlutterEngine) {
+        val app = context.applicationContext
+        MethodChannel(engine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "speak" -> speak(app, call.arguments<List<String>>() ?: emptyList(), result)
+                "enqueue" -> {
+                    val text = call.arguments<String>()
+                    if (!text.isNullOrBlank()) withTts(app) {
+                        tts?.speak(text, TextToSpeech.QUEUE_ADD, null, "q${seq++}")
+                    }
+                    result.success(null)
+                }
+                "stop" -> {
+                    pending.clear()
+                    tts?.stop()
+                    finish()
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    private fun finish() {
+        speakResult?.success(null)
+        speakResult = null
+    }
+
+    private val listener = object : UtteranceProgressListener() {
+        override fun onStart(id: String) {}
+        override fun onDone(id: String) {
+            main.post { if (id == lastUtterance) finish() }
+        }
+        override fun onStop(id: String, interrupted: Boolean) {
+            main.post { if (id.startsWith("g$gen-")) finish() }
+        }
+        @Deprecated("Deprecated in Java")
+        override fun onError(id: String) {
+            main.post { if (id.startsWith("g$gen-")) { tts?.stop(); finish() } }
+        }
+    }
+
+    private fun speak(app: Context, texts: List<String>, result: MethodChannel.Result) {
+        finish()
+        speakResult = result
+        val g = ++gen
+        if (texts.isEmpty()) return finish()
+        withTts(app) {
+            texts.forEachIndexed { i, s ->
+                tts?.speak(s, if (i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, "g$g-$i")
+            }
+            lastUtterance = "g$g-${texts.size - 1}"
+        }
+    }
+
+    private fun withTts(app: Context, action: () -> Unit) {
+        if (ready) return action()
+        pending.add(action)
+        if (tts != null) return // still starting up
+        tts = TextToSpeech(app) { status ->
+            main.post {
+                if (status == TextToSpeech.SUCCESS) {
+                    ready = true
+                    tts?.setOnUtteranceProgressListener(listener)
+                    pending.forEach { it() }
+                } else {
+                    tts = null
+                    speakResult?.error("no_tts", "Text-to-speech isn't available", null)
+                    speakResult = null
+                }
+                pending.clear()
+            }
+        }
+    }
+}

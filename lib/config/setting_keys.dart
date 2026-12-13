@@ -44,6 +44,9 @@ enum AppSettings<T> {
   showUnreadCounts<bool>('io.github.ljlongwing.show_unread_counts', false),
   // LJ fork: per-device notification switch (local only; push rules stay account-wide).
   deviceNotifications<bool>('io.github.ljlongwing.device_notifications', true),
+  // LJ fork: speak incoming messages (driving): all chats, or these room ids (JSON list).
+  autoReadAloud<bool>('io.github.ljlongwing.auto_read_aloud', false),
+  autoReadRooms<String>('io.github.ljlongwing.auto_read_rooms', '[]'),
   // LJ fork: offline texts (lib/utils/local_sms.dart); keys read by LocalSms.kt too.
   offlineSms<bool>('io.github.ljlongwing.offline_sms', false),
   smsNames<String>('io.github.ljlongwing.sms_names', '{}'),

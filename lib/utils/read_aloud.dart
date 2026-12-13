@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
 
+import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:flutter/services.dart';
@@ -97,6 +99,45 @@ abstract class ReadAloud {
       for (final t in timelines) {
         t.cancelSubscriptions();
       }
+    }
+  }
+
+  static Set<String> get _autoReadRooms => {
+    ...(jsonDecode(AppSettings.autoReadRooms.value) as List).cast<String>(),
+  };
+
+  static bool isAutoRead(Room room) =>
+      AppSettings.autoReadAloud.value || _autoReadRooms.contains(room.id);
+
+  static bool isAutoReadChat(Room room) => _autoReadRooms.contains(room.id);
+
+  /// Turns per-chat auto-read on/off for [rooms] (a merged contact = all).
+  static Future<void> setAutoRead(List<Room> rooms, bool on) {
+    final ids = _autoReadRooms;
+    for (final r in rooms) {
+      on ? ids.add(r.id) : ids.remove(r.id);
+    }
+    return AppSettings.autoReadRooms.setItem(jsonEncode(ids.toList()));
+  }
+
+  /// Called for each new notified message; queued behind anything speaking.
+  static Future<void> autoRead(Event event, L10n l10n) async {
+    if (!isAutoRead(event.room) || event.type == EventTypes.Encrypted) return;
+    final sender = event.senderFromMemoryOrFallback.calcDisplayname();
+    final where = event.room.isDirectChat
+        ? sender
+        : '$sender in ${event.room.getLocalizedDisplayname(MatrixLocals(l10n))}';
+    final body = event.calcLocalizedBody(
+      MatrixLocals(l10n),
+      plaintextBody: true,
+      hideReply: true,
+      hideEdit: true,
+      removeMarkdown: true,
+    );
+    try {
+      await _channel.invokeMethod('enqueue', '$where: $body');
+    } catch (e) {
+      Logs().w('Auto read aloud failed', e);
     }
   }
 }

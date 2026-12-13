@@ -12,8 +12,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.speech.RecognizerIntent
-import android.speech.tts.TextToSpeech
-import android.speech.tts.UtteranceProgressListener
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsAnimationCompat
@@ -39,80 +37,8 @@ class MainActivity : FlutterFragmentActivity() {
     // can keep the old keyboard inset and leave a blank half-screen; re-send insets.
     // On resume the keyboard is often still animating closed, so also re-send
     // once that animation ends (seen 2026-12-13: hide(ime()) right after resume).
-    // LJ fork: read messages aloud (listening while driving).
-    // Utterance ids carry a generation so callbacks from a flushed queue are ignored.
-    private var tts: TextToSpeech? = null
-    private var ttsReady = false
-    private var pendingSpeak: (() -> Unit)? = null
-    private var speakResult: MethodChannel.Result? = null
-    private var speakGen = 0
-    private var lastUtterance = ""
-
-    private fun finishSpeaking() {
-        speakResult?.success(null)
-        speakResult = null
-    }
-
-    private val ttsListener = object : UtteranceProgressListener() {
-        override fun onStart(id: String) {}
-        override fun onDone(id: String) {
-            runOnUiThread { if (id == lastUtterance) finishSpeaking() }
-        }
-        override fun onStop(id: String, interrupted: Boolean) {
-            runOnUiThread { if (id.startsWith("g$speakGen-")) finishSpeaking() }
-        }
-        @Deprecated("Deprecated in Java")
-        override fun onError(id: String) {
-            runOnUiThread { if (id.startsWith("g$speakGen-")) { tts?.stop(); finishSpeaking() } }
-        }
-    }
-
-    private fun speak(texts: List<String>, result: MethodChannel.Result) {
-        finishSpeaking()
-        speakResult = result
-        val gen = ++speakGen
-        if (texts.isEmpty()) return finishSpeaking()
-        pendingSpeak = {
-            texts.forEachIndexed { i, s ->
-                tts?.speak(s, if (i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, "g$gen-$i")
-            }
-            lastUtterance = "g$gen-${texts.size - 1}"
-        }
-        if (ttsReady) runPendingSpeak()
-        else if (tts == null) tts = TextToSpeech(this) { status ->
-            if (status == TextToSpeech.SUCCESS) {
-                ttsReady = true
-                tts?.setOnUtteranceProgressListener(ttsListener)
-                runPendingSpeak()
-            } else {
-                tts = null
-                pendingSpeak = null
-                speakResult?.error("no_tts", "Text-to-speech isn't available", null)
-                speakResult = null
-            }
-        }
-    }
-
-    private fun runPendingSpeak() {
-        pendingSpeak?.invoke()
-        pendingSpeak = null
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        MethodChannel(provideEngine(applicationContext).dartExecutor.binaryMessenger,
-            "io.github.ljlongwing.legacychat/speak").setMethodCallHandler { call, result ->
-            when (call.method) {
-                "speak" -> speak(call.arguments<List<String>>() ?: emptyList(), result)
-                "stop" -> {
-                    pendingSpeak = null
-                    tts?.stop()
-                    finishSpeaking()
-                    result.success(null)
-                }
-                else -> result.notImplemented()
-            }
-        }
         // Engine is shared across activities; the newest activity owns the handler.
         MethodChannel(provideEngine(applicationContext).dartExecutor.binaryMessenger,
             "io.github.ljlongwing.legacychat/dictate").setMethodCallHandler { call, result ->
@@ -159,10 +85,6 @@ class MainActivity : FlutterFragmentActivity() {
     }
 
     override fun onDestroy() {
-        tts?.shutdown()
-        tts = null
-        ttsReady = false
-        finishSpeaking()
         if (LocalSms.activity === this) LocalSms.activity = null
         super.onDestroy()
     }
@@ -187,6 +109,7 @@ class MainActivity : FlutterFragmentActivity() {
         fun provideEngine(context: Context): FlutterEngine {
             val eng = engine ?: FlutterEngine(context, emptyArray(), true, false).also {
                 LocalSms.register(context, it)
+                Speaker.register(context, it)
             }
             engine = eng
             return eng
