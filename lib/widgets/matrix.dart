@@ -12,6 +12,7 @@ import 'package:fluffychat/utils/client_manager.dart';
 import 'package:fluffychat/utils/init_with_restore.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_file_extension.dart';
 import 'package:fluffychat/utils/notification_background_handler.dart';
+import 'package:fluffychat/utils/outbox.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/push_helper.dart';
 import 'package:fluffychat/utils/raise_window.dart';
@@ -181,6 +182,7 @@ class MatrixState extends State<Matrix> {
   final onKeyVerificationRequestSub = <String, StreamSubscription>{};
   final onNotification = <String, StreamSubscription>{};
   final onReceipts = <String, StreamSubscription>{};
+  final onOutbox = <String, StreamSubscription>{};
   final onLogoutSub = <String, StreamSubscription<LoginState>>{};
   final onUiaRequest = <String, StreamSubscription<UiaRequest>>{};
 
@@ -257,6 +259,7 @@ class MatrixState extends State<Matrix> {
                 context,
           );
         });
+    onOutbox[name] ??= Outbox.attach(c);
     onLogoutSub[name] ??= c.onLoginStateChanged.stream
         .where((state) => state == LoginState.loggedOut)
         .listen((_) {
@@ -323,6 +326,8 @@ class MatrixState extends State<Matrix> {
     onNotification.remove(name);
     onReceipts[name]?.cancel();
     onReceipts.remove(name);
+    onOutbox[name]?.cancel();
+    onOutbox.remove(name);
   }
 
   Future<void> initMatrix() async {
@@ -442,6 +447,10 @@ class MatrixState extends State<Matrix> {
     for (final sub in onReceipts.values) {
       sub.cancel();
     }
+    for (final sub in onOutbox.values) {
+      sub.cancel();
+    }
+    onOutbox.clear();
     onRoomKeyRequestSub.clear();
     onKeyVerificationRequestSub.clear();
     onLogoutSub.clear();
