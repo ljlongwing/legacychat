@@ -217,6 +217,19 @@ class ChatView extends StatelessWidget {
                                     ],
                                   ),
                                 ),
+                              if (PlatformInfos.isAndroid)
+                                PopupMenuItem(
+                                  onTap: controller.readSelectedAloud,
+                                  value: null,
+                                  child: const Row(
+                                    mainAxisSize: .min,
+                                    children: [
+                                      Icon(Icons.volume_up_outlined),
+                                      SizedBox(width: 12),
+                                      Text('Read aloud'),
+                                    ],
+                                  ),
+                                ),
                               PopupMenuItem(
                                 value: _EventContextAction.info,
                                 child: Row(
