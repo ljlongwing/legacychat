@@ -38,6 +38,7 @@ import 'package:fluffychat/utils/other_party_can_receive.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/scheduled_messages.dart';
 import 'package:fluffychat/utils/show_scaffold_dialog.dart';
+import 'package:fluffychat/utils/user_idle.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_text_input_dialog.dart';
 import 'package:fluffychat/widgets/future_loading_dialog.dart';
@@ -654,6 +655,11 @@ class ChatController extends State<ChatPageWithRoom>
     scrollController.addListener(_updateScrollController);
     inputFocus.addListener(_inputFocusListener);
     LocalSms.changes.addListener(_onSmsChange);
+    if (PlatformInfos.isWindows) {
+      _awayRecheck = Timer.periodic(const Duration(seconds: 30), (_) {
+        if (room.notificationCount > 0 || room.hasNewMessages) setReadMarker();
+      });
+    }
 
     _loadDraft();
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -863,10 +869,20 @@ class ChatController extends State<ChatPageWithRoom>
   }
 
   /// LJ fork: on desktop a window that's visible but not focused (e.g. on the
-  /// other monitor) still counts as read; minimized/tray doesn't.
+  /// other monitor) still counts as read; minimized/tray doesn't. Nobody at
+  /// the computer (no input for 2 min) doesn't either: an unattended laptop
+  /// left on a chat marked 5 AM alerts read (2026-12-13).
   static bool _onScreen(AppLifecycleState? state) =>
-      state == AppLifecycleState.resumed ||
-      (PlatformInfos.isDesktop && state == AppLifecycleState.inactive);
+      (state == AppLifecycleState.resumed ||
+          (PlatformInfos.isDesktop && state == AppLifecycleState.inactive)) &&
+      !_userAway();
+
+  static bool _userAway() =>
+      (systemIdleTime() ?? Duration.zero) > const Duration(minutes: 2);
+
+  /// Desktop: catch up on messages that arrived while the user was away,
+  /// once they're back at the computer with this chat still open.
+  Timer? _awayRecheck;
 
   String? _setReadMarkerEventId;
 
@@ -999,6 +1015,7 @@ class ChatController extends State<ChatPageWithRoom>
   void dispose() {
     LocalSms.changes.removeListener(_onSmsChange);
     _smsChangeDebounce?.cancel();
+    _awayRecheck?.cancel();
     timeline?.cancelSubscriptions();
     timeline = null;
     for (final t in mergedTimelines) {
