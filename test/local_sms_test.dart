@@ -53,6 +53,19 @@ void main() {
     ];
     expect(unmatchedTexts(texts, bridged).map((t) => t.min), [1, 0]);
   });
+
+  test('matching stays fast in a large chat (runs on every redraw)', () {
+    // Offline: 300 phone texts, none bridged yet, 10,000 loaded messages.
+    final texts = [for (var i = 0; i < 300; i++) text('offline $i')];
+    final bridged = [
+      for (var i = 0; i < 10000; i++)
+        (body: 'msg $i', fromMe: i.isEven, ts: DateTime(2026, 12, 11, 10)),
+    ];
+    final watch = Stopwatch()..start();
+    expect(unmatchedTexts(texts, bridged), hasLength(300));
+    // Was ~3 million regex passes; now one per message.
+    expect(watch.elapsedMilliseconds, lessThan(500));
+  });
 }
 
 extension on LocalText {

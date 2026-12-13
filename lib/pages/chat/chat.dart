@@ -340,7 +340,17 @@ class ChatController extends State<ChatPageWithRoom>
   /// LJ fork: texts from the phone's SMS store per SMS room (offline texts).
   Map<String, List<LocalText>> _localTexts = {};
 
-  void _onSmsChange() => _refreshLocalSms();
+  /// Google Messages rewrites the SMS store often (status, read flags):
+  /// one refresh per burst of changes.
+  Timer? _smsChangeDebounce;
+  void _onSmsChange() {
+    _smsChangeDebounce?.cancel();
+    _smsChangeDebounce = Timer(const Duration(seconds: 1), _refreshLocalSms);
+  }
+
+  /// Group members are fetched from the server once per chat screen, not on
+  /// every SMS change; offline it fails and the local list is used.
+  final Set<String> _smsMembersRequested = {};
 
   Future<void> _refreshLocalSms() async {
     final timeline = this.timeline;
@@ -357,11 +367,15 @@ class ChatController extends State<ChatPageWithRoom>
       final own = await LocalSms.ownNumbers();
       final result = <String, List<LocalText>>{};
       for (final t in smsTimelines) {
-        if (!t.room.isDirectChat) {
-          await t.room.requestParticipants([
-            Membership.join,
-            Membership.invite,
-          ]);
+        if (!t.room.isDirectChat && _smsMembersRequested.add(t.room.id)) {
+          try {
+            await t.room.requestParticipants([
+              Membership.join,
+              Membership.invite,
+            ]);
+          } catch (e) {
+            Logs().w('Offline texts: members of ${t.room.id} not loaded', e);
+          }
         }
         final numbers = t.room.smsNumbers.keys.toSet();
         result[t.room.id] = texts
@@ -957,6 +971,7 @@ class ChatController extends State<ChatPageWithRoom>
   @override
   void dispose() {
     LocalSms.changes.removeListener(_onSmsChange);
+    _smsChangeDebounce?.cancel();
     timeline?.cancelSubscriptions();
     timeline = null;
     for (final t in mergedTimelines) {

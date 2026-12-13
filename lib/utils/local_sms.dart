@@ -4,6 +4,7 @@
 
 import 'dart:convert';
 
+import 'package:collection/collection.dart';
 import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/utils/phone_numbers.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
@@ -73,21 +74,27 @@ List<LocalText> unmatchedTexts(
   List<LocalText> texts,
   List<({String body, bool fromMe, DateTime ts})> bridged,
 ) {
+  // Index once by (text, direction): runs on every redraw of a chat with
+  // thousands of loaded messages, so no full scan per text.
+  final byKey = <(String, bool), List<int>>{};
+  for (var i = 0; i < bridged.length; i++) {
+    final b = bridged[i];
+    (byKey[(_norm(b.body), b.fromMe)] ??= []).add(i);
+  }
   final used = <int>{};
   final result = <LocalText>[];
   for (final t in texts) {
-    final body = _norm(t.body);
-    var found = false;
-    for (var i = 0; i < bridged.length; i++) {
-      final b = bridged[i];
-      if (used.contains(i) || b.fromMe == t.inbound) continue;
-      if (_norm(b.body) != body) continue;
-      if (b.ts.difference(t.ts).inMinutes.abs() > 15) continue;
-      used.add(i);
-      found = true;
-      break;
+    final candidates = byKey[(_norm(t.body), !t.inbound)] ?? const <int>[];
+    final match = candidates.firstWhereOrNull(
+      (i) =>
+          !used.contains(i) &&
+          bridged[i].ts.difference(t.ts).inMinutes.abs() <= 15,
+    );
+    if (match == null) {
+      result.add(t);
+    } else {
+      used.add(match);
     }
-    if (!found) result.add(t);
   }
   return result;
 }
