@@ -110,6 +110,7 @@ class MainActivity : FlutterFragmentActivity() {
             val eng = engine ?: FlutterEngine(context, emptyArray(), true, false).also {
                 LocalSms.register(context, it)
                 Speaker.register(context, it)
+                Clip.register(context, it)
             }
             engine = eng
             return eng

@@ -22,6 +22,7 @@ import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/read_aloud.dart';
 import 'package:fluffychat/utils/room_hide_extension.dart';
 import 'package:fluffychat/utils/start_push_foreground_service.dart';
+import 'package:fluffychat/utils/verification_code.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -341,6 +342,12 @@ Future<void> _tryPushHelper(
       EventTypes.Message ||
       EventTypes.Encrypted ||
       EventTypes.Sticker => <AndroidNotificationAction>[
+        if (VerificationCode.find(body) case final code?)
+          AndroidNotificationAction(
+            '$copyCodeActionPrefix$code',
+            'Copy $code',
+            cancelNotification: false,
+          ),
         AndroidNotificationAction(
           FluffyChatNotificationActions.reply.name,
           l10n.reply,

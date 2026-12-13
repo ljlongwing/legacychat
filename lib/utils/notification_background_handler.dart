@@ -13,6 +13,7 @@ import 'package:fluffychat/utils/client_manager.dart';
 import 'package:fluffychat/utils/local_sms.dart';
 import 'package:fluffychat/utils/outbox.dart';
 import 'package:fluffychat/utils/push_helper.dart';
+import 'package:fluffychat/utils/verification_code.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_vodozemac/flutter_vodozemac.dart' as vod;
 import 'package:go_router/go_router.dart';
@@ -68,6 +69,8 @@ Future<void> notificationTapBackground(
     Logs().i('Notification tap sent to main isolate!');
     return;
   }
+  // No main app running: best effort with Flutter's clipboard.
+  if (await _copiedCode(notificationResponse)) return;
   Logs().i(
     'Main isolate no up - Create temporary client for notification tap intend!',
   );
@@ -122,6 +125,7 @@ Future<void> notificationTap(
     'Notification action handler started',
     notificationResponse.notificationResponseType.name,
   );
+  if (await _copiedCode(notificationResponse)) return;
   final payload = FluffyChatPushPayload.fromString(
     notificationResponse.payload ?? '',
   );
@@ -224,6 +228,16 @@ Future<bool> _sentAsLocalSms(Room room, String text) async {
     Logs().w('Notification reply: offline SMS unavailable', e, s);
     return false;
   }
+}
+
+/// LJ fork: action id = prefix + the code itself (see push_helper).
+const copyCodeActionPrefix = 'copyCode:';
+
+Future<bool> _copiedCode(NotificationResponse response) async {
+  final id = response.actionId;
+  if (id == null || !id.startsWith(copyCodeActionPrefix)) return false;
+  await VerificationCode.copy(id.substring(copyCodeActionPrefix.length));
+  return true;
 }
 
 enum FluffyChatNotificationActions { markAsRead, reply, mute, open, enterCall }
