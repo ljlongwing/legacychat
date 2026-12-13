@@ -5,13 +5,28 @@ import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.dart.DartExecutor.DartEntrypoint
 
+import io.flutter.plugin.common.MethodChannel
+
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
+import android.speech.RecognizerIntent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsAnimationCompat
 import androidx.core.view.WindowInsetsCompat
 
 class MainActivity : FlutterFragmentActivity() {
+
+    // LJ fork: tap-mic dictation via the system speech recognizer popup.
+    private var dictateResult: MethodChannel.Result? = null
+    private val dictateLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+            val text = r.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+            dictateResult?.success(text)
+            dictateResult = null
+        }
 
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
@@ -24,6 +39,21 @@ class MainActivity : FlutterFragmentActivity() {
     // once that animation ends (seen 2026-12-13: hide(ime()) right after resume).
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Engine is shared across activities; the newest activity owns the handler.
+        MethodChannel(provideEngine(applicationContext).dartExecutor.binaryMessenger,
+            "io.github.ljlongwing.legacychat/dictate").setMethodCallHandler { call, result ->
+            if (call.method != "listen") return@setMethodCallHandler result.notImplemented()
+            dictateResult?.success(null) // a previous popup never returned
+            dictateResult = result
+            try {
+                dictateLauncher.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                    .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    .putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak your message"))
+            } catch (e: ActivityNotFoundException) {
+                dictateResult = null
+                result.error("no_recognizer", "No speech recognizer on this phone", null)
+            }
+        }
         // On the decor view, so the FlutterView keeps its own callback.
         ViewCompat.setWindowInsetsAnimationCallback(
             window.decorView,

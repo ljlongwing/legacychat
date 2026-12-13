@@ -1799,6 +1799,34 @@ class ChatController extends State<ChatPageWithRoom>
     );
   }
 
+  static const _dictateChannel = MethodChannel(
+    'io.github.ljlongwing.legacychat/dictate',
+  );
+
+  /// LJ fork: tap mic on Android = speech-to-text into the composer
+  /// (long-press still records a voice message).
+  Future<void> dictate() async {
+    String? text;
+    try {
+      text = await _dictateChannel.invokeMethod<String>('listen');
+    } on PlatformException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.message ?? e.code)));
+      return;
+    }
+    if (text == null || text.isEmpty || !mounted) return;
+    final existing = sendController.text;
+    final newText = existing.isEmpty ? text : '$existing $text';
+    sendController.value = TextEditingValue(
+      text: newText,
+      selection: TextSelection.collapsed(offset: newText.length),
+    );
+    onInputBarChanged(newText);
+    inputFocus.requestFocus();
+  }
+
   void emojiPickerBackspace() {
     sendController
       ..text = sendController.text.characters.skipLast(1).toString()

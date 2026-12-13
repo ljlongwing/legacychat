@@ -362,6 +362,8 @@ class ChatInputRow extends StatelessWidget {
                                   ? () => recordingViewModel.startRecording(
                                       controller.room,
                                     )
+                                  : PlatformInfos.isAndroid
+                                  ? controller.dictate
                                   : () => ScaffoldMessenger.of(context)
                                         .showSnackBar(
                                           SnackBar(
