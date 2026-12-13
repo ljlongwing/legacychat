@@ -10,6 +10,8 @@ import 'dart:ui';
 import 'package:collection/collection.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/client_manager.dart';
+import 'package:fluffychat/utils/local_sms.dart';
+import 'package:fluffychat/utils/outbox.dart';
 import 'package:fluffychat/utils/push_helper.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_vodozemac/flutter_vodozemac.dart' as vod;
@@ -81,6 +83,8 @@ Future<void> notificationTapBackground(
     _vodInitialized = true;
   }
   final store = await AppSettings.init();
+  // LJ fork: offline 'mark as read' is queued, not lost.
+  Outbox.init(store);
 
   final payload = FluffyChatPushPayload.fromString(
     notificationResponse.payload ?? '',
@@ -186,10 +190,14 @@ Future<void> notificationTap(
             );
           }
 
+          // LJ fork: no data -> text a 1:1 SMS chat directly.
+          if (await _sentAsLocalSms(room, input)) break;
+          // Stored as pending so a reply that fails offline is resent by
+          // the outbox instead of being lost.
           await room.sendTextEvent(
             input,
             parseCommands: false,
-            displayPendingEvent: false,
+            displayPendingEvent: true,
           );
         case FluffyChatNotificationActions.mute:
           await room.setPushRuleState(PushRuleState.mentionsOnly);
@@ -200,6 +208,21 @@ Future<void> notificationTap(
       }
     case NotificationResponseType.notificationDismissed:
       return;
+  }
+}
+
+Future<bool> _sentAsLocalSms(Room room, String text) async {
+  if (!LocalSms.enabled || !room.isSmsRoom) return false;
+  final numbers = room.smsNumbers.values.toList();
+  if (numbers.length != 1) return false;
+  try {
+    if (await LocalSms.online()) return false;
+    await LocalSms.send(numbers.single, text);
+    return true;
+  } catch (e, s) {
+    // e.g. app closed: the SMS channel only exists in the main app.
+    Logs().w('Notification reply: offline SMS unavailable', e, s);
+    return false;
   }
 }
 

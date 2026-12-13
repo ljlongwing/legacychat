@@ -862,8 +862,11 @@ class Event extends MatrixEvent {
     // Is this file storeable?
     final thisInfoMap = getThumbnail ? thumbnailInfoMap : infoMap;
     final thisInfoMapSize = thisInfoMap.tryGet<int>('size');
+    // LJ fork: no size given (some bridges) -> use the cache anyway; the real
+    // size is checked after download, so it can be viewed offline later.
     var storeable =
-        thisInfoMapSize != null && thisInfoMapSize <= database.maxFileSize;
+        database.maxFileSize > 0 &&
+        (thisInfoMapSize == null || thisInfoMapSize <= database.maxFileSize);
     Uint8List? uint8list;
     if (storeable) {
       uint8list = await room.client.database.getFile(mxcUrl);
