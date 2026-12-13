@@ -58,6 +58,22 @@ class ImageViewerController extends State<ImageViewer> {
 
   late final PageController pageController;
 
+  /// LJ fork: one zoom state per image. While the shown image is zoomed in,
+  /// one-finger drags pan the image instead of swiping to the next picture.
+  final Map<String, TransformationController> _transforms = {};
+  bool zoomed = false;
+
+  TransformationController transformFor(String eventId) =>
+      _transforms[eventId] ??= TransformationController()
+        ..addListener(_updateZoomed);
+
+  void _updateZoomed() {
+    final scale =
+        _transforms[currentEvent.eventId]?.value.getMaxScaleOnAxis() ?? 1;
+    final z = scale > 1.01;
+    if (z != zoomed && mounted) setState(() => zoomed = z);
+  }
+
   late final List<Event> allEvents;
 
   void onKeyEvent(KeyEvent event) {
@@ -78,6 +94,7 @@ class ImageViewerController extends State<ImageViewer> {
     );
     if (!mounted) return;
     setState(() {});
+    _updateZoomed();
   }
 
   Future<void> nextImage() async {
@@ -87,6 +104,7 @@ class ImageViewerController extends State<ImageViewer> {
     );
     if (!mounted) return;
     setState(() {});
+    _updateZoomed();
   }
 
   int get _index => pageController.page?.toInt() ?? 0;
@@ -126,6 +144,9 @@ class ImageViewerController extends State<ImageViewer> {
   void dispose() {
     focusNode.dispose();
     pageController.dispose();
+    for (final t in _transforms.values) {
+      t.dispose();
+    }
     super.dispose();
   }
 

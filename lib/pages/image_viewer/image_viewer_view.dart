@@ -81,7 +81,7 @@ class ImageViewerView extends StatelessWidget {
                 onKeyEvent: controller.onKeyEvent,
                 child: PointersListener(
                   builder: (context, moreThanOnePointer) => PageView.builder(
-                    physics: !moreThanOnePointer
+                    physics: !moreThanOnePointer && !controller.zoomed
                         ? BouncingScrollPhysics()
                         : NeverScrollableScrollPhysics(),
                     scrollDirection: Axis.horizontal,
@@ -105,6 +105,9 @@ class ImageViewerView extends StatelessWidget {
                         case MessageTypes.Sticker:
                         default:
                           return InteractiveViewer(
+                            transformationController: controller.transformFor(
+                              event.eventId,
+                            ),
                             minScale: 1.0,
                             maxScale: 10.0,
                             onInteractionEnd: controller.onInteractionEnds,
