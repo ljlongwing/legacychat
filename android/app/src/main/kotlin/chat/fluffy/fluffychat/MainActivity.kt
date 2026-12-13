@@ -6,12 +6,29 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.dart.DartExecutor.DartEntrypoint
 
 import android.content.Context
+import androidx.core.view.ViewCompat
 
 class MainActivity : FlutterFragmentActivity() {
 
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
         LocalSms.activity = this
+    }
+
+    // LJ fork: if the keyboard closed while we were in the background, Flutter
+    // can keep the old keyboard inset and leave a blank half-screen; re-send insets.
+    override fun onResume() {
+        super.onResume()
+        refreshInsets()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) refreshInsets()
+    }
+
+    private fun refreshInsets() {
+        window.decorView.post { ViewCompat.requestApplyInsets(window.decorView) }
     }
 
     override fun onDestroy() {
