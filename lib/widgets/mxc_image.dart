@@ -139,6 +139,8 @@ class _MxcImageState extends State<MxcImage> {
   /// into view; retried after a while instead.
   static final Map<Uri, DateTime> _refusedUntil = {};
 
+  int _failures = 0;
+
   Future<void> _tryLoad() async {
     if (_imageData != null) {
       return;
@@ -148,9 +150,17 @@ class _MxcImageState extends State<MxcImage> {
     if (refusedUntil != null && DateTime.now().isBefore(refusedUntil)) return;
     try {
       await _load();
+      _failures = 0;
     } on IOException catch (_) {
       if (!mounted) return;
-      await Future.delayed(widget.retryDuration);
+      // LJ fork: back off while offline (2 s, 4 s, ... 1 min) instead of
+      // retrying every image on screen every 2 s.
+      final delay = widget.retryDuration * (1 << _failures.clamp(0, 5));
+      _failures++;
+      await Future.delayed(
+        delay > const Duration(minutes: 1) ? const Duration(minutes: 1) : delay,
+      );
+      if (!mounted) return;
       _tryLoad();
     } on MatrixException catch (e) {
       Logs().d('Unable to load image', e);
