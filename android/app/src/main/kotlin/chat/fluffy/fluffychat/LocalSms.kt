@@ -24,6 +24,7 @@ import android.telephony.SmsManager
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import java.util.concurrent.Executors
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
@@ -38,6 +39,21 @@ object LocalSms {
     )
     var activity: Activity? = null
     private var observer: ContentObserver? = null
+    // Store reads take a second or more (two extra lookups per MMS/RCS row):
+    // off the main thread, which also draws the app.
+    private val worker = Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
+
+    private fun inBackground(result: MethodChannel.Result, work: () -> Any?) {
+        worker.execute {
+            try {
+                val value = work()
+                main.post { result.success(value) }
+            } catch (e: Exception) {
+                main.post { result.error("sms", e.message, null) }
+            }
+        }
+    }
 
     fun register(context: Context, engine: FlutterEngine) {
         val app = context.applicationContext
@@ -51,17 +67,18 @@ object LocalSms {
                         result.success(null)
                     }
                     "online" -> result.success(isOnline(app))
-                    "ownNumbers" -> result.success(if (hasPermissions(app)) ownNumbers(app) else emptyList())
+                    "ownNumbers" -> inBackground(result) { if (hasPermissions(app)) ownNumbers(app) else emptyList() }
                     "query" -> {
                         ensureObserver(app)
                         // Added after SMS: same permission group, so Android grants it without asking.
                         if (hasPermissions(app) && ContextCompat.checkSelfPermission(app, Manifest.permission.RECEIVE_MMS) != PackageManager.PERMISSION_GRANTED) {
                             activity?.let { ActivityCompat.requestPermissions(it, arrayOf(Manifest.permission.RECEIVE_MMS), 4712) }
                         }
-                        result.success(
-                            if (hasPermissions(app)) query(app, call.argument<Number>("since")!!.toLong())
+                        val since = call.argument<Number>("since")!!.toLong()
+                        inBackground(result) {
+                            if (hasPermissions(app)) query(app, since)
                             else emptyList<Map<String, Any?>>()
-                        )
+                        }
                     }
                     "send" -> {
                         val sms = if (android.os.Build.VERSION.SDK_INT >= 31)

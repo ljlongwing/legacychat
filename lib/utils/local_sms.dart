@@ -139,12 +139,25 @@ abstract class LocalSms {
           .map(smsKey)
           .toSet();
 
+  static ({int change, DateTime since, List<LocalText> texts})? _cache;
+
+  /// Reused until the phone's text store changes ([changes]), so opening
+  /// another chat doesn't search the store again (a second or more).
   static Future<List<LocalText>> query(DateTime since) async {
     _listen();
+    final cache = _cache;
+    if (cache != null &&
+        cache.change == changes.value &&
+        !since.isBefore(cache.since)) {
+      return cache.texts.where((t) => !t.ts.isBefore(since)).toList();
+    }
+    final change = changes.value;
     final list = await _channel.invokeListMethod<Map>('query', {
       'since': since.millisecondsSinceEpoch,
     });
-    return (list ?? []).map(LocalText.fromMap).toList();
+    final texts = (list ?? []).map(LocalText.fromMap).toList();
+    _cache = (change: change, since: since, texts: texts);
+    return texts;
   }
 
   static Future<void> send(String address, String body) =>
