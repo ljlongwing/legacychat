@@ -43,6 +43,7 @@ class Message extends StatelessWidget {
   final Event? previousEvent;
   final bool displayReadMarker;
   final void Function(Event) onSelect;
+  final VoidCallback? onReadAloud;
   final void Function(Event) onInfoTab;
   final void Function(String) scrollToEventId;
   final void Function() onSwipe;
@@ -72,6 +73,7 @@ class Message extends StatelessWidget {
     this.longPressSelect = false,
     required this.bigEmojis,
     required this.onSelect,
+    this.onReadAloud,
     required this.onInfoTab,
     required this.scrollToEventId,
     required this.onSwipe,
@@ -769,6 +771,15 @@ class Message extends StatelessWidget {
                                             child: Row(
                                               mainAxisSize: .min,
                                               children: [
+                                                // LJ fork: where the eye is after a long-press.
+                                                if (PlatformInfos.isAndroid)
+                                                  IconButton(
+                                                    icon: const Icon(
+                                                      Icons.volume_up_outlined,
+                                                    ),
+                                                    tooltip: 'Read aloud',
+                                                    onPressed: onReadAloud,
+                                                  ),
                                                 ...AppConfig.defaultReactions.map(
                                                   (emoji) => IconButton(
                                                     padding: EdgeInsets.zero,

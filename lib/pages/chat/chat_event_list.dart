@@ -365,6 +365,7 @@ class ChatEventList extends StatelessWidget {
                                 ? controller.highlightTerms
                                 : const [],
                             onSelect: controller.onSelectMessage,
+                            onReadAloud: controller.readSelectedAloud,
                             scrollToEventId: controller.scrollToEventId,
                             longPressSelect:
                                 controller.selectedEvents.isNotEmpty,
