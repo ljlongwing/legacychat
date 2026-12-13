@@ -949,6 +949,18 @@ class ChatController extends State<ChatPageWithRoom>
       return false;
     })?.eventId;
 
+    // LJ fork: Matrix never counts a reaction as unread, but the bridged app
+    // (e.g. Google Messages) keeps the chat unread until the reaction is read.
+    final newest = timeline.events.firstOrNull;
+    final readReaction =
+        setOnLatestEvent &&
+        newest != null &&
+        newest.type == EventTypes.Reaction &&
+        newest.senderId != room.client.userID &&
+        newest.status.isSynced &&
+        room.fullyRead != newest.eventId;
+    if (readReaction) eventId = newest.eventId;
+
     if (setOnLatestEvent && (room.hasNewMessages || room.isUnread)) {
       eventId ??=
           room.lastEvent?.eventId ?? timeline.events.firstOrNull?.eventId;
@@ -969,6 +981,7 @@ class ChatController extends State<ChatPageWithRoom>
     // Set a readmarker on a specific event, not latest, but room is not unread
     // at all.
     if (setOnLatestEvent &&
+        !readReaction &&
         !room.hasNewMessages &&
         room.notificationCount == 0) {
       return;
