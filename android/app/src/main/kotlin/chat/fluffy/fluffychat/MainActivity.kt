@@ -111,6 +111,7 @@ class MainActivity : FlutterFragmentActivity() {
                 LocalSms.register(context, it)
                 Speaker.register(context, it)
                 Clip.register(context, it)
+                NotifSettings.register(context, it)
             }
             engine = eng
             return eng

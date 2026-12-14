@@ -7,6 +7,7 @@ import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/client_download_content_extension.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
+import 'package:fluffychat/utils/network_sounds.dart';
 import 'package:fluffychat/utils/notification_background_handler.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/push_helper.dart';
@@ -133,7 +134,10 @@ extension LocalNotificationsExtension on MatrixState {
             _ => [],
           },
         ),
-        windows: WindowsNotificationDetails(timestamp: event.originServerTs),
+        windows: WindowsNotificationDetails(
+          timestamp: event.originServerTs,
+          audio: NetworkSounds.windowsAudioFor(event.room),
+        ),
         macOS: DarwinNotificationDetails(
           badgeNumber: unreadRooms,
           threadIdentifier: '${client.clientName}_$roomId',

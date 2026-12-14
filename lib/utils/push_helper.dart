@@ -16,6 +16,7 @@ import 'package:fluffychat/utils/call_kit_params.dart';
 import 'package:fluffychat/utils/client_manager.dart';
 import 'package:fluffychat/utils/matrix_live_kit_calls/matrix_live_kit_call.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
+import 'package:fluffychat/utils/network_sounds.dart';
 import 'package:fluffychat/utils/notification_avatar_extension.dart';
 import 'package:fluffychat/utils/notification_background_handler.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
@@ -306,9 +307,13 @@ Future<void> _tryPushHelper(
       >()
       ?.createNotificationChannel(roomsChannel);
 
+  // LJ fork: each bridged network has its own channel (own sound).
+  final networkChannel = await NetworkSounds.androidChannelFor(event.room);
   final androidPlatformChannelSpecifics = AndroidNotificationDetails(
-    AppConfig.pushNotificationsChannelId,
-    l10n.incomingMessages,
+    networkChannel ?? AppConfig.pushNotificationsChannelId,
+    networkChannel == null
+        ? l10n.incomingMessages
+        : '${NetworkSounds.networkOf(event.room)} messages',
     number: notification.counts?.unread,
     category: AndroidNotificationCategory.message,
     shortcutId: event.room.id,

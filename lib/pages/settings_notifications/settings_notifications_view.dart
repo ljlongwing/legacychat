@@ -11,6 +11,7 @@ import 'package:fluffychat/utils/background_push.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/push_helper.dart';
 import 'package:fluffychat/widgets/layouts/max_width_body.dart';
+import 'package:fluffychat/widgets/network_sounds_dialog.dart';
 import 'package:fluffychat/widgets/settings_switch_list_tile.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -108,6 +109,18 @@ class SettingsNotificationsView extends StatelessWidget {
                       );
                     },
                   ),
+                  if (PlatformInfos.isAndroid || PlatformInfos.isWindows)
+                    ListTile(
+                      leading: const Icon(Icons.music_note_outlined),
+                      title: const Text('Sound per network'),
+                      subtitle: const Text(
+                        'A different notification sound for WhatsApp, SMS, Slack…',
+                      ),
+                      onTap: () => showNetworkSoundsDialog(
+                        context,
+                        Matrix.of(context).client,
+                      ),
+                    ),
                   ListTile(
                     leading: const Icon(Icons.notification_add_outlined),
                     title: const Text('Add keyword alert'),
