@@ -21,6 +21,7 @@ import 'audio_player.dart';
 import 'cute_events.dart';
 import 'html_message.dart';
 import 'image_bubble.dart';
+import 'link_preview.dart';
 import 'map_bubble.dart';
 import 'message_download_content.dart';
 
@@ -189,7 +190,7 @@ class MessageContent extends StatelessWidget {
             final bigEmotes =
                 !event.isRichMessage && bigEmojis.contains(event.body);
 
-            return Padding(
+            final text = Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               child: HtmlMessage(
                 html: html,
@@ -210,6 +211,15 @@ class MessageContent extends StatelessWidget {
                   EventCheckboxRoomExtension.relationshipType,
                 ),
               ),
+            );
+            if (bigEmotes || !LinkPreview.has(event)) return text;
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                text,
+                LinkPreview(event: event, textColor: textColor),
+              ],
             );
         }
       case PollEventContent.startType:
