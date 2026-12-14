@@ -15,4 +15,21 @@ void main() {
     expect(isNewerVersion('2027.1.0', '2026.12.9'), isTrue);
     expect(isNewerVersion('2026.12.0', '2.11.6'), isTrue);
   });
+
+  test('release asset matching (versioned Windows installer)', () {
+    const setup = 'LegacyChat-Setup-*.exe';
+    expect(
+      UpdateNotifier.assetMatches('LegacyChat-Setup-2026.12.2.exe', setup),
+      isTrue,
+    );
+    expect(
+      UpdateNotifier.assetMatches('LegacyChat-windows-x64.zip', setup),
+      isFalse,
+    );
+    expect(UpdateNotifier.assetMatches('LegacyChat-Setup-.ex', setup), isFalse);
+    expect(UpdateNotifier.assetMatches(null, setup), isFalse);
+    const apk = 'LegacyChat-android-arm64.apk';
+    expect(UpdateNotifier.assetMatches(apk, apk), isTrue);
+    expect(UpdateNotifier.assetMatches('x$apk', apk), isFalse);
+  });
 }

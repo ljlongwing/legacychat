@@ -39,8 +39,10 @@ abstract class UpdateNotifier {
 
   /// LJ fork: this platform's file on a GitHub release (no store or package
   /// manager carries LegacyChat). Download opens it in the browser.
+  /// Windows gets the installer, named per version
+  /// (LegacyChat-Setup-2026.12.2.exe).
   static String? get _assetName => PlatformInfos.isWindows
-      ? 'LegacyChat-windows-x64.zip'
+      ? 'LegacyChat-Setup-*.exe'
       : PlatformInfos.isAndroid
       ? 'LegacyChat-android-arm64.apk'
       : PlatformInfos.isLinux
@@ -49,6 +51,19 @@ abstract class UpdateNotifier {
 
   /// Checks GitHub for a newer release with this platform's file and
   /// displays a banner with a download link.
+  /// [pattern] may hold one `*` (any text, e.g. the version).
+  @visibleForTesting
+  static bool assetMatches(Object? name, String pattern) {
+    if (name is! String) return false;
+    final star = pattern.indexOf('*');
+    if (star < 0) return name == pattern;
+    final head = pattern.substring(0, star);
+    final tail = pattern.substring(star + 1);
+    return name.length >= head.length + tail.length &&
+        name.startsWith(head) &&
+        name.endsWith(tail);
+  }
+
   /// Settings shows "Check for updates" only where there's a file to get.
   static bool get canCheck => _assetName != null;
 
@@ -93,7 +108,7 @@ abstract class UpdateNotifier {
       );
       final installer = (release['assets'] as List)
           .cast<Map<String, Object?>>()
-          .firstWhere((asset) => asset['name'] == assetName);
+          .firstWhere((asset) => assetMatches(asset['name'], assetName));
       downloadUrl = installer['browser_download_url'] as String;
     } catch (e, s) {
       Logs().w('Unable to check for updates', e, s);
