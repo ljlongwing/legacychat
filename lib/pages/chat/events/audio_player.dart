@@ -12,6 +12,7 @@ import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/utils/error_reporter.dart';
 import 'package:fluffychat/utils/file_description.dart';
 import 'package:fluffychat/utils/localized_exception_extension.dart';
+import 'package:fluffychat/utils/transcribe.dart';
 import 'package:fluffychat/utils/url_launcher.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_linkify/flutter_linkify.dart';
@@ -48,6 +49,9 @@ class AudioPlayerWidget extends StatefulWidget {
 enum AudioPlayerStatus { notDownloaded, downloading, downloaded }
 
 class AudioPlayerState extends State<AudioPlayerWidget> {
+  // LJ fork: voice message transcript (lib/utils/transcribe.dart).
+  Future<String>? _transcript;
+
   static const double buttonSize = 36;
 
   AudioPlayerStatus status = AudioPlayerStatus.notDownloaded;
@@ -500,6 +504,14 @@ class AudioPlayerState extends State<AudioPlayerWidget> {
                       ],
                     ),
                   ),
+                  _TranscriptLine(
+                    transcript: _transcript,
+                    color: widget.color,
+                    fontSize: widget.fontSize,
+                    onTranscribe: () => setState(
+                      () => _transcript = transcribeVoice(widget.event),
+                    ),
+                  ),
                   if (fileDescription != null) ...[
                     const SizedBox(height: 8),
                     Padding(
@@ -534,6 +546,62 @@ class AudioPlayerState extends State<AudioPlayerWidget> {
           },
         );
       },
+    );
+  }
+}
+
+class _TranscriptLine extends StatelessWidget {
+  final Future<String>? transcript;
+  final Color color;
+  final double fontSize;
+  final VoidCallback onTranscribe;
+  const _TranscriptLine({
+    required this.transcript,
+    required this.color,
+    required this.fontSize,
+    required this.onTranscribe,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final transcript = this.transcript;
+    if (transcript == null) {
+      return TextButton.icon(
+        style: TextButton.styleFrom(
+          foregroundColor: color,
+          visualDensity: VisualDensity.compact,
+        ),
+        onPressed: onTranscribe,
+        icon: const Icon(Icons.subtitles_outlined, size: 16),
+        label: const Text('Transcribe'),
+      );
+    }
+    return FutureBuilder<String>(
+      future: transcript,
+      builder: (context, snap) => Padding(
+        padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+        child: snap.hasError
+            ? InkWell(
+                onTap: onTranscribe,
+                child: Text(
+                  'Could not transcribe. Tap to retry.',
+                  style: TextStyle(color: color, fontSize: fontSize * 0.85),
+                ),
+              )
+            : !snap.hasData
+            ? Text(
+                'Transcribing…',
+                style: TextStyle(
+                  color: color.withAlpha(180),
+                  fontSize: fontSize * 0.85,
+                  fontStyle: FontStyle.italic,
+                ),
+              )
+            : SelectableText(
+                snap.data!,
+                style: TextStyle(color: color, fontSize: fontSize),
+              ),
+      ),
     );
   }
 }
