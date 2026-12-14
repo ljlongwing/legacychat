@@ -49,17 +49,31 @@ abstract class UpdateNotifier {
 
   /// Checks GitHub for a newer release with this platform's file and
   /// displays a banner with a download link.
-  static Future<void> showUpdateAvailableBanner(BuildContext context) async {
+  /// Settings shows "Check for updates" only where there's a file to get.
+  static bool get canCheck => _assetName != null;
+
+  /// [manual] = the Settings button: skips the daily limit, the auto-check
+  /// setting and an earlier "Close", and says so when there's nothing newer.
+  static Future<void> showUpdateAvailableBanner(
+    BuildContext context, {
+    bool manual = false,
+  }) async {
     final assetName = _assetName;
-    if (assetName == null || !AppSettings.checkForUpdates.value) return;
+    if (assetName == null) return;
+    if (!manual && !AppSettings.checkForUpdates.value) return;
 
     final scaffoldMessenger = ScaffoldMessenger.of(context);
     final l10n = L10n.of(context);
 
     // Check for updates at most once per day
     final today = DateTime.now().toIso8601String().split('T').first;
-    if (AppSettings.lastUpdateCheckDate.value == today) return;
-    await AppSettings.lastUpdateCheckDate.setItem(today);
+    if (!manual) {
+      if (AppSettings.lastUpdateCheckDate.value == today) return;
+      await AppSettings.lastUpdateCheckDate.setItem(today);
+    }
+    void tell(String text) {
+      if (manual) scaffoldMessenger.showSnackBar(SnackBar(content: Text(text)));
+    }
 
     final String latestVersion;
     final String downloadUrl;
@@ -68,7 +82,10 @@ abstract class UpdateNotifier {
         Uri.parse(AppConfig.latestReleaseApiUrl),
         headers: {'Accept': 'application/vnd.github+json'},
       );
-      if (response.statusCode != 200) return;
+      if (response.statusCode != 200) {
+        tell("Couldn't check for updates (${response.statusCode})");
+        return;
+      }
       final release = jsonDecode(response.body) as Map<String, Object?>;
       latestVersion = (release['tag_name'] as String).replaceFirst(
         RegExp('^v'),
@@ -80,14 +97,20 @@ abstract class UpdateNotifier {
       downloadUrl = installer['browser_download_url'] as String;
     } catch (e, s) {
       Logs().w('Unable to check for updates', e, s);
+      tell("Couldn't check for updates");
       return;
     }
 
     final currentVersion = await PlatformInfos.getVersion();
-    if (!isNewerVersion(latestVersion, currentVersion)) return;
+    if (!isNewerVersion(latestVersion, currentVersion)) {
+      tell("You're up to date ($currentVersion)");
+      return;
+    }
 
     final store = await SharedPreferences.getInstance();
-    if (store.getString(dismissedUpdateStoreKey) == latestVersion) return;
+    if (!manual && store.getString(dismissedUpdateStoreKey) == latestVersion) {
+      return;
+    }
 
     scaffoldMessenger.showMaterialBanner(
       MaterialBanner(
