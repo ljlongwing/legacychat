@@ -37,6 +37,7 @@ import 'package:fluffychat/utils/matrix_sdk_extensions/filtered_timeline_extensi
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/merged_contacts.dart';
 import 'package:fluffychat/utils/ogg_opus_remuxer.dart';
+import 'package:fluffychat/utils/open_log.dart';
 import 'package:fluffychat/utils/other_party_can_receive.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/read_aloud.dart';
@@ -819,9 +820,22 @@ class ChatController extends State<ChatPageWithRoom>
   /// LJ fork: timings of opening a chat, in the log as [ChatOpen].
   final _openWatch = Stopwatch();
   bool _firstEventsDrawn = false;
-  void logOpenStep(String step) => Logs().i(
-    '[ChatOpen] ${room.id} $step at ${_openWatch.elapsedMilliseconds} ms',
-  );
+  void logOpenStep(String step) {
+    final line =
+        '[ChatOpen] ${room.id} $step at ${_openWatch.elapsedMilliseconds} ms';
+    Logs().i(line);
+    OpenLog.write(line);
+  }
+
+  /// Why the read marker was or wasn't sent, during the first minute after
+  /// opening (repeats of the same reason are skipped).
+  String? _lastReadReason;
+  void _readWhy(String reason) {
+    if (_openWatch.elapsed > const Duration(minutes: 1)) return;
+    if (reason == _lastReadReason) return;
+    _lastReadReason = reason;
+    logOpenStep('read marker: $reason');
+  }
 
   /// Called by the event list when it first has messages to draw.
   void onEventsDrawn() {
@@ -899,16 +913,25 @@ class ChatController extends State<ChatPageWithRoom>
   void setReadMarker({String? eventId}) {
     // Do not send read markers when app is not in foreground
     if (!_onScreen(WidgetsBinding.instance.lifecycleState)) {
+      _readWhy(
+        'skipped, not on screen (${WidgetsBinding.instance.lifecycleState?.name}, away ${_userAway()})',
+      );
       return;
     }
 
     final setOnLatestEvent = eventId == null;
 
     // We only set read marker if we are at the bottom
-    if (_scrolledUp && setOnLatestEvent) return;
+    if (_scrolledUp && setOnLatestEvent) {
+      _readWhy('skipped, scrolled up');
+      return;
+    }
 
     // We do not set read marker if we offer user the scroll up banner
-    if (scrollUpBannerEventId != null) return;
+    if (scrollUpBannerEventId != null) {
+      _readWhy('skipped, "jump to unread" banner shown');
+      return;
+    }
 
     // Merged chats are on screen too: mark them read along with this one.
     if (setOnLatestEvent) {
@@ -934,7 +957,10 @@ class ChatController extends State<ChatPageWithRoom>
 
     // We do not set read marker if timeline is empty
     final timeline = this.timeline;
-    if (timeline == null || timeline.events.isEmpty) return;
+    if (timeline == null || timeline.events.isEmpty) {
+      _readWhy('skipped, timeline not loaded');
+      return;
+    }
 
     // Do not set read marker on rtc notification while call is active. This
     // mutes callkit.
@@ -976,10 +1002,16 @@ class ChatController extends State<ChatPageWithRoom>
     }
 
     // There is no event we could place a read marker
-    if (eventId == null) return;
+    if (eventId == null) {
+      _readWhy('skipped, no event to mark');
+      return;
+    }
 
     // This is a sending event, we do not set a readmarker yet
-    if (eventId.isValidMatrixIdStrict() == false) return;
+    if (eventId.isValidMatrixIdStrict() == false) {
+      _readWhy('skipped, newest event still sending');
+      return;
+    }
 
     // We are already setting a read marker on this event
     if (_setReadMarkerEventId == eventId) return;
@@ -993,10 +1025,12 @@ class ChatController extends State<ChatPageWithRoom>
         !readReaction &&
         !room.hasNewMessages &&
         room.notificationCount == 0) {
+      _readWhy('nothing unread');
       return;
     }
 
     Logs().d('Set read marker...', eventId);
+    _readWhy('sending for $eventId');
     _setReadMarkerEventId = eventId;
     // ignore: unawaited_futures
     timeline
@@ -1004,7 +1038,11 @@ class ChatController extends State<ChatPageWithRoom>
           eventId: eventId,
           public: AppSettings.sendPublicReadReceipts.value,
         )
-        .then((_) => _clearStaleUnreadCount(room, eventId!))
+        .then((_) {
+          _readWhy('server accepted $eventId');
+          return _clearStaleUnreadCount(room, eventId!);
+        })
+        .catchError((Object e) => _readWhy('server error: $e'))
         .whenComplete(() {
           if (_setReadMarkerEventId == eventId) _setReadMarkerEventId = null;
         });
