@@ -64,6 +64,7 @@ class ChatListHeader extends StatelessWidget implements PreferredSizeWidget {
             controller: controller.searchController,
             focusNode: controller.searchFocusNode,
             textInputAction: TextInputAction.search,
+            onSubmitted: (_) => controller.openFirstSearchMatch(),
             onChanged: (text) =>
                 controller.onSearchEnter(text, globalSearch: globalSearch),
             style: const TextStyle(fontSize: 14),

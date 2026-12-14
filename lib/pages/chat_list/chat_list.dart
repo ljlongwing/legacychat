@@ -368,6 +368,50 @@ class ChatListController extends State<ChatList>
     _coolDown = Timer(const Duration(milliseconds: 500), _search);
   }
 
+  /// LJ fork: Enter in the search box opens the top matching chat.
+  void openFirstSearchMatch() {
+    final filter = searchController.text.trim().toLowerCase();
+    if (filter.isEmpty) return;
+    final l10n = MatrixLocals(L10n.of(context));
+    final room = filteredRooms.firstWhereOrNull(
+      (r) => r.mergedDisplayname(l10n).toLowerCase().contains(filter),
+    );
+    if (room == null) return;
+    cancelSearch();
+    onChatTap(room);
+  }
+
+  /// LJ fork: desktop shortcuts. Ctrl+K = search chats; Alt+Up/Down = the
+  /// previous/next unread chat in list order.
+  bool _onShortcut(KeyEvent e) {
+    if (e is! KeyDownEvent || !mounted) return false;
+    final keys = HardwareKeyboard.instance;
+    if (keys.isControlPressed && e.logicalKey == LogicalKeyboardKey.keyK) {
+      startSearch();
+      searchController.selection = TextSelection(
+        baseOffset: 0,
+        extentOffset: searchController.text.length,
+      );
+      return true;
+    }
+    if (!keys.isAltPressed) return false;
+    final step = e.logicalKey == LogicalKeyboardKey.arrowDown
+        ? 1
+        : e.logicalKey == LogicalKeyboardKey.arrowUp
+        ? -1
+        : 0;
+    if (step == 0) return false;
+    final rooms = filteredRooms;
+    final from = rooms.indexWhere((r) => r.id == activeChat);
+    for (var i = from + step; i >= 0 && i < rooms.length; i += step) {
+      if (rooms[i].isUnreadOrInvited) {
+        onChatTap(rooms[i]);
+        break;
+      }
+    }
+    return true;
+  }
+
   void cancelSearch({bool unfocus = true}) {
     setState(() {
       searchController.clear();
@@ -492,6 +536,7 @@ class ChatListController extends State<ChatList>
   @override
   void initState() {
     _initReceiveSharingIntent();
+    HardwareKeyboard.instance.addHandler(_onShortcut);
 
     scrollController.addListener(_onScroll);
     _waitForFirstSync();
@@ -562,6 +607,7 @@ class ChatListController extends State<ChatList>
 
   @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_onShortcut);
     _intentDataStreamSubscription?.cancel();
     _intentFileStreamSubscription?.cancel();
     _callEventSubscription?.cancel();
