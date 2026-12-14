@@ -319,10 +319,9 @@ class ChatInputRow extends StatelessWidget {
                             vertical: 8.0,
                           ),
                           counter: const SizedBox.shrink(),
+                          // LJ fork: just the network name; the full sentence crowds the phone.
                           hintText: controller.room.bridgeProtocolName != null
-                              ? L10n.of(context).messageOnNetwork(
-                                  controller.room.bridgeProtocolName!,
-                                )
+                              ? controller.room.bridgeProtocolName!
                               : controller.room.encrypted
                               ? L10n.of(context).encryptedMessage
                               : L10n.of(context).unencryptedMessage,
