@@ -102,8 +102,6 @@ class ChatListViewBody extends StatelessWidget {
                 SliverList(
                   delegate: SliverChildListDelegate([
                     if (controller.isSearchMode) ...[
-                      // LJ fork: message text matches first; that's what search is for.
-                      MessageSearchResults(controller),
                       SearchTitle(
                         title: L10n.of(context).publicRooms,
                         icon: const Icon(Icons.explore_outlined),
@@ -238,6 +236,14 @@ class ChatListViewBody extends StatelessWidget {
                                   .any((r) => r.id == controller.activeChat),
                         );
                       },
+                    ),
+                  ),
+                // LJ fork: message text matches below the matching chats.
+                if (controller.isSearchMode)
+                  SliverSafeArea(
+                    top: false,
+                    sliver: SliverToBoxAdapter(
+                      child: MessageSearchResults(controller),
                     ),
                   ),
               ],
