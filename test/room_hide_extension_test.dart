@@ -2,10 +2,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/utils/room_hide_extension.dart';
 import 'package:flutter_test/flutter_test.dart';
 // ignore_for_file: depend_on_referenced_packages
 import 'package:matrix/matrix.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
@@ -108,5 +110,23 @@ void main() {
     );
     expect(room.isInboxArchived, true);
     expect(room.snoozeUntil, DateTime.fromMillisecondsSinceEpoch(5000));
+  });
+
+  test('old-message cutoff 0 notifies everything', () async {
+    SharedPreferences.setMockInitialValues({});
+    await AppSettings.init(loadWebConfigFile: false);
+    Event at(Duration ago) => Event(
+      content: {'msgtype': 'm.text', 'body': 'hi'},
+      type: EventTypes.Message,
+      eventId: '\$e',
+      senderId: '@a:example.org',
+      originServerTs: DateTime.now().subtract(ago),
+      room: roomWith(),
+    );
+    expect(isTooOldToNotify(at(const Duration(hours: 2))), true);
+    await AppSettings.oldNotifyCutoff.setItem(0);
+    expect(isTooOldToNotify(at(const Duration(days: 3))), false);
+    await AppSettings.oldNotifyCutoff.setItem(360);
+    expect(isTooOldToNotify(at(const Duration(hours: 2))), false);
   });
 }

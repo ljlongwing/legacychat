@@ -212,7 +212,11 @@ class MessageContent extends StatelessWidget {
                 ),
               ),
             );
-            if (bigEmotes || !LinkPreview.has(event)) return text;
+            if (bigEmotes ||
+                !AppSettings.linkPreviews.value ||
+                !LinkPreview.has(event)) {
+              return text;
+            }
             return Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,

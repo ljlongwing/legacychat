@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/key_verification/key_verification_dialog.dart';
 import 'package:fluffychat/utils/beautify_string_extension.dart';
@@ -31,7 +32,8 @@ Future<bool> showTrustUserInRoomDialog(BuildContext context, Room room) async {
     }
     // Our own bridge bots are trusted automatically: only the named ones,
     // not any local account whose name happens to end in "bot".
-    if (user.id.domain == room.client.userID?.domain &&
+    if (AppSettings.trustBridgeBots.value &&
+        user.id.domain == room.client.userID?.domain &&
         _bridgeBots.contains(user.id.localpart)) {
       masterKey.trustOnFirstUse();
       return true;

@@ -4,6 +4,7 @@
 
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/date_time_extension.dart';
+import 'package:fluffychat/utils/legacy_options.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -35,7 +36,8 @@ extension SavedMessages on Client {
         'room_id': event.roomId,
         'event_id': event.eventId,
         'sender': event.senderFromMemoryOrFallback.calcDisplayname(),
-        'body': body,
+        // Text only where the user allows copies on the server.
+        if (serverCopiesAllowed()) 'body': body,
         'ts': event.originServerTs.millisecondsSinceEpoch,
       });
     }
@@ -73,7 +75,8 @@ Future<void> showSavedMessages(
                       ListTile(
                         dense: true,
                         title: Text(
-                          m['body'] as String? ?? '',
+                          m['body'] as String? ??
+                              'Message (text not kept on the server; tap to open)',
                           maxLines: 3,
                           overflow: TextOverflow.ellipsis,
                         ),

@@ -9,6 +9,7 @@ import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat/gif_picker.dart';
 import 'package:fluffychat/utils/adaptive_bottom_sheet.dart';
+import 'package:fluffychat/utils/legacy_options.dart';
 import 'package:fluffychat/utils/local_sms.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/windows_autostart.dart';
@@ -131,6 +132,117 @@ class SettingsChatView extends StatelessWidget {
                 subtitle:
                     'Off: unread chats are bold with a dot; mentions still show a red count',
                 setting: AppSettings.showUnreadCounts,
+              ),
+              // LJ fork options (lib/utils/legacy_options.dart).
+              ListTile(
+                title: Text(
+                  'LegacyChat',
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.secondary,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              StatefulBuilder(
+                builder: (context, setState) {
+                  const choices = {
+                    0: 'Notify for everything',
+                    15: 'Skip messages older than 15 minutes',
+                    60: 'Skip messages older than 1 hour',
+                    360: 'Skip messages older than 6 hours',
+                    1440: 'Skip messages older than 1 day',
+                  };
+                  final now = AppSettings.oldNotifyCutoff.value;
+                  return PopupMenuButton<int>(
+                    tooltip: '',
+                    onSelected: (v) async {
+                      await AppSettings.oldNotifyCutoff.setItem(v);
+                      setState(() {});
+                    },
+                    itemBuilder: (_) => [
+                      for (final e in choices.entries)
+                        CheckedPopupMenuItem(
+                          value: e.key,
+                          checked: e.key == now,
+                          child: Text(e.value),
+                        ),
+                    ],
+                    child: ListTile(
+                      leading: const Icon(Icons.history_toggle_off_outlined),
+                      title: const Text('Notifications for old messages'),
+                      subtitle: Text(
+                        '${choices[now] ?? '$now minutes'}. Bridges load '
+                        'history as new messages; skipping old ones avoids a '
+                        'flood, but a phone offline longer than this gets that '
+                        'gap silently. This device only.',
+                      ),
+                    ),
+                  );
+                },
+              ),
+              StatefulBuilder(
+                builder: (context, setState) {
+                  const choices = {
+                    'auto':
+                        'Automatic: only on a server running the LegacyChat add-ons',
+                    'on': 'Always',
+                    'off': 'Never',
+                  };
+                  final now = AppSettings.serverCopies.value;
+                  return PopupMenuButton<String>(
+                    tooltip: '',
+                    onSelected: (v) async {
+                      await AppSettings.serverCopies.setItem(v);
+                      setState(() {});
+                    },
+                    itemBuilder: (_) => [
+                      for (final e in choices.entries)
+                        CheckedPopupMenuItem(
+                          value: e.key,
+                          checked: e.key == now,
+                          child: Text(e.value),
+                        ),
+                    ],
+                    child: ListTile(
+                      leading: const Icon(Icons.cloud_outlined),
+                      title: const Text(
+                        'Keep drafts, saved text and notes on the server',
+                      ),
+                      subtitle: Text(
+                        '${choices[now] ?? now}. They sync between devices but '
+                        'are stored unencrypted, so the server admin could read '
+                        'them, including text from encrypted chats. This device only.',
+                      ),
+                    ),
+                  );
+                },
+              ),
+              if (PlatformInfos.isWindows)
+                StatefulBuilder(
+                  builder: (context, setState) => SwitchListTile.adaptive(
+                    secondary: const Icon(Icons.close_outlined),
+                    title: const Text('Close button hides to tray'),
+                    subtitle: const Text(
+                      'Off: closing the window quits LegacyChat',
+                    ),
+                    value: WindowsCloseToTray.value,
+                    onChanged: (v) {
+                      WindowsCloseToTray.set(v);
+                      setState(() {});
+                    },
+                  ),
+                ),
+              SettingsSwitchListTile.adaptive(
+                title: 'Link previews',
+                subtitle:
+                    'Cards under messages with links. Your server fetches each link to build them.',
+                setting: AppSettings.linkPreviews,
+              ),
+              SettingsSwitchListTile.adaptive(
+                title: 'Trust bridge bots automatically',
+                subtitle:
+                    'Skip the key check for your own server\'s bridge bots (…bot accounts). Off: confirm them like anyone else.',
+                setting: AppSettings.trustBridgeBots,
               ),
               SettingsSwitchListTile.adaptive(
                 title: L10n.of(context).formattedMessages,

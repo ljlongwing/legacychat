@@ -29,6 +29,7 @@ import 'package:fluffychat/utils/emoticons.dart';
 import 'package:fluffychat/utils/error_reporter.dart';
 import 'package:fluffychat/utils/file_selector.dart';
 import 'package:fluffychat/utils/highlight_terms.dart';
+import 'package:fluffychat/utils/legacy_options.dart';
 import 'package:fluffychat/utils/local_sms.dart';
 import 'package:fluffychat/utils/matrix_live_kit_calls/matrix_live_kit_call.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/event_extension.dart';
@@ -516,9 +517,8 @@ class ChatController extends State<ChatPageWithRoom>
     final draft = pickDraft(
       prefs.getString('draft_$roomId'),
       prefs.getInt('draft_ts_$roomId') ?? 0,
-      widget
-          .room
-          .serverDraft, // initState: sendingClient (behind `room`) is set later
+      // initState: sendingClient (behind `room`) is set later.
+      serverCopiesAllowed() ? widget.room.serverDraft : null,
     );
     if (draft.isNotEmpty) {
       sendController.text = draft;
@@ -2171,6 +2171,7 @@ class ChatController extends State<ChatPageWithRoom>
       await prefs.setInt('draft_ts_$roomId', ts);
       // Server copy less often: one write per pause, not per keystroke.
       _serverDraftTimer?.cancel();
+      if (!serverCopiesAllowed()) return;
       _serverDraftTimer = Timer(
         const Duration(seconds: 3),
         () => room.putServerDraft(text, ts),

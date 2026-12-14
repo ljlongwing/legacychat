@@ -332,10 +332,20 @@ Win32Window::MessageHandler(HWND hwnd,
       }
       break;
 
-    case WM_CLOSE:
+    case WM_CLOSE: {
       SaveWindowPlacement(hwnd);
+      // Settings → "Close button hides to tray" (CloseToTray, default on).
+      DWORD to_tray = 1;
+      DWORD size = sizeof(to_tray);
+      RegGetValue(HKEY_CURRENT_USER, kPlacementKey, L"CloseToTray",
+                  RRF_RT_REG_DWORD, nullptr, &to_tray, &size);
+      if (to_tray == 0) {
+        DestroyWindow(hwnd);  // same as the tray's Quit
+        return 0;
+      }
       ShowWindow(hwnd, SW_HIDE);
       return 0;
+    }
 
     case kTrayMessage:
       if (lparam == WM_LBUTTONUP || lparam == WM_LBUTTONDBLCLK) {

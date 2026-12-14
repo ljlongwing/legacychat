@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:fluffychat/config/setting_keys.dart';
 import 'package:matrix/matrix.dart';
 
 /// Per-room account data holding the archive/block state. Stored on the
@@ -153,7 +154,12 @@ void markHiddenArchivedRoomsRead(Client client) {
 
 /// Bridges backfill history as ordinary events, which the server pushes like
 /// new messages. Anything this old is history, not something to notify about.
-/// shortcut: age is the only signal (bridges don't mark backfill); an hour
-/// leaves room for pushes delayed by Doze/no signal. Raise if one gets lost.
-bool isTooOldToNotify(Event event) =>
-    DateTime.now().difference(event.originServerTs) > const Duration(hours: 1);
+/// shortcut: age is the only signal (bridges don't mark backfill). The cutoff
+/// is a setting (default 1 h, 0 = notify everything) because a phone offline
+/// for longer gets real messages from that gap silently.
+bool isTooOldToNotify(Event event) {
+  final minutes = AppSettings.oldNotifyCutoff.value;
+  return minutes > 0 &&
+      DateTime.now().difference(event.originServerTs) >
+          Duration(minutes: minutes);
+}

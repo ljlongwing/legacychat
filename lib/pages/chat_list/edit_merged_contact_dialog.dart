@@ -5,6 +5,7 @@
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat_list/merge_contacts_dialog.dart';
 import 'package:fluffychat/utils/date_time_extension.dart';
+import 'package:fluffychat/utils/legacy_options.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/merged_contacts.dart';
 import 'package:fluffychat/utils/phone_numbers.dart';
@@ -159,15 +160,16 @@ class _EditMergedContactDialogState extends State<_EditMergedContactDialog> {
             ),
             if (ids.length < 2 && original.length > 1)
               const Text('Fewer than two chats: saving unmerges them.'),
-            TextField(
-              controller: note,
-              minLines: 2,
-              maxLines: 5,
-              decoration: const InputDecoration(
-                labelText: 'Note',
-                hintText: 'Anything to remember about them (all devices)',
+            if (serverCopiesAllowed())
+              TextField(
+                controller: note,
+                minLines: 2,
+                maxLines: 5,
+                decoration: const InputDecoration(
+                  labelText: 'Note',
+                  hintText: 'Anything to remember about them (all devices)',
+                ),
               ),
-            ),
           ],
         ),
       ),
