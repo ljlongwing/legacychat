@@ -36,13 +36,22 @@ bool isNewerVersion(String latest, String current) {
 abstract class UpdateNotifier {
   static const String versionStoreKey = 'last_known_version';
   static const String dismissedUpdateStoreKey = 'dismissed_update_version';
-  static const String _windowsInstallerAssetName = 'LegacyChat-windows-x64.zip';
 
-  /// Checks GitHub for a newer release with a Windows zip and
-  /// displays a banner with a download link. Only for Windows, as all other
-  /// platforms get updated by their store or package manager.
+  /// LJ fork: this platform's file on a GitHub release (no store or package
+  /// manager carries LegacyChat). Download opens it in the browser.
+  static String? get _assetName => PlatformInfos.isWindows
+      ? 'LegacyChat-windows-x64.zip'
+      : PlatformInfos.isAndroid
+      ? 'LegacyChat-android-arm64.apk'
+      : PlatformInfos.isLinux
+      ? 'LegacyChat-linux-x64.tar.gz'
+      : null;
+
+  /// Checks GitHub for a newer release with this platform's file and
+  /// displays a banner with a download link.
   static Future<void> showUpdateAvailableBanner(BuildContext context) async {
-    if (!PlatformInfos.isWindows || !AppSettings.checkForUpdates.value) return;
+    final assetName = _assetName;
+    if (assetName == null || !AppSettings.checkForUpdates.value) return;
 
     final scaffoldMessenger = ScaffoldMessenger.of(context);
     final l10n = L10n.of(context);
@@ -67,7 +76,7 @@ abstract class UpdateNotifier {
       );
       final installer = (release['assets'] as List)
           .cast<Map<String, Object?>>()
-          .firstWhere((asset) => asset['name'] == _windowsInstallerAssetName);
+          .firstWhere((asset) => asset['name'] == assetName);
       downloadUrl = installer['browser_download_url'] as String;
     } catch (e, s) {
       Logs().w('Unable to check for updates', e, s);
