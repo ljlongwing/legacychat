@@ -13,7 +13,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 LegacyChat is a [Matrix](https://matrix.org) chat client for people who use Matrix
 as one inbox for all their other networks (SMS, WhatsApp, Telegram, Slack, Facebook
 and more, through [mautrix](https://docs.mau.fi/bridges/) bridges). It runs on
-Windows and Android.
+Windows, Android and Linux.
 
 LegacyChat is a fork of [FluffyChat](https://github.com/krille-chan/fluffychat) by
 Christian Kußowski and contributors, and is licensed under the same
@@ -55,8 +55,18 @@ refetch storms and notifications that don't clear.
 
 ## Install
 
-Download the latest Windows zip or Android APK from
-[Releases](https://github.com/ljlongwing/legacychat/releases).
+Download from [Releases](https://github.com/ljlongwing/legacychat/releases):
+
+- **Windows:** `LegacyChat-Setup-<version>.exe`, an installer that needs no admin
+  rights and adds a Start menu entry and an uninstaller. Or the **no-install zip**
+  `LegacyChat-windows-x64.zip`: unzip anywhere and run `LegacyChat.exe`. Either way
+  your account and chats are stored in your Windows profile, not next to the program,
+  so the zip is not a portable app for carrying your account around.
+- **Android:** `LegacyChat-android-arm64.apk` (64-bit ARM phones).
+- **Linux:** `LegacyChat-linux-x64.tar.gz`. Unpack and run `legacychat`. Needs GTK 3,
+  libsecret and WebKitGTK 4.1, which most desktop distributions already have.
+
+The app tells you when a new version is out (Settings → Check for updates).
 
 ## Build
 
@@ -66,6 +76,7 @@ LegacyChat builds like FluffyChat ([Flutter](https://flutter.dev) 3.x):
 flutter pub get
 flutter build windows --release
 flutter build apk --release --target-platform android-arm64
+flutter build linux --release
 ```
 
 The Windows build also needs Rust and NASM on the PATH (for the encryption library).
