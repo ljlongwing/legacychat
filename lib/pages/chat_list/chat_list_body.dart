@@ -14,6 +14,7 @@ import 'package:fluffychat/pages/chat_list/message_search_results.dart';
 import 'package:fluffychat/pages/chat_list/pinned_chats_row.dart';
 import 'package:fluffychat/pages/chat_list/search_title.dart';
 import 'package:fluffychat/pages/chat_list/space_view.dart';
+import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/merged_contacts.dart';
 import 'package:fluffychat/utils/stream_extension.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/public_room_dialog.dart';
@@ -71,11 +72,20 @@ class ChatListViewBody extends StatelessWidget {
           .where((s) => s.hasRoomUpdate || (s.accountData?.isNotEmpty ?? false))
           .rateLimit(const Duration(seconds: 1)),
       builder: (context, _) {
+        final l10n = MatrixLocals(L10n.of(context));
         final rooms = controller.filteredRooms
             .where(
               (room) =>
-                  !AppSettings.hideRoomsInSpaces.value ||
-                  spaceDelegateCandidates[room.id] == null,
+                  (!AppSettings.hideRoomsInSpaces.value ||
+                      spaceDelegateCandidates[room.id] == null) &&
+                  // LJ fork: drop non-matches here, not as zero-height rows:
+                  // those made the list build every chat (~1000) and leaving
+                  // search froze for seconds tearing them down.
+                  (filter.isEmpty ||
+                      room
+                          .mergedDisplayname(l10n)
+                          .toLowerCase()
+                          .contains(filter)),
             )
             .toList();
         // LJ fork: pinned chats move out of the list into an avatar grid.
