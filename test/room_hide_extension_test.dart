@@ -87,4 +87,26 @@ void main() {
       true,
     );
   });
+
+  test('snooze choices land in the future at sensible times', () {
+    final wed = DateTime(2026, 12, 16, 22, 30); // a Wednesday night
+    final c = {for (final (l, t) in snoozeChoices(wed)) l: t};
+    expect(c['1 hour'], DateTime(2026, 12, 16, 23, 30));
+    expect(c['Tomorrow 8 AM'], DateTime(2026, 12, 17, 8));
+    expect(c['Monday 8 AM'], DateTime(2026, 12, 21, 8));
+    // on a Monday, "Monday" means next week
+    final mon = {
+      for (final (l, t) in snoozeChoices(DateTime(2026, 12, 21, 9))) l: t,
+    };
+    expect(mon['Monday 8 AM'], DateTime(2026, 12, 28, 8));
+  });
+
+  test('snoozed room is archived with a wake time', () {
+    final room = roomWith(
+      hide: {'archived_at': 1000, 'snooze_until': 5000},
+      lastTs: 1000,
+    );
+    expect(room.isInboxArchived, true);
+    expect(room.snoozeUntil, DateTime.fromMillisecondsSinceEpoch(5000));
+  });
 }

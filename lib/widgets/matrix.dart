@@ -311,6 +311,7 @@ class MatrixState extends State<Matrix> {
         flutterLocalNotificationsPlugin,
       );
       markHiddenArchivedRoomsRead(c);
+      wakeSnoozedRooms(c);
       // LJ fork: keep the launcher badge in step while the app is running.
       updateAppBadge(unreadMessageCount(c.rooms));
     });

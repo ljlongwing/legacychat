@@ -39,6 +39,7 @@ import 'package:flutter_callkit_incoming/entities/entities.dart';
 import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
 import 'package:flutter_shortcuts_new/flutter_shortcuts_new.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:livekit_client/livekit_client.dart' as lk;
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart' as sdk;
@@ -714,6 +715,21 @@ class ChatListController extends State<ChatList>
             ),
           ),
           PopupMenuItem(
+            value: ChatContextAction.snooze,
+            child: Row(
+              mainAxisSize: .min,
+              children: [
+                const Icon(Icons.snooze_outlined),
+                const SizedBox(width: 12),
+                Text(
+                  room.snoozeUntil == null
+                      ? 'Snooze…'
+                      : 'Unsnooze (was until ${DateFormat('E h:mm a').format(room.snoozeUntil!)})',
+                ),
+              ],
+            ),
+          ),
+          PopupMenuItem(
             value: ChatContextAction.blockChat,
             child: Row(
               mainAxisSize: .min,
@@ -978,6 +994,27 @@ class ChatListController extends State<ChatList>
               forAll((r) => r.setInboxArchived(!room.isInboxArchived)),
         );
         if (result.error == null) _closeIfOpen(room);
+        return;
+      case ChatContextAction.snooze:
+        DateTime? until;
+        if (room.snoozeUntil == null) {
+          until = await showModalActionPopup<DateTime>(
+            context: context,
+            title: 'Snooze until',
+            actions: [
+              for (final (label, at) in snoozeChoices(DateTime.now()))
+                AdaptiveModalAction(label: label, value: at),
+            ],
+          );
+          if (until == null || !mounted) return;
+        }
+        final result = await showFutureLoadingDialog(
+          context: context,
+          future: () => forAll(
+            (r) => r.setInboxArchived(until != null, snoozeUntil: until),
+          ),
+        );
+        if (result.error == null && until != null) _closeIfOpen(room);
         return;
       case ChatContextAction.blockChat:
         final result = await showFutureLoadingDialog(
@@ -1385,6 +1422,7 @@ enum ChatContextAction {
   addToSpace,
   block,
   archive,
+  snooze,
   blockChat,
   merge,
   chooseImage,

@@ -26,12 +26,18 @@ extension RoomHideExtension on Room {
 
   bool get isHiddenFromInbox => isBlocked || isInboxArchived;
 
+  /// Snoozed: archived, and brought back (marked unread) at this time.
+  DateTime? get snoozeUntil {
+    final ms = _hide.tryGet<int>('snooze_until');
+    return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
+  }
+
   Future<void> _setHide(Map<String, Object?> content) async {
     final userId = client.userID!;
     await client.setAccountDataPerRoom(userId, id, _hideKey, content);
   }
 
-  Future<void> setInboxArchived(bool archived) async {
+  Future<void> setInboxArchived(bool archived, {DateTime? snoozeUntil}) async {
     final content = Map<String, Object?>.of(_hide);
     if (archived) {
       // LJ fork: archiving marks the chat read, so it can't count anywhere.
@@ -43,8 +49,14 @@ extension RoomHideExtension on Room {
       // The last message's own timestamp, so client/server clock skew can't
       // hide a reply that arrives seconds later.
       content['archived_at'] = _lastTs;
+      if (snoozeUntil != null) {
+        content['snooze_until'] = snoozeUntil.millisecondsSinceEpoch;
+      } else {
+        content.remove('snooze_until');
+      }
     } else {
       content.remove('archived_at');
+      content.remove('snooze_until');
     }
     await _setHide(content);
   }
@@ -64,6 +76,39 @@ extension RoomHideExtension on Room {
 }
 
 final _markingRead = <String>{};
+final _waking = <String>{};
+
+/// Snooze choices: later today, tomorrow morning, next Monday morning.
+List<(String, DateTime)> snoozeChoices(DateTime now) {
+  DateTime at8(DateTime d) => DateTime(d.year, d.month, d.day, 8);
+  final tomorrow = at8(now.add(const Duration(days: 1)));
+  final monday = at8(now.add(Duration(days: 8 - now.weekday)));
+  return [
+    ('1 hour', now.add(const Duration(hours: 1))),
+    ('3 hours', now.add(const Duration(hours: 3))),
+    ('Tomorrow 8 AM', tomorrow),
+    ('Monday 8 AM', monday),
+  ];
+}
+
+/// LJ fork: bring snoozed chats back, marked unread, once their time is up.
+/// shortcut: runs on sync, so the phone only wakes a chat when the app syncs
+/// (no push at the snooze time); add a delayed event if that's not enough.
+void wakeSnoozedRooms(Client client) {
+  final now = DateTime.now();
+  for (final room in client.rooms) {
+    final until = room.snoozeUntil;
+    if (until == null || until.isAfter(now) || !_waking.add(room.id)) continue;
+    // A newer message already brought it back: just drop the snooze.
+    final stillHidden = room.isInboxArchived;
+    room
+        .setInboxArchived(false)
+        .then((_) => stillHidden ? room.markUnread(true) : null)
+        .catchError((e) => Logs().w('Waking snoozed room failed', e))
+        .whenComplete(() => _waking.remove(room.id));
+  }
+}
+
 // Once per app run, so a receipt that doesn't stick can't loop every sync.
 final _triedNeverRead = <String>{};
 
