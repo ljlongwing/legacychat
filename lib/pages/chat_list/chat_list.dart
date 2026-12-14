@@ -28,6 +28,7 @@ import 'package:fluffychat/utils/room_bridge_extension.dart';
 import 'package:fluffychat/utils/room_hide_extension.dart';
 import 'package:fluffychat/utils/show_scaffold_dialog.dart';
 import 'package:fluffychat/utils/show_update_snackbar.dart';
+import 'package:fluffychat/utils/waiting_on_me.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_modal_action_popup.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_text_input_dialog.dart';
@@ -52,7 +53,16 @@ import '../../utils/message_search.dart';
 import '../../utils/url_launcher.dart';
 import '../../widgets/matrix.dart';
 
-enum ActiveFilter { allChats, unread, groups, messages, archived, blocked, tag }
+enum ActiveFilter {
+  allChats,
+  unread,
+  waitingOnMe,
+  groups,
+  messages,
+  archived,
+  blocked,
+  tag,
+}
 
 extension LocalizedActiveFilter on ActiveFilter {
   String toLocalizedString(BuildContext context) {
@@ -65,6 +75,8 @@ extension LocalizedActiveFilter on ActiveFilter {
         return L10n.of(context).unread;
       case ActiveFilter.groups:
         return L10n.of(context).groups;
+      case ActiveFilter.waitingOnMe:
+        return 'Waiting on me';
       case ActiveFilter.archived:
         return L10n.of(context).archivedChats;
       case ActiveFilter.blocked:
@@ -193,6 +205,9 @@ class ChatListController extends State<ChatList>
       case ActiveFilter.unread:
         return (room) =>
             !room.isHiddenFromInbox && !room.isSpace && room.isUnreadOrInvited;
+      case ActiveFilter.waitingOnMe:
+        final now = DateTime.now();
+        return (room) => !room.isHiddenFromInbox && isWaitingOnMe(room, now);
       case ActiveFilter.archived:
         return (room) => room.isInboxArchived && !room.isBlocked;
       case ActiveFilter.blocked:

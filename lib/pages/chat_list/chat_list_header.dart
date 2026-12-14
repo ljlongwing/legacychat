@@ -237,6 +237,7 @@ class _ChatFilterPill extends StatelessWidget {
     final filters = [
       ActiveFilter.allChats,
       ActiveFilter.unread,
+      ActiveFilter.waitingOnMe,
       ActiveFilter.groups,
       ActiveFilter.messages,
     ];
