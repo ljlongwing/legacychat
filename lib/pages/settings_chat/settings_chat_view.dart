@@ -12,9 +12,11 @@ import 'package:fluffychat/utils/adaptive_bottom_sheet.dart';
 import 'package:fluffychat/utils/legacy_options.dart';
 import 'package:fluffychat/utils/local_sms.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
+import 'package:fluffychat/utils/private_search/private_search.dart';
 import 'package:fluffychat/utils/windows_autostart.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_text_input_dialog.dart';
 import 'package:fluffychat/widgets/layouts/max_width_body.dart';
+import 'package:fluffychat/widgets/matrix.dart';
 import 'package:fluffychat/widgets/settings_switch_list_tile.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -140,6 +142,19 @@ class SettingsChatView extends StatelessWidget {
                   style: TextStyle(
                     color: Theme.of(context).colorScheme.secondary,
                     fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              ValueListenableBuilder<String>(
+                valueListenable: PrivateSearch.of(
+                  Matrix.of(context).client,
+                ).status,
+                builder: (context, status, _) => ListTile(
+                  leading: const Icon(Icons.manage_search_outlined),
+                  title: const Text('Private message search'),
+                  subtitle: Text(
+                    '$status\nYour devices index messages; the server only '
+                    'stores scrambled tokens and can\'t read your messages.',
                   ),
                 ),
               ),

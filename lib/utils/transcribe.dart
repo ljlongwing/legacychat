@@ -2,36 +2,53 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'dart:async';
 import 'dart:convert';
 
+import 'package:fluffychat/utils/private_search/private_search.dart';
 import 'package:matrix/matrix.dart';
 
-/// LJ fork: voice message → text via /_lj/transcribe (matrix-search on
-/// dockervm → Whisper). The audio is decrypted here first, so it works in
-/// encrypted chats too. Only on LJ's homeserver.
+/// LJ fork: voice message → text via the server add-on's /_lj/transcribe
+/// (→ a Whisper server). The audio is decrypted here first, so it works in
+/// encrypted chats too, and the server hears it.
 // shortcut: transcripts are cached for this app run only; persist if re-asking gets annoying.
 final _cache = <String, Future<String>>{};
 
-/// Whether the homeserver runs LJ's /_lj services (checked once per run);
-/// other servers never see the Transcribe button.
+/// Whether the homeserver runs the LegacyChat server add-on's Transcribe
+/// (checked once per run); other servers never see the Transcribe button.
 bool transcribeAvailable = false;
 bool _probed = false;
 
+/// Asks the add-on what it offers (GET /_lj/status) and starts what's there:
+/// Transcribe and private search. Retried on later syncs until it answers.
 Future<void> probeTranscribe(Client client) async {
-  if (_probed || client.homeserver == null) return;
+  if (client.homeserver == null) return;
+  if (_probed) {
+    // Private search may still be waiting for the key backup to unlock.
+    if (_bindex) unawaited(PrivateSearch.of(client).start());
+    return;
+  }
   _probed = true;
   try {
     final resp = await client.httpClient
         .get(
-          client.homeserver!.resolve('/_lj/search/status'),
+          client.homeserver!.resolve('/_lj/status'),
           headers: {'Authorization': 'Bearer ${client.accessToken}'},
         )
         .timeout(const Duration(seconds: 15));
-    transcribeAvailable = resp.statusCode == 200;
+    if (resp.statusCode != 200) return;
+    final features =
+        (jsonDecode(utf8.decode(resp.bodyBytes))['features'] as List? ??
+        const []);
+    transcribeAvailable = features.contains('transcribe');
+    _bindex = features.contains('bindex');
+    if (_bindex) unawaited(PrivateSearch.of(client).start());
   } catch (_) {
     _probed = false; // offline: try again on a later sync
   }
 }
+
+bool _bindex = false;
 
 Future<String> transcribeVoice(Event event) =>
     _cache[event.eventId] ??= _transcribe(event).catchError((Object e) {

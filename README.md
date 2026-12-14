@@ -33,7 +33,7 @@ project.
 - Archive and block chats without leaving them; archived chats come back on a new message
 - Pinned chats as an avatar grid, drag to reorder, custom pictures
 - Denser chat list, one filter dropdown, search across inbox and archive
-- Optional full-text search of message contents (needs a server-side index)
+- Optional private search of message contents, encrypted chats included; the server can't read your messages (needs the [server add-on](server-addon/README.md))
 
 **Messages**
 - Right-click: copy, copy with timestamp, copy link
@@ -41,6 +41,7 @@ project.
 - Hover for each message's time, reply/react bar with your most-used reactions
 - Search results jump to the message and highlight the words
 - GIFs animate in the chat; GIF search tab (KLIPY) in the emoji panel
+- Voice message transcripts (needs the [server add-on](server-addon/README.md))
 
 **Windows**
 - Tray icon, single instance, remembers size and monitor
@@ -69,14 +70,30 @@ flutter build apk --release --target-platform android-arm64
 
 The Windows build also needs Rust and NASM on the PATH (for the encryption library).
 
-GIF search uses [KLIPY](https://klipy.com/). Bake a key into your build with
-`--dart-define=KLIPY_API_KEY=<key>`, or let each user paste their own (see
-[GIF search key](#gif-search-key)). Without a key the GIFs tab is hidden.
+The Android build needs a Firebase project's `android/app/google-services.json`
+for push without UnifiedPush; set your own push relay in
+`lib/config/setting_keys.dart` (`pushNotificationsGatewayUrl`), see
+[push-gateway/](push-gateway/worker.js). The Windows installer is built with
+[Inno Setup](https://jrsoftware.org/isinfo.php) from
+`windows/installer/legacychat.iss`.
+
+## Server add-on and homeserver settings
+
+LegacyChat works with any Matrix homeserver. A few features need something
+extra on the server; without it they are hidden:
+
+| Feature | Needs |
+|---|---|
+| Private message search (encrypted chats too) | the [LegacyChat server add-on](server-addon/README.md) |
+| Voice message Transcribe | the add-on + a Whisper speech-to-text server |
+| GIF search without a personal key | the add-on + a KLIPY API key on the server |
+| Send later | Synapse: `max_event_delay_duration` set (e.g. `365d`) |
+| Unread badge counts messages, not chats | Synapse: `push: { group_unread_count_by_room: false }` |
 
 ## GIF search key
 
-The GIFs tab in the emoji panel needs a free KLIPY API key. If your copy of
-LegacyChat came with one built in, you don't need to do anything. To use your own:
+The GIFs tab appears when your homeserver's add-on offers GIF search, or when
+you enter your own free KLIPY API key:
 
 1. Sign up at [klipy.com/join](https://klipy.com/join), then open the
    [Partner Panel](https://partner.klipy.com/).
@@ -84,7 +101,7 @@ LegacyChat came with one built in, you don't need to do anything. To use your ow
    description, accept the API terms and submit.
 3. Under **API Keys**, copy the key.
 4. In LegacyChat, open **Settings → Chat → GIF search key (KLIPY)**, paste the key and
-   tap OK. Clear the field to go back to the built-in key.
+   tap OK. Clear the field to stop using your own key.
 
 New keys are test keys with a rate limit, which is plenty for personal use. If you
 need more, request production access in the Partner Panel (free).

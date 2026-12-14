@@ -1,0 +1,24 @@
+# LegacyChat server add-on. Copy next to your homeserver's compose file, adjust,
+# then: docker build -t legacychat-addon /path/to/legacychat/server-addon
+#       docker compose up -d
+services:
+  legacychat-addon:
+    image: legacychat-addon
+    restart: unless-stopped
+    environment:
+      # Homeserver client API as this container reaches it.
+      HOMESERVER_URL: http://synapse:8008
+      # Its own database (can live in the homeserver's Postgres server).
+      DATABASE_URL: postgres://legacychat:${LEGACYCHAT_DB_PASSWORD}@postgres/legacychat?sslmode=disable
+      # Optional: voice message Transcribe (a Wyoming faster-whisper server).
+      # WHISPER_ADDR: whisper:10300
+      # Optional: GIF search for all users without their own key.
+      # KLIPY_API_KEY: ${KLIPY_API_KEY}
+    ports:
+      - "8089:8089"   # or only expose it to your reverse proxy's network
+
+  # Optional speech-to-text for Transcribe:
+  # whisper:
+  #   image: rhasspy/wyoming-whisper
+  #   command: --model small-int8 --language en
+  #   restart: unless-stopped
