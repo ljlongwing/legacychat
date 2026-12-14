@@ -23,6 +23,7 @@ import 'package:fluffychat/pages/chat/trust_user_key_dialog.dart';
 import 'package:fluffychat/pages/chat/utils/web_file_to_x_file.dart';
 import 'package:fluffychat/pages/chat_details/chat_details.dart';
 import 'package:fluffychat/utils/adaptive_bottom_sheet.dart';
+import 'package:fluffychat/utils/draft_sync.dart';
 import 'package:fluffychat/utils/emoticons.dart';
 import 'package:fluffychat/utils/error_reporter.dart';
 import 'package:fluffychat/utils/file_selector.dart';
@@ -510,8 +511,12 @@ class ChatController extends State<ChatPageWithRoom>
 
   void _loadDraft() {
     final prefs = Matrix.of(context).store;
-    final draft = prefs.getString('draft_$roomId');
-    if (draft != null && draft.isNotEmpty) {
+    final draft = pickDraft(
+      prefs.getString('draft_$roomId'),
+      prefs.getInt('draft_ts_$roomId') ?? 0,
+      room.serverDraft,
+    );
+    if (draft.isNotEmpty) {
       sendController.text = draft;
     }
   }
@@ -1084,9 +1089,7 @@ class ChatController extends State<ChatPageWithRoom>
     if (sendController.text.trim().isEmpty) return;
     final withEmoji = convertEmoticons(sendController.text);
     if (withEmoji != sendController.text) sendController.text = withEmoji;
-    _storeInputTimeoutTimer?.cancel();
-    final prefs = Matrix.of(context).store;
-    prefs.remove('draft_$roomId');
+    _clearDraft();
     var parseCommands = true;
 
     final commandMatch = RegExp(r'^\/(\w+)').firstMatch(sendController.text);
@@ -2066,8 +2069,7 @@ class ChatController extends State<ChatPageWithRoom>
       future: () => room.scheduleText(text, at),
     );
     if (result.error != null || !mounted) return;
-    _storeInputTimeoutTimer?.cancel();
-    Matrix.of(context).store.remove('draft_$roomId');
+    _clearDraft();
     setState(() {
       sendController.clear();
       _inputTextIsEmpty = true;
@@ -2111,6 +2113,18 @@ class ChatController extends State<ChatPageWithRoom>
   }
 
   Timer? _storeInputTimeoutTimer;
+  Timer? _serverDraftTimer;
+
+  void _clearDraft() {
+    _storeInputTimeoutTimer?.cancel();
+    _serverDraftTimer?.cancel();
+    final prefs = Matrix.of(context).store;
+    final ts = DateTime.now().millisecondsSinceEpoch;
+    prefs.remove('draft_$roomId');
+    prefs.setInt('draft_ts_$roomId', ts);
+    if (room.serverDraft?.$1.isNotEmpty ?? false) room.putServerDraft('', ts);
+  }
+
   static const Duration _storeInputTimeout = Duration(milliseconds: 500);
 
   double? inputBarHeight;
@@ -2139,7 +2153,15 @@ class ChatController extends State<ChatPageWithRoom>
     _storeInputTimeoutTimer?.cancel();
     _storeInputTimeoutTimer = Timer(_storeInputTimeout, () async {
       final prefs = Matrix.of(context).store;
+      final ts = DateTime.now().millisecondsSinceEpoch;
       await prefs.setString('draft_$roomId', text);
+      await prefs.setInt('draft_ts_$roomId', ts);
+      // Server copy less often: one write per pause, not per keystroke.
+      _serverDraftTimer?.cancel();
+      _serverDraftTimer = Timer(
+        const Duration(seconds: 3),
+        () => room.putServerDraft(text, ts),
+      );
     });
     if (text.endsWith(' ') && Matrix.of(context).hasComplexBundles) {
       final clients = currentRoomBundle;
