@@ -1,0 +1,38 @@
+# LJ fork: Linux x64 build. Runs on every published release (asset
+# LegacyChat-linux-x64.tar.gz) and by hand (artifact only, for testing).
+# Public builds carry no KLIPY key: GIF search needs the user's own key.
+name: Linux build
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.release.tag_name || github.ref }}
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y curl clang cmake ninja-build pkg-config libgtk-3-dev libblkid-dev liblzma-dev libjsoncpp-dev cmake-data libsecret-1-dev libsecret-1-0 librhash1 libssl-dev libwebkit2gtk-4.1-dev
+      - name: Install Flutter
+        run: git clone --depth 1 --branch "$(jq -r .flutter .fvmrc)" https://github.com/flutter/flutter.git
+      - uses: dtolnay/rust-toolchain@stable
+      - run: ./flutter/bin/flutter pub get
+      - run: ./flutter/bin/flutter build linux --release
+      - name: Archive
+        run: tar -czf LegacyChat-linux-x64.tar.gz -C build/linux/x64/release/bundle .
+      - uses: actions/upload-artifact@v7
+        with:
+          name: LegacyChat-linux-x64
+          path: LegacyChat-linux-x64.tar.gz
+      - name: Attach to release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" LegacyChat-linux-x64.tar.gz --clobber -R "${{ github.repository }}"
