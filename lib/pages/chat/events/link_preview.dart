@@ -75,6 +75,9 @@ class _LinkPreviewState extends State<LinkPreview> {
   }
 
   Widget? _image(Map<String, Object?> p) {
+    // Flutter can't draw SVG (often just a site logo); skip rather than show a
+    // broken box.
+    if ('${p['og:image:type']}'.contains('svg')) return null;
     final enc = p['beeper:image:encryption'];
     if (enc is Map && enc['url'] is String) {
       final e = widget.event;
@@ -89,6 +92,7 @@ class _LinkPreviewState extends State<LinkPreview> {
         ),
         isThumbnail: false,
         fit: BoxFit.cover,
+        placeholder: (_) => const SizedBox.shrink(),
       );
     }
     final img = p['og:image'];
@@ -97,6 +101,7 @@ class _LinkPreviewState extends State<LinkPreview> {
         uri: Uri.parse(img),
         isThumbnail: false,
         fit: BoxFit.cover,
+        placeholder: (_) => const SizedBox.shrink(),
       );
     }
     return null;
