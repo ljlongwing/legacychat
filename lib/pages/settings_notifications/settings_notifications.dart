@@ -6,12 +6,14 @@
 import 'dart:convert';
 
 import 'package:fluffychat/config/app_config.dart';
+import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/settings_notifications/push_rule_extensions.dart';
 import 'package:fluffychat/utils/localized_exception_extension.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/adaptive_dialog_action.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_modal_action_popup.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
+import 'package:fluffychat/widgets/adaptive_dialogs/show_text_input_dialog.dart';
 import 'package:fluffychat/widgets/future_loading_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
@@ -94,6 +96,56 @@ class SettingsNotificationsController extends State<SettingsNotifications> {
         });
       }
     }
+  }
+
+  /// LJ fork: a server-side keyword rule, so every device alerts on it, even
+  /// in muted chats (content rules beat per-chat rules) and in quiet hours.
+  Future<void> addKeywordAlert() async {
+    final word = (await showTextInputDialog(
+      context: context,
+      title: 'Add keyword alert',
+      message:
+          'Notify me when a message contains this word, even in muted chats.',
+      hintText: 'e.g. your name',
+    ))?.trim();
+    if (word == null || word.isEmpty || !mounted) return;
+    await showFutureLoadingDialog(
+      context: context,
+      future: () => Matrix.of(context).client.setPushRule(
+        PushRuleKind.content,
+        word.toLowerCase().replaceAll('.', '_'),
+        [
+          'notify',
+          {'set_tweak': 'sound', 'value': 'default'},
+          {'set_tweak': 'highlight'},
+        ],
+        pattern: word,
+      ),
+    );
+  }
+
+  Future<void> setQuietHours() async {
+    final from = await showTimePicker(
+      context: context,
+      helpText: 'Quiet from',
+      initialTime: const TimeOfDay(hour: 22, minute: 0),
+    );
+    if (from == null || !mounted) return;
+    final to = await showTimePicker(
+      context: context,
+      helpText: 'Quiet until',
+      initialTime: const TimeOfDay(hour: 7, minute: 0),
+    );
+    if (to == null) return;
+    await AppSettings.quietHoursFrom.setItem(from.hour * 60 + from.minute);
+    await AppSettings.quietHoursTo.setItem(to.hour * 60 + to.minute);
+    setState(() {});
+  }
+
+  Future<void> clearQuietHours() async {
+    await AppSettings.quietHoursFrom.setItem(-1);
+    await AppSettings.quietHoursTo.setItem(-1);
+    setState(() {});
   }
 
   Future<void> editPushRule(PushRule rule, PushRuleKind kind) async {

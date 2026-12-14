@@ -44,6 +44,9 @@ enum AppSettings<T> {
   showUnreadCounts<bool>('io.github.ljlongwing.show_unread_counts', false),
   // LJ fork: per-device notification switch (local only; push rules stay account-wide).
   deviceNotifications<bool>('io.github.ljlongwing.device_notifications', true),
+  // LJ fork: per-device quiet hours, minutes after midnight, -1 = off.
+  quietHoursFrom<int>('io.github.ljlongwing.quiet_hours_from', -1),
+  quietHoursTo<int>('io.github.ljlongwing.quiet_hours_to', -1),
   // LJ fork: speak incoming messages (driving): all chats, or these room ids (JSON list).
   autoReadAloud<bool>('io.github.ljlongwing.auto_read_aloud', false),
   autoReadRooms<String>('io.github.ljlongwing.auto_read_rooms', '[]'),

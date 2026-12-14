@@ -80,6 +80,44 @@ class SettingsNotificationsView extends StatelessWidget {
                         'Only affects this device. The switches below apply to all your devices.',
                     setting: AppSettings.deviceNotifications,
                   ),
+                  Builder(
+                    builder: (context) {
+                      final from = AppSettings.quietHoursFrom.value;
+                      final to = AppSettings.quietHoursTo.value;
+                      String hm(int m) => TimeOfDay(
+                        hour: m ~/ 60,
+                        minute: m % 60,
+                      ).format(context);
+                      final on = from >= 0 && to >= 0;
+                      return ListTile(
+                        leading: const Icon(Icons.bedtime_outlined),
+                        title: const Text('Quiet hours on this device'),
+                        subtitle: Text(
+                          on
+                              ? '${hm(from)} – ${hm(to)}. Mentions and keyword alerts still come through.'
+                              : 'Off',
+                        ),
+                        onTap: controller.setQuietHours,
+                        trailing: on
+                            ? IconButton(
+                                icon: const Icon(Icons.close),
+                                tooltip: 'Turn off',
+                                onPressed: controller.clearQuietHours,
+                              )
+                            : null,
+                      );
+                    },
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.notification_add_outlined),
+                    title: const Text('Add keyword alert'),
+                    subtitle: const Text(
+                      'All devices. Keywords are listed below; use More on one to remove it.',
+                    ),
+                    onTap: controller.isLoading
+                        ? null
+                        : controller.addKeywordAlert,
+                  ),
                   if (PlatformInfos.isAndroid)
                     SettingsSwitchListTile.adaptive(
                       title: 'Read new messages aloud',

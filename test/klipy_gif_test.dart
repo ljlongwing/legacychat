@@ -7,12 +7,18 @@ void main() {
       'type': 'gif',
       'title': 'Nice',
       'file': {
-        'sm': {'webp': {'url': 'p.webp'}},
-        'md': {'gif': {'url': 's.gif', 'width': 320, 'height': 240}},
+        'sm': {
+          'webp': {'url': 'p.webp'},
+        },
+        'md': {
+          'gif': {'url': 's.gif', 'width': 320, 'height': 240},
+        },
       },
     })!;
-    expect([gif.previewUrl, gif.sendUrl, gif.width, gif.height],
-        ['p.webp', 's.gif', 320, 240]);
+    expect(
+      [gif.previewUrl, gif.sendUrl, gif.width, gif.height],
+      ['p.webp', 's.gif', 320, 240],
+    );
     expect(KlipyGif.fromJson({'type': 'ad'}), isNull);
     expect(KlipyGif.fromJson({'title': 'no file'}), isNull);
   });

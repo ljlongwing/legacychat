@@ -19,6 +19,7 @@ import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/notification_avatar_extension.dart';
 import 'package:fluffychat/utils/notification_background_handler.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
+import 'package:fluffychat/utils/quiet_hours.dart';
 import 'package:fluffychat/utils/read_aloud.dart';
 import 'package:fluffychat/utils/room_hide_extension.dart';
 import 'package:fluffychat/utils/start_push_foreground_service.dart';
@@ -190,6 +191,10 @@ Future<void> _tryPushHelper(
 
   if (!AppSettings.deviceNotifications.value) {
     Logs().i('Push helper: notifications are off on this device.');
+    return;
+  }
+  if (quietNow(client, event)) {
+    Logs().i('Push helper: quiet hours on this device.');
     return;
   }
 
