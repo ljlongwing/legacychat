@@ -20,6 +20,7 @@ import 'package:fluffychat/utils/account_config.dart';
 import 'package:fluffychat/utils/matrix_live_kit_calls/matrix_live_kit_call.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/room_bridge_extension.dart';
+import 'package:fluffychat/utils/saved_messages.dart';
 import 'package:fluffychat/widgets/chat_settings_popup_menu.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 import 'package:fluffychat/widgets/mxc_image.dart';
@@ -218,6 +219,27 @@ class ChatView extends StatelessWidget {
                                     ],
                                   ),
                                 ),
+                              PopupMenuItem(
+                                onTap: controller.toggleSavedSelected,
+                                value: null,
+                                child: Row(
+                                  mainAxisSize: .min,
+                                  children: [
+                                    const Icon(Icons.bookmark_outline),
+                                    const SizedBox(width: 12),
+                                    Text(
+                                      controller.room.client.isSaved(
+                                            controller
+                                                .selectedEvents
+                                                .single
+                                                .eventId,
+                                          )
+                                          ? 'Unsave message'
+                                          : 'Save message',
+                                    ),
+                                  ],
+                                ),
+                              ),
                               if (PlatformInfos.isAndroid)
                                 PopupMenuItem(
                                   onTap: controller.readSelectedAloud,

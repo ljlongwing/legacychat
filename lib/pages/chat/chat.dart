@@ -15,6 +15,7 @@ import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat/chat_view.dart';
 import 'package:fluffychat/pages/chat/event_info_dialog.dart';
+import 'package:fluffychat/pages/chat/events/message_copy_menu.dart';
 import 'package:fluffychat/pages/chat/gif_picker.dart';
 import 'package:fluffychat/pages/chat/input_bar.dart';
 import 'package:fluffychat/pages/chat/send_later_dialog.dart';
@@ -38,6 +39,7 @@ import 'package:fluffychat/utils/ogg_opus_remuxer.dart';
 import 'package:fluffychat/utils/other_party_can_receive.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/read_aloud.dart';
+import 'package:fluffychat/utils/saved_messages.dart';
 import 'package:fluffychat/utils/scheduled_messages.dart';
 import 'package:fluffychat/utils/show_scaffold_dialog.dart';
 import 'package:fluffychat/utils/user_idle.dart';
@@ -1877,6 +1879,15 @@ class ChatController extends State<ChatPageWithRoom>
       ..selection = TextSelection.fromPosition(
         TextPosition(offset: sendController.text.length),
       );
+  }
+
+  void toggleSavedSelected() {
+    final event = selectedEvents.single;
+    room.client.toggleSaved(
+      event,
+      copyText(event.getDisplayEvent(timeline!).body),
+    );
+    clearSelectedEvents();
   }
 
   void clearSelectedEvents() {

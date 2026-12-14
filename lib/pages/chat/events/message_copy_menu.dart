@@ -1,4 +1,5 @@
 import 'package:fluffychat/utils/date_time_extension.dart';
+import 'package:fluffychat/utils/saved_messages.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
@@ -48,6 +49,15 @@ List<ContextMenuButtonItem> messageCopyItems(
         '[${event.originServerTs.localizedDetailedTime(context)}] '
         '${event.senderFromMemoryOrFallback.calcDisplayname()}: $body',
       ),
+    ),
+    ContextMenuButtonItem(
+      label: event.room.client.isSaved(event.eventId)
+          ? 'Unsave message'
+          : 'Save message',
+      onPressed: () {
+        hideMenu();
+        event.room.client.toggleSaved(event, body);
+      },
     ),
     for (final link in links.take(3))
       ContextMenuButtonItem(

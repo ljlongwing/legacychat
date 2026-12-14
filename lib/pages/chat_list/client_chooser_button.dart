@@ -5,6 +5,7 @@
 
 import 'package:async/async.dart';
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/utils/saved_messages.dart';
 import 'package:fluffychat/widgets/avatar.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 import 'package:go_router/go_router.dart';
@@ -47,6 +48,16 @@ class ClientChooserButton extends StatelessWidget {
             Icon(Icons.adaptive.share_outlined),
             const SizedBox(width: 18),
             Text(L10n.of(context).inviteContact),
+          ],
+        ),
+      ),
+      const PopupMenuItem(
+        value: SettingsAction.saved,
+        child: Row(
+          children: [
+            Icon(Icons.bookmarks_outlined),
+            SizedBox(width: 18),
+            Text('Saved messages'),
           ],
         ),
       ),
@@ -185,9 +196,12 @@ class ClientChooserButton extends StatelessWidget {
         case SettingsAction.setStatus:
           controller.setStatus();
           break;
+        case SettingsAction.saved:
+          showSavedMessages(context, Matrix.of(context).client);
+          break;
       }
     }
   }
 }
 
-enum SettingsAction { addAccount, setStatus, invite, settings }
+enum SettingsAction { addAccount, setStatus, invite, settings, saved }
