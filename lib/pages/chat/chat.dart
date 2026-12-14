@@ -516,7 +516,9 @@ class ChatController extends State<ChatPageWithRoom>
     final draft = pickDraft(
       prefs.getString('draft_$roomId'),
       prefs.getInt('draft_ts_$roomId') ?? 0,
-      room.serverDraft,
+      widget
+          .room
+          .serverDraft, // initState: sendingClient (behind `room`) is set later
     );
     if (draft.isNotEmpty) {
       sendController.text = draft;
