@@ -15,6 +15,7 @@ import 'package:fluffychat/pages/chat/chat_app_bar_title.dart';
 import 'package:fluffychat/pages/chat/chat_event_list.dart';
 import 'package:fluffychat/pages/chat/pinned_events.dart';
 import 'package:fluffychat/pages/chat/reply_display.dart';
+import 'package:fluffychat/pages/chat_list/edit_merged_contact_dialog.dart';
 import 'package:fluffychat/utils/account_config.dart';
 import 'package:fluffychat/utils/matrix_live_kit_calls/matrix_live_kit_call.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
@@ -306,8 +307,15 @@ class ChatView extends StatelessWidget {
                         if (controller.mergedTimelines.isNotEmpty)
                           PopupMenuButton<String>(
                             tooltip: 'Reply via',
-                            onSelected: (roomId) {
-                              if (roomId != controller.room.id) {
+                            onSelected: (roomId) async {
+                              if (roomId == '') {
+                                if (await showEditMergedContactDialog(
+                                  context,
+                                  controller.room,
+                                )) {
+                                  controller.reloadMergedTimelines();
+                                }
+                              } else if (roomId != controller.room.id) {
                                 context.go('/rooms/$roomId');
                               }
                             },
@@ -326,6 +334,12 @@ class ChatView extends StatelessWidget {
                                         r.getLocalizedDisplayname(),
                                   ),
                                 ),
+                              const PopupMenuDivider(),
+                              // '' = edit, not a room.
+                              const PopupMenuItem(
+                                value: '',
+                                child: Text('Edit merged contact…'),
+                              ),
                             ],
                             child: Container(
                               height: 30,

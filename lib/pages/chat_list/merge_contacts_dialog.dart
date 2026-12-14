@@ -11,18 +11,21 @@ import 'package:matrix/matrix.dart';
 
 /// LJ fork: pick any number of chats to merge with [room]. The search starts
 /// on the chat's own name and filters as you type; ticked chats stay listed.
+/// [exclude] replaces the default: the room and its current merge.
 Future<List<String>?> showMergeContactsDialog(
   BuildContext context,
-  Room room,
-) => showDialog<List<String>>(
+  Room room, {
+  Set<String>? exclude,
+}) => showDialog<List<String>>(
   context: context,
   useRootNavigator: true,
-  builder: (_) => _MergeContactsDialog(room),
+  builder: (_) => _MergeContactsDialog(room, exclude),
 );
 
 class _MergeContactsDialog extends StatefulWidget {
   final Room room;
-  const _MergeContactsDialog(this.room);
+  final Set<String>? exclude;
+  const _MergeContactsDialog(this.room, this.exclude);
 
   @override
   State<_MergeContactsDialog> createState() => _MergeContactsDialogState();
@@ -59,10 +62,9 @@ class _MergeContactsDialogState extends State<_MergeContactsDialog> {
   @override
   Widget build(BuildContext context) {
     final client = widget.room.client;
-    final taken = {
-      widget.room.id,
-      ...client.mergedWith(widget.room.id).map((r) => r.id),
-    };
+    final taken =
+        widget.exclude ??
+        {widget.room.id, ...client.mergedWith(widget.room.id).map((r) => r.id)};
     final words = search.text.toLowerCase().split(RegExp(r'\s+'))
       ..removeWhere((w) => w.length < 2);
     final rooms =

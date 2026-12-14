@@ -449,7 +449,7 @@ class ChatController extends State<ChatPageWithRoom>
         .sorted((a, b) => b.originServerTs.compareTo(a.originServerTs));
   }
 
-  Future<void> _loadMergedTimelines() async {
+  Future<void> reloadMergedTimelines() async {
     for (final t in mergedTimelines) {
       t.cancelSubscriptions();
     }
@@ -852,7 +852,7 @@ class ChatController extends State<ChatPageWithRoom>
     logOpenStep('timeline loaded (${timeline!.events.length} events)');
     timeline!.requestKeys(onlineKeyBackupOnly: false);
     if (room.markedUnread) room.markUnread(false);
-    if (mergedTimelines.isEmpty) await _loadMergedTimelines();
+    if (mergedTimelines.isEmpty) await reloadMergedTimelines();
     logOpenStep('merged chats loaded (${mergedTimelines.length})');
     _refreshLocalSms();
 

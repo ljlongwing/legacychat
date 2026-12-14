@@ -54,4 +54,40 @@ void main() {
     // A filter that leaves out the newest chat still shows the person once.
     expect([telegram, slack, other].collapseMerged(), [slack, other]);
   });
+
+  test('editing a merged contact adds, removes and moves chats', () {
+    List<List<String>> rooms(List<MergedGroup> gs) => [
+      for (final g in gs) g.rooms,
+    ];
+    final groups = [
+      const MergedGroup(['a', 'b', 'c'], 'Ang'),
+      const MergedGroup(['x', 'y', 'z']),
+      const MergedGroup(['p', 'q']),
+    ];
+
+    // Remove one, add a free chat, and take one from another group.
+    final edited = MergedGroup.replace(
+      groups,
+      ['a', 'b', 'c'],
+      ['a', 'c', 'new', 'x'],
+      'Ang L',
+    );
+    expect(rooms(edited), [
+      ['y', 'z'],
+      ['p', 'q'],
+      ['a', 'c', 'new', 'x'],
+    ]);
+    expect(edited.last.name, 'Ang L');
+
+    // A group left with one chat, and an edit down to one chat, both go away.
+    expect(rooms(MergedGroup.replace(groups, ['p', 'q'], ['p', 'x'], null)), [
+      ['a', 'b', 'c'],
+      ['y', 'z'],
+      ['p', 'x'],
+    ]);
+    expect(rooms(MergedGroup.replace(groups, ['a', 'b', 'c'], ['a'], null)), [
+      ['x', 'y', 'z'],
+      ['p', 'q'],
+    ]);
+  });
 }

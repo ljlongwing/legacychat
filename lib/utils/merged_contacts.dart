@@ -26,6 +26,24 @@ class MergedGroup {
   };
 
   Map<String, Object?> toJson() => {'rooms': rooms, 'name': ?name};
+
+  /// [groups] with the group holding any of [oldIds] replaced by [newIds].
+  /// A chat moved in from another group leaves that group; groups left with
+  /// fewer than two chats are dropped.
+  static List<MergedGroup> replace(
+    List<MergedGroup> groups,
+    List<String> oldIds,
+    List<String> newIds,
+    String? name,
+  ) => [
+    for (final g in groups)
+      if (!g.rooms.any(oldIds.contains))
+        MergedGroup(
+          g.rooms.where((id) => !newIds.contains(id)).toList(),
+          g.name,
+        ),
+    if (newIds.length > 1) MergedGroup(newIds, name),
+  ].where((g) => g.rooms.length > 1).toList();
 }
 
 /// Groups live in account data so every device shares them.
@@ -68,19 +86,19 @@ extension MergedContacts on Client {
     return _saveMergedGroups(groups);
   }
 
-  /// An empty [name] goes back to the chat's own name.
-  Future<void> renameMergedGroup(String roomId, String name) {
-    final trimmed = name.trim();
-    return _saveMergedGroups([
-      for (final g in mergedGroups)
-        g.rooms.contains(roomId)
-            ? MergedGroup(g.rooms, trimmed.isEmpty ? null : trimmed)
-            : g,
-    ]);
-  }
-
-  Future<void> unmergeGroup(String roomId) => _saveMergedGroups(
-    mergedGroups..removeWhere((g) => g.rooms.contains(roomId)),
+  /// Sets the members and name of the merged contact holding [oldIds]
+  /// (empty for a new one). An empty [name] goes back to the chat's own name.
+  Future<void> setMergedGroup(
+    List<String> oldIds,
+    List<String> newIds,
+    String name,
+  ) => _saveMergedGroups(
+    MergedGroup.replace(
+      mergedGroups,
+      oldIds,
+      newIds,
+      name.trim().isEmpty ? null : name.trim(),
+    ),
   );
 
   Future<void> _saveMergedGroups(List<MergedGroup> groups) =>

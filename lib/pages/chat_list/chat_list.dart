@@ -14,6 +14,7 @@ import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat_list/chat_list_view.dart';
+import 'package:fluffychat/pages/chat_list/edit_merged_contact_dialog.dart';
 import 'package:fluffychat/pages/chat_list/merge_contacts_dialog.dart';
 import 'package:fluffychat/utils/custom_chat_avatar.dart';
 import 'package:fluffychat/utils/error_reporter.dart';
@@ -787,25 +788,13 @@ class ChatListController extends State<ChatList>
             ),
           if (room.client.mergedWith(room.id).isNotEmpty)
             const PopupMenuItem(
-              value: ChatContextAction.renameMerged,
+              value: ChatContextAction.editMerged,
               child: Row(
                 mainAxisSize: .min,
                 children: [
-                  Icon(Icons.drive_file_rename_outline),
+                  Icon(Icons.group_work_outlined),
                   SizedBox(width: 12),
-                  Text('Rename merged contact'),
-                ],
-              ),
-            ),
-          if (room.client.mergedWith(room.id).isNotEmpty)
-            const PopupMenuItem(
-              value: ChatContextAction.unmerge,
-              child: Row(
-                mainAxisSize: .min,
-                children: [
-                  Icon(Icons.call_split_outlined),
-                  SizedBox(width: 12),
-                  Text('Unmerge'),
+                  Text('Edit merged contact…'),
                 ],
               ),
             ),
@@ -1151,29 +1140,8 @@ class ChatListController extends State<ChatList>
           future: () => room.setCustomAvatar(null),
         );
         return;
-      case ChatContextAction.renameMerged:
-        final name = await showTextInputDialog(
-          context: context,
-          title: 'Rename merged contact',
-          message: "Leave empty to use the chat's own name.",
-          initialText: room.client.mergedName(room.id),
-          hintText: room.getLocalizedDisplayname(
-            MatrixLocals(L10n.of(context)),
-          ),
-          maxLines: 1,
-        );
-        if (name == null || !mounted) return;
-        await showFutureLoadingDialog(
-          context: context,
-          future: () => room.client.renameMergedGroup(room.id, name),
-        );
-        return;
-      case ChatContextAction.unmerge:
-        // The list shows one chat per group, so split the whole group.
-        await showFutureLoadingDialog(
-          context: context,
-          future: () => room.client.unmergeGroup(room.id),
-        );
+      case ChatContextAction.editMerged:
+        await showEditMergedContactDialog(context, room);
         return;
       case ChatContextAction.showMore:
         throw ('Should not be handled!');
@@ -1421,8 +1389,7 @@ enum ChatContextAction {
   merge,
   chooseImage,
   resetImage,
-  renameMerged,
-  unmerge,
+  editMerged,
   readAloud,
   autoRead,
   showMore,
