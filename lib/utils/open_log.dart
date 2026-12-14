@@ -18,14 +18,22 @@ abstract class OpenLog {
     '${Platform.pathSeparator}chat_open.log',
   );
 
-  static Future<void> write(String line) async {
-    if (!PlatformInfos.isDesktop) return;
+  // One write at a time: overlapping appends garbled lines.
+  static Future<void> _queue = Future.value();
+
+  static Future<void> write(String line) {
+    if (!PlatformInfos.isDesktop) return Future.value();
+    final stamped = '${DateTime.now().toIso8601String()} $line\n';
+    return _queue = _queue.then((_) => _append(stamped));
+  }
+
+  static Future<void> _append(String stamped) async {
     try {
       final file = await (_file ??= _open());
       // Small and self-cleaning: start over past 1 MB.
       final keep = await file.exists() && await file.length() < 1 << 20;
       await file.writeAsString(
-        '${DateTime.now().toIso8601String()} $line\n',
+        stamped,
         mode: keep ? FileMode.append : FileMode.write,
         flush: true,
       );
