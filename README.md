@@ -15,6 +15,9 @@ as one inbox for all their other networks (SMS, WhatsApp, Telegram, Slack, Faceb
 and more, through [mautrix](https://docs.mau.fi/bridges/) bridges). It runs on
 Windows, Android and Linux.
 
+It was built as a self-hosted alternative to Beeper: the same idea, one inbox for
+all your networks, on a Matrix server you run yourself.
+
 LegacyChat is a fork of [FluffyChat](https://github.com/krille-chan/fluffychat) by
 Christian Kußowski and contributors, and is licensed under the same
 [GNU AGPL-3.0](LICENSE). It is not affiliated with or endorsed by the FluffyChat
@@ -52,6 +55,21 @@ project.
 **Fixes** for a number of bugs that are still present in FluffyChat, e.g. call
 support detection, double-encoded links, link text for message permalinks, profile
 refetch storms and notifications that don't clear.
+
+## Coming from Beeper?
+
+- **Similar:** Beeper is also built on Matrix and the same mautrix bridges, so chats,
+  networks and bridge logins work the same way.
+- **Different:** you run the homeserver and the bridges, so your messages stay on your
+  own hardware and you don't need a Beeper account. Things Beeper's servers provide,
+  such as push notifications and message search, come from your own server here (see
+  [Server add-on and homeserver settings](#server-add-on-and-homeserver-settings)).
+- **What moving involves:** set up a homeserver (e.g. [Synapse](https://element-hq.github.io/synapse/)),
+  add the [mautrix bridges](https://docs.mau.fi/bridges/) for your networks, sign each
+  network in again through its bridge, and let the bridges pull in recent history. How
+  much history comes over depends on the network; there is no import from Beeper itself.
+
+LegacyChat is not affiliated with or endorsed by Beeper.
 
 ## Install
 
