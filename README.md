@@ -26,7 +26,9 @@ project.
 ## What's different from FluffyChat
 
 **Bridged networks**
-- Merged contacts: one chat per person across networks, with a reply-via picker
+- Merged contacts: one chat per person across networks, with a reply-via picker and
+  an editor to add, remove and rename
+- Contact card for any 1:1 chat: networks, phone number, last message, a synced note
 - Sent / delivered / read ticks for bridged messages, with who read it
 - Network badges, phone numbers for SMS contacts, iPhone tapbacks as reactions
 - Bridge connection problems shown on the chat list
@@ -34,23 +36,44 @@ project.
 
 **Inbox**
 - Archive and block chats without leaving them; archived chats come back on a new message
+- Snooze a chat until later, or set a reminder that keeps it in place and notifies you
+- "Waiting on me" filter: chats where the other person spoke last
 - Pinned chats as an avatar grid, drag to reorder, custom pictures
 - Denser chat list, one filter dropdown, search across inbox and archive
-- Optional private search of message contents, encrypted chats included; the server can't read your messages (needs the [server add-on](server-addon/README.md))
+- Optional private search of message contents, encrypted chats included; the server can't
+  read your messages (needs the [server add-on](server-addon/README.md))
 
 **Messages**
+- Send later (server-side scheduled messages, sent even when your devices are off)
+- Message several chats at once, or forward to several
+- Incognito mode: read chats without marking them read or sending read receipts
+- Saved messages, and drafts that follow you between devices
 - Right-click: copy, copy with timestamp, copy link
-- Send later (server-side scheduled messages)
 - Hover for each message's time, reply/react bar with your most-used reactions
-- Search results jump to the message and highlight the words
+- Link previews, search results that jump to the message and highlight the words
 - GIFs animate in the chat; GIF search tab (KLIPY) in the emoji panel
 - Voice message transcripts (needs the [server add-on](server-addon/README.md))
+- Messages typed while offline are queued and sent when you're back online
+
+**Notifications**
+- Push on Android without installing anything else (Firebase, through a relay that sees
+  only IDs and counts; see [PRIVACY.md](PRIVACY.md))
+- Keyword alerts and per-device quiet hours
+- Reply and mark as read from the notification; one-tap "Copy code" for login codes
+
+**Android**
+- Read messages aloud, or have new messages read aloud automatically; tap the mic to dictate
 
 **Windows**
+- Installer with no admin rights needed, or a no-install zip
 - Tray icon, single instance, remembers size and monitor
 - Clicking a notification brings the window to the front
 - Follows the Windows light/dark title bar
 - Start with Windows / start minimized, spell check with suggestions
+- Keyboard shortcuts: Ctrl+K search, Alt+Up/Down for the next unread chat
+
+**All desktops and Android:** the app tells you when an update is out, and Settings has
+Check for updates.
 
 **Fixes** for a number of bugs that are still present in FluffyChat, e.g. call
 support detection, double-encoded links, link text for message permalinks, profile
@@ -60,6 +83,9 @@ refetch storms and notifications that don't clear.
 
 - **Similar:** Beeper is also built on Matrix and the same mautrix bridges, so chats,
   networks and bridge logins work the same way.
+- **Included:** features Beeper sells in Plus are free here: send later, reminders,
+  incognito mode, merged chats, labels, messaging several chats at once and voice
+  message transcripts (transcripts need the server add-on).
 - **Different:** you run the homeserver and the bridges, so your messages stay on your
   own hardware and you don't need a Beeper account. Things Beeper's servers provide,
   such as push notifications and message search, come from your own server here (see

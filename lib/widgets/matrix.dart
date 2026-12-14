@@ -9,6 +9,7 @@ import 'dart:convert';
 import 'package:collection/collection.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat/gif_picker.dart';
+import 'package:fluffychat/utils/chat_reminders.dart';
 import 'package:fluffychat/utils/client_manager.dart';
 import 'package:fluffychat/utils/init_with_restore.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_file_extension.dart';
@@ -314,6 +315,8 @@ class MatrixState extends State<Matrix> {
       );
       markHiddenArchivedRoomsRead(c);
       wakeSnoozedRooms(c);
+      // ignore: use_build_context_synchronously
+      handleChatReminders(c, L10n.of(context));
       GifPicker.probeProxy(c);
       probeTranscribe(c);
       // LJ fork: keep the launcher badge in step while the app is running.

@@ -911,6 +911,11 @@ class ChatController extends State<ChatPageWithRoom>
   String? _setReadMarkerEventId;
 
   void setReadMarker({String? eventId}) {
+    // LJ fork: incognito = read without telling anyone (or other devices).
+    if (AppSettings.incognito.value) {
+      _readWhy('skipped, incognito');
+      return;
+    }
     // Do not send read markers when app is not in foreground
     if (!_onScreen(WidgetsBinding.instance.lifecycleState)) {
       _readWhy(

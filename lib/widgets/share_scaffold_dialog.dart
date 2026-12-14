@@ -10,6 +10,7 @@ import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:fluffychat/widgets/avatar.dart';
+import 'package:fluffychat/widgets/future_loading_dialog.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -44,21 +45,54 @@ class ShareScaffoldDialog extends StatefulWidget {
 class _ShareScaffoldDialogState extends State<ShareScaffoldDialog> {
   final TextEditingController _filterController = TextEditingController();
 
-  String? selectedRoomId;
+  // LJ fork: several chats = send to each right away (Beeper's "blast").
+  // Files go through the send-file dialog of one chat, so they stay single.
+  final selected = <String>{};
+
+  bool get _multi => widget.items.every((item) => item is! FileShareItem);
 
   void _toggleRoom(String roomId) {
     setState(() {
-      selectedRoomId = roomId;
+      if (!_multi) selected.clear();
+      if (!selected.remove(roomId)) selected.add(roomId);
     });
   }
 
+  Future<void> _sendToAll() async {
+    final client = Matrix.of(context).client;
+    final consent = await showOkCancelAlertDialog(
+      context: context,
+      title: 'Send to ${selected.length} chats?',
+      message: 'Each chat gets its own copy, sent from you.',
+      okLabel: L10n.of(context).send,
+      cancelLabel: L10n.of(context).cancel,
+    );
+    if (consent != OkCancelResult.ok || !mounted) return;
+    final result = await showFutureLoadingDialog(
+      context: context,
+      future: () async {
+        for (final id in selected) {
+          final room = client.getRoomById(id);
+          if (room == null) continue;
+          for (final item in widget.items) {
+            if (item is TextShareItem) await room.sendTextEvent(item.value);
+            if (item is ContentShareItem) {
+              await room.sendEvent(item.value.copy());
+            }
+          }
+        }
+      },
+    );
+    if (result.error != null || !mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('Sent to ${selected.length} chats')));
+    context.pop();
+  }
+
   Future<void> _forwardAction() async {
-    final roomId = selectedRoomId;
-    if (roomId == null) {
-      throw Exception(
-        'Started forward action before room was selected. This should never happen.',
-      );
-    }
+    if (selected.length > 1) return _sendToAll();
+    final roomId = selected.single;
     if (widget.items.any((item) => item is! FileShareItem)) {
       final consent = await showOkCancelAlertDialog(
         context: context,
@@ -141,7 +175,7 @@ class _ShareScaffoldDialogState extends State<ShareScaffoldDialog> {
               final displayname = room.getLocalizedDisplayname(
                 MatrixLocals(L10n.of(context)),
               );
-              final value = selectedRoomId == room.id;
+              final value = selected.contains(room.id);
               final filterOut = !displayname.toLowerCase().contains(filter);
               if (!value && filterOut) {
                 return const SizedBox.shrink();
@@ -181,7 +215,7 @@ class _ShareScaffoldDialogState extends State<ShareScaffoldDialog> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      value: selectedRoomId == room.id,
+                      value: selected.contains(room.id),
                       onChanged: (_) => _toggleRoom(room.id),
                     ),
                   ),
@@ -194,7 +228,7 @@ class _ShareScaffoldDialogState extends State<ShareScaffoldDialog> {
       bottomNavigationBar: AnimatedSize(
         duration: FluffyThemes.animationDuration,
         curve: FluffyThemes.animationCurve,
-        child: selectedRoomId == null
+        child: selected.isEmpty
             ? const SizedBox.shrink()
             : Material(
                 elevation: 8,
@@ -204,7 +238,11 @@ class _ShareScaffoldDialogState extends State<ShareScaffoldDialog> {
                     padding: const EdgeInsets.all(16.0),
                     child: ElevatedButton(
                       onPressed: _forwardAction,
-                      child: Text(L10n.of(context).forward),
+                      child: Text(
+                        selected.length > 1
+                            ? 'Send to ${selected.length} chats'
+                            : L10n.of(context).forward,
+                      ),
                     ),
                   ),
                 ),

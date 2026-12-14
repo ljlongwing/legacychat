@@ -54,6 +54,7 @@ enum AppSettings<T> {
   serverCopies<String>('io.github.ljlongwing.server_copies', 'auto'),
   linkPreviews<bool>('io.github.ljlongwing.link_previews', true),
   trustBridgeBots<bool>('io.github.ljlongwing.trust_bridge_bots', true),
+  incognito<bool>('io.github.ljlongwing.incognito', false),
   // LJ fork: speak incoming messages (driving): all chats, or these room ids (JSON list).
   autoReadAloud<bool>('io.github.ljlongwing.auto_read_aloud', false),
   autoReadRooms<String>('io.github.ljlongwing.auto_read_rooms', '[]'),

@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'package:async/async.dart';
+import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/saved_messages.dart';
 import 'package:fluffychat/widgets/avatar.dart';
@@ -58,6 +59,20 @@ class ClientChooserButton extends StatelessWidget {
             Icon(Icons.bookmarks_outlined),
             SizedBox(width: 18),
             Text('Saved messages'),
+          ],
+        ),
+      ),
+      PopupMenuItem(
+        value: SettingsAction.incognito,
+        child: Row(
+          children: [
+            Icon(
+              AppSettings.incognito.value
+                  ? Icons.visibility_off
+                  : Icons.visibility_off_outlined,
+            ),
+            const SizedBox(width: 18),
+            Text(AppSettings.incognito.value ? 'Incognito: on' : 'Incognito'),
           ],
         ),
       ),
@@ -199,9 +214,32 @@ class ClientChooserButton extends StatelessWidget {
         case SettingsAction.saved:
           showSavedMessages(context, Matrix.of(context).client);
           break;
+        case SettingsAction.incognito:
+          final on = !AppSettings.incognito.value;
+          AppSettings.incognito.setItem(on).then((_) {
+            if (!context.mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  on
+                      ? 'Incognito on: opening a chat no longer marks it read, '
+                            'here or on the other network'
+                      : 'Incognito off',
+                ),
+              ),
+            );
+          });
+          break;
       }
     }
   }
 }
 
-enum SettingsAction { addAccount, setStatus, invite, settings, saved }
+enum SettingsAction {
+  addAccount,
+  setStatus,
+  invite,
+  settings,
+  saved,
+  incognito,
+}

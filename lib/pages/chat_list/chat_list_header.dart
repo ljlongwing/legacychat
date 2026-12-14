@@ -8,7 +8,10 @@ import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat_list/chat_list.dart';
 import 'package:fluffychat/pages/chat_list/client_chooser_button.dart';
+import 'package:fluffychat/utils/show_scaffold_dialog.dart';
 import 'package:fluffychat/utils/sync_status_localization.dart';
+import 'package:fluffychat/widgets/adaptive_dialogs/show_text_input_dialog.dart';
+import 'package:fluffychat/widgets/share_scaffold_dialog.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
@@ -198,7 +201,9 @@ class ChatListHeader extends StatelessWidget implements PreferredSizeWidget {
                   iconSize: 20,
                   iconColor: theme.colorScheme.onSurfaceVariant,
                   icon: const Icon(Icons.rate_review_outlined),
-                  onSelected: context.go,
+                  onSelected: (value) => value == _blast
+                      ? _messageSeveralChats(context)
+                      : context.go(value),
                   itemBuilder: (context) => [
                     PopupMenuItem(
                       value: '/rooms/newprivatechat',
@@ -214,6 +219,13 @@ class ChatListHeader extends StatelessWidget implements PreferredSizeWidget {
                         title: Text(L10n.of(context).createGroup),
                       ),
                     ),
+                    const PopupMenuItem(
+                      value: _blast,
+                      child: ListTile(
+                        leading: Icon(Icons.campaign_outlined),
+                        title: Text('Message several chats'),
+                      ),
+                    ),
                   ],
                 ),
             ],
@@ -225,6 +237,26 @@ class ChatListHeader extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Size get preferredSize => const Size.fromHeight(56);
+}
+
+const _blast = 'blast';
+
+/// LJ fork: type one message, then pick the chats to send it to.
+Future<void> _messageSeveralChats(BuildContext context) async {
+  final text = await showTextInputDialog(
+    context: context,
+    title: 'Message several chats',
+    message: 'Next, pick the chats. Each gets its own copy.',
+    okLabel: 'Pick chats',
+    cancelLabel: L10n.of(context).cancel,
+    minLines: 3,
+    maxLines: 8,
+  );
+  if (text == null || text.trim().isEmpty || !context.mounted) return;
+  await showScaffoldDialog(
+    context: context,
+    builder: (context) => ShareScaffoldDialog(items: [TextShareItem(text)]),
+  );
 }
 
 /// One pill showing the current chat filter; tap for a menu of all filters.

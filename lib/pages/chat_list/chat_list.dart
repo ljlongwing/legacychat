@@ -16,6 +16,7 @@ import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat_list/chat_list_view.dart';
 import 'package:fluffychat/pages/chat_list/edit_merged_contact_dialog.dart';
 import 'package:fluffychat/pages/chat_list/merge_contacts_dialog.dart';
+import 'package:fluffychat/utils/chat_reminders.dart';
 import 'package:fluffychat/utils/custom_chat_avatar.dart';
 import 'package:fluffychat/utils/error_reporter.dart';
 import 'package:fluffychat/utils/file_selector.dart';
@@ -776,6 +777,21 @@ class ChatListController extends State<ChatList>
             ),
           ),
           PopupMenuItem(
+            value: ChatContextAction.remind,
+            child: Row(
+              mainAxisSize: .min,
+              children: [
+                const Icon(Icons.alarm_outlined),
+                const SizedBox(width: 12),
+                Text(
+                  room.remindAt == null
+                      ? 'Remind me…'
+                      : 'Cancel reminder (${DateFormat('E h:mm a').format(room.remindAt!)})',
+                ),
+              ],
+            ),
+          ),
+          PopupMenuItem(
             value: ChatContextAction.snooze,
             child: Row(
               mainAxisSize: .min,
@@ -1076,6 +1092,24 @@ class ChatListController extends State<ChatList>
           ),
         );
         if (result.error == null && until != null) _closeIfOpen(room);
+        return;
+      case ChatContextAction.remind:
+        DateTime? at;
+        if (room.remindAt == null) {
+          at = await showModalActionPopup<DateTime>(
+            context: context,
+            title: 'Remind me about this chat',
+            actions: [
+              for (final (label, time) in snoozeChoices(DateTime.now()))
+                AdaptiveModalAction(label: label, value: time),
+            ],
+          );
+          if (at == null || !mounted) return;
+        }
+        await showFutureLoadingDialog(
+          context: context,
+          future: () => room.setReminder(at),
+        );
         return;
       case ChatContextAction.blockChat:
         final result = await showFutureLoadingDialog(
@@ -1484,6 +1518,7 @@ enum ChatContextAction {
   block,
   archive,
   snooze,
+  remind,
   blockChat,
   merge,
   chooseImage,
