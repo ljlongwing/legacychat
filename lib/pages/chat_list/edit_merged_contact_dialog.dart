@@ -4,8 +4,10 @@
 
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat_list/merge_contacts_dialog.dart';
+import 'package:fluffychat/utils/date_time_extension.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/merged_contacts.dart';
+import 'package:fluffychat/utils/phone_numbers.dart';
 import 'package:fluffychat/utils/room_bridge_extension.dart';
 import 'package:fluffychat/widgets/future_loading_dialog.dart';
 import 'package:material_ui/material_ui.dart';
@@ -37,6 +39,7 @@ class _EditMergedContactDialogState extends State<_EditMergedContactDialog> {
   late final List<String> original;
   late final List<String> ids;
   late final TextEditingController name;
+  late final TextEditingController note;
 
   Client get client => widget.room.client;
 
@@ -46,11 +49,13 @@ class _EditMergedContactDialogState extends State<_EditMergedContactDialog> {
     original = client.mergedGroupOf(widget.room.id)?.rooms ?? [widget.room.id];
     ids = [...original];
     name = TextEditingController(text: client.mergedName(widget.room.id));
+    note = TextEditingController(text: widget.room.contactNote);
   }
 
   @override
   void dispose() {
     name.dispose();
+    note.dispose();
     super.dispose();
   }
 
@@ -67,7 +72,24 @@ class _EditMergedContactDialogState extends State<_EditMergedContactDialog> {
   Future<void> _save(List<String> members) async {
     final result = await showFutureLoadingDialog(
       context: context,
-      future: () => client.setMergedGroup(original, members, name.text),
+      future: () async {
+        if (members.length > 1 || original.length > 1) {
+          await client.setMergedGroup(original, members, name.text);
+        }
+        if (note.text.trim() != widget.room.contactNote) {
+          // Every chat of the person, including ones just added.
+          await Future.wait([
+            for (final id in {...original, ...members})
+              if (client.getRoomById(id) != null)
+                client.setAccountDataPerRoom(
+                  client.userID!,
+                  id,
+                  contactNoteKey,
+                  {'text': note.text.trim()},
+                ),
+          ]);
+        }
+      },
     );
     if (result.error == null && mounted) Navigator.of(context).pop(true);
   }
@@ -76,7 +98,7 @@ class _EditMergedContactDialogState extends State<_EditMergedContactDialog> {
   Widget build(BuildContext context) {
     final i18n = MatrixLocals(L10n.of(context));
     return AlertDialog(
-      title: const Text('Merged contact'),
+      title: const Text('Contact'),
       content: SizedBox(
         width: 420,
         child: Column(
@@ -107,7 +129,14 @@ class _EditMergedContactDialogState extends State<_EditMergedContactDialog> {
                           subtitle: Text(
                             room == null
                                 ? 'Chat left'
-                                : room.bridgeProtocolName ?? 'Matrix',
+                                : [
+                                    room.bridgeProtocolName ?? 'Matrix',
+                                    ?client.phoneNumberFor(
+                                      room.directChatMatrixID,
+                                    ),
+                                    if (room.lastEvent case final e?)
+                                      'last message ${e.originServerTs.localizedTimeShort(context)}',
+                                  ].join(' · '),
                           ),
                           trailing: IconButton(
                             tooltip: 'Remove from merge',
@@ -128,8 +157,17 @@ class _EditMergedContactDialogState extends State<_EditMergedContactDialog> {
                 label: const Text('Add chats…'),
               ),
             ),
-            if (ids.length < 2)
+            if (ids.length < 2 && original.length > 1)
               const Text('Fewer than two chats: saving unmerges them.'),
+            TextField(
+              controller: note,
+              minLines: 2,
+              maxLines: 5,
+              decoration: const InputDecoration(
+                labelText: 'Note',
+                hintText: 'Anything to remember about them (all devices)',
+              ),
+            ),
           ],
         ),
       ),

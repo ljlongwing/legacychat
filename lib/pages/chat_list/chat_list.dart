@@ -863,15 +863,15 @@ class ChatListController extends State<ChatList>
                 ],
               ),
             ),
-          if (room.client.mergedWith(room.id).isNotEmpty)
+          if (room.isDirectChat || room.client.mergedWith(room.id).isNotEmpty)
             const PopupMenuItem(
               value: ChatContextAction.editMerged,
               child: Row(
                 mainAxisSize: .min,
                 children: [
-                  Icon(Icons.group_work_outlined),
+                  Icon(Icons.contact_page_outlined),
                   SizedBox(width: 12),
-                  Text('Edit merged contact…'),
+                  Text('Contact card…'),
                 ],
               ),
             ),

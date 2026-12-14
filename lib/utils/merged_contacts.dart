@@ -135,3 +135,17 @@ extension MergedRoomList on List<Room> {
     return where((room) => !hidden.contains(room.id)).toList();
   }
 }
+
+/// LJ fork: a free-text note about a person, kept on each of their chats
+/// (per-room account data) so it survives merging and unmerging.
+const contactNoteKey = 'tech.mylegacy.note';
+
+extension ContactNote on Room {
+  String get ownContactNote =>
+      roomAccountData[contactNoteKey]?.content.tryGet<String>('text') ?? '';
+
+  /// The note of this chat's person: the first one set across a merge.
+  String get contactNote => [this, ...client.mergedWith(id)]
+      .map((r) => r.ownContactNote)
+      .firstWhere((n) => n.isNotEmpty, orElse: () => '');
+}

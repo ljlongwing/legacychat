@@ -360,7 +360,7 @@ class ChatView extends StatelessWidget {
                               // '' = edit, not a room.
                               const PopupMenuItem(
                                 value: '',
-                                child: Text('Edit merged contact…'),
+                                child: Text('Contact card…'),
                               ),
                             ],
                             child: Container(
