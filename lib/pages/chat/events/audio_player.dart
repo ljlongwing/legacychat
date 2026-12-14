@@ -504,14 +504,15 @@ class AudioPlayerState extends State<AudioPlayerWidget> {
                       ],
                     ),
                   ),
-                  _TranscriptLine(
-                    transcript: _transcript,
-                    color: widget.color,
-                    fontSize: widget.fontSize,
-                    onTranscribe: () => setState(
-                      () => _transcript = transcribeVoice(widget.event),
+                  if (transcribeAvailable)
+                    _TranscriptLine(
+                      transcript: _transcript,
+                      color: widget.color,
+                      fontSize: widget.fontSize,
+                      onTranscribe: () => setState(
+                        () => _transcript = transcribeVoice(widget.event),
+                      ),
                     ),
-                  ),
                   if (fileDescription != null) ...[
                     const SizedBox(height: 8),
                     Padding(

@@ -7,11 +7,11 @@ import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
+import 'package:matrix/matrix.dart';
 
-/// LJ fork: GIF search powered by KLIPY. A key set in Settings wins;
-/// otherwise the one passed at build time (--dart-define-from-file), which
-/// keeps it out of the public repo.
-const _builtInKlipyKey = String.fromEnvironment('KLIPY_API_KEY');
+/// LJ fork: GIF search powered by KLIPY. A key set in Settings goes direct;
+/// otherwise the homeserver's /_lj/gifs proxy (matrix-search on LJ's server)
+/// holds the key, so no build carries one.
 
 class KlipyGif {
   final String title;
@@ -54,12 +54,19 @@ class KlipyGif {
 
 Future<List<KlipyGif>> searchKlipy(String query) async {
   final path = query.trim().isEmpty ? 'trending' : 'search';
-  final uri = Uri.https(
-    'api.klipy.com',
-    '/api/v1/${GifPicker.apiKey}/gifs/$path',
-    {'per_page': '48', if (path == 'search') 'q': query.trim()},
-  );
-  final resp = await http.get(uri);
+  final params = {'per_page': '48', if (path == 'search') 'q': query.trim()};
+  final own = GifPicker.ownKey;
+  final proxy = GifPicker._proxyClient;
+  final resp = own.isNotEmpty || proxy == null
+      ? await http.get(
+          Uri.https('api.klipy.com', '/api/v1/$own/gifs/$path', params),
+        )
+      : await proxy.httpClient.get(
+          proxy.homeserver!
+              .resolve('/_lj/gifs/$path')
+              .replace(queryParameters: params),
+          headers: {'Authorization': 'Bearer ${proxy.accessToken}'},
+        );
   if (resp.statusCode != 200) throw Exception('KLIPY ${resp.statusCode}');
   final items = (jsonDecode(resp.body)['data']['data'] as List)
       .cast<Map<String, dynamic>>();
@@ -70,14 +77,32 @@ class GifPicker extends StatefulWidget {
   final void Function(KlipyGif gif) onSelected;
   const GifPicker({required this.onSelected, super.key});
 
-  static String get apiKey {
-    final own = AppSettings.klipyApiKey.value.trim();
-    return own.isNotEmpty ? own : _builtInKlipyKey;
+  static String get ownKey => AppSettings.klipyApiKey.value.trim();
+
+  /// Set once the homeserver answered on /_lj/gifs (see [probeProxy]).
+  static Client? _proxyClient;
+  static bool _probed = false;
+
+  static bool get hasProxy => _proxyClient != null;
+
+  static bool get available => ownKey.isNotEmpty || hasProxy;
+
+  /// Once per app run: does this homeserver offer the GIF proxy?
+  static Future<void> probeProxy(Client client) async {
+    if (_probed || client.homeserver == null) return;
+    _probed = true;
+    try {
+      final resp = await client.httpClient
+          .get(
+            client.homeserver!.resolve('/_lj/gifs/trending?per_page=1'),
+            headers: {'Authorization': 'Bearer ${client.accessToken}'},
+          )
+          .timeout(const Duration(seconds: 15));
+      if (resp.statusCode == 200) _proxyClient = client;
+    } catch (e) {
+      _probed = false; // offline at start-up: try again on a later sync
+    }
   }
-
-  static bool get hasBuiltInKey => _builtInKlipyKey.isNotEmpty;
-
-  static bool get available => apiKey.isNotEmpty;
 
   @override
   State<GifPicker> createState() => _GifPickerState();

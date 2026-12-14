@@ -92,8 +92,8 @@ class SettingsChatView extends StatelessWidget {
                     subtitle: Text(
                       own
                           ? 'Using your own key'
-                          : GifPicker.hasBuiltInKey
-                          ? 'Using the built-in key. Tap to use your own.'
+                          : GifPicker.hasProxy
+                          ? 'Using your server. Tap to use your own key.'
                           : 'Not set. Get a free key at partner.klipy.com',
                     ),
                     onTap: () async {
@@ -104,7 +104,7 @@ class SettingsChatView extends StatelessWidget {
                             '1. Sign up at klipy.com/join\n'
                             '2. Open partner.klipy.com and click Add Platform\n'
                             '3. Under API Keys, copy your key and paste it here\n\n'
-                            'Leave empty to use the built-in key.',
+                            'Leave empty to use your server (if it offers GIF search).',
                         initialText: AppSettings.klipyApiKey.value,
                         autocorrect: false,
                       );

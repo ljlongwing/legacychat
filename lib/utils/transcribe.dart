@@ -12,6 +12,27 @@ import 'package:matrix/matrix.dart';
 // shortcut: transcripts are cached for this app run only; persist if re-asking gets annoying.
 final _cache = <String, Future<String>>{};
 
+/// Whether the homeserver runs LJ's /_lj services (checked once per run);
+/// other servers never see the Transcribe button.
+bool transcribeAvailable = false;
+bool _probed = false;
+
+Future<void> probeTranscribe(Client client) async {
+  if (_probed || client.homeserver == null) return;
+  _probed = true;
+  try {
+    final resp = await client.httpClient
+        .get(
+          client.homeserver!.resolve('/_lj/search/status'),
+          headers: {'Authorization': 'Bearer ${client.accessToken}'},
+        )
+        .timeout(const Duration(seconds: 15));
+    transcribeAvailable = resp.statusCode == 200;
+  } catch (_) {
+    _probed = false; // offline: try again on a later sync
+  }
+}
+
 Future<String> transcribeVoice(Event event) =>
     _cache[event.eventId] ??= _transcribe(event).catchError((Object e) {
       _cache.remove(event.eventId); // let a retry try again
