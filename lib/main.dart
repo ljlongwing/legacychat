@@ -9,6 +9,7 @@ import 'dart:ui';
 
 import 'package:collection/collection.dart';
 import 'package:fluffychat/config/app_config.dart';
+import 'package:fluffychat/pages/chat/gif_picker.dart';
 import 'package:fluffychat/utils/client_manager.dart';
 import 'package:fluffychat/utils/error_reporter.dart';
 import 'package:fluffychat/utils/notification_background_handler.dart';
@@ -66,6 +67,11 @@ void main(List<String> args) => runZonedGuarded(() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   final store = await AppSettings.init();
+  // LJ fork: a build with a KLIPY key keeps it in local settings, so later
+  // public (keyless) release builds installed over it still have GIFs.
+  if (GifPicker.hasBuiltInKey && AppSettings.klipyApiKey.value.isEmpty) {
+    await AppSettings.klipyApiKey.setItem(GifPicker.apiKey);
+  }
   Logs().i('Welcome to ${AppSettings.applicationName.value} <3');
 
   kEnableMatrixSdkBenchmarks = AppSettings.benchmarksInLogs.value;
