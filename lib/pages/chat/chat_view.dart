@@ -240,6 +240,18 @@ class ChatView extends StatelessWidget {
                                   ],
                                 ),
                               ),
+                              PopupMenuItem(
+                                onTap: controller.hideSelectedForMe,
+                                value: null,
+                                child: const Row(
+                                  mainAxisSize: .min,
+                                  children: [
+                                    Icon(Icons.visibility_off_outlined),
+                                    SizedBox(width: 12),
+                                    Text('Hide for me'),
+                                  ],
+                                ),
+                              ),
                               if (PlatformInfos.isAndroid)
                                 PopupMenuItem(
                                   onTap: controller.readSelectedAloud,

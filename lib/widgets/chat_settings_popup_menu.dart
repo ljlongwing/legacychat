@@ -6,6 +6,7 @@
 import 'dart:async';
 
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/utils/hidden_messages.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:fluffychat/widgets/future_loading_dialog.dart';
 import 'package:go_router/go_router.dart';
@@ -14,7 +15,14 @@ import 'package:matrix/matrix.dart';
 
 import 'matrix.dart';
 
-enum ChatPopupMenuActions { details, encryption, leave, search, readAloud }
+enum ChatPopupMenuActions {
+  details,
+  encryption,
+  leave,
+  search,
+  readAloud,
+  showHidden,
+}
 
 class ChatSettingsPopupMenu extends StatefulWidget {
   final Room room;
@@ -91,12 +99,32 @@ class ChatSettingsPopupMenuState extends State<ChatSettingsPopupMenu> {
               case ChatPopupMenuActions.readAloud:
                 widget.onReadUnreadAloud?.call();
                 break;
+              case ChatPopupMenuActions.showHidden:
+                await showFutureLoadingDialog(
+                  context: context,
+                  future: () => widget.room.setHiddenForMe({}),
+                );
+                break;
               case ChatPopupMenuActions.encryption:
                 context.go('/rooms/${widget.room.id}/encryption');
                 break;
             }
           },
           itemBuilder: (BuildContext context) => [
+            if (widget.room.hiddenForMe.isNotEmpty)
+              PopupMenuItem<ChatPopupMenuActions>(
+                value: ChatPopupMenuActions.showHidden,
+                child: Row(
+                  children: [
+                    const Icon(Icons.visibility_outlined),
+                    const SizedBox(width: 12),
+                    Text(
+                      'Show ${widget.room.hiddenForMe.length} hidden '
+                      '${widget.room.hiddenForMe.length == 1 ? 'message' : 'messages'}',
+                    ),
+                  ],
+                ),
+              ),
             if (widget.onReadUnreadAloud != null)
               const PopupMenuItem<ChatPopupMenuActions>(
                 value: ChatPopupMenuActions.readAloud,

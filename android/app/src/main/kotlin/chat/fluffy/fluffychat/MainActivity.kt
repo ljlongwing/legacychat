@@ -112,6 +112,7 @@ class MainActivity : FlutterFragmentActivity() {
                 Speaker.register(context, it)
                 Clip.register(context, it)
                 NotifSettings.register(context, it)
+                AppIcon.register(context, it)
             }
             engine = eng
             return eng

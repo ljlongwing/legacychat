@@ -5,6 +5,7 @@
 
 import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/utils/bridge_send_status.dart';
+import 'package:fluffychat/utils/hidden_messages.dart';
 import 'package:fluffychat/utils/ios_tapback.dart';
 import 'package:matrix/matrix.dart';
 
@@ -15,8 +16,10 @@ extension VisibleInGuiExtension on List<Event> {
   }) {
     // LJ fork: iPhone tapbacks matched to a message show as reactions there.
     final tapbacks = tapbackIndex(this).hidden;
+    final hiddenForMe = isEmpty ? const <String>{} : first.room.hiddenForMe;
     return where((event) {
       if (tapbacks.contains(event.eventId)) return false;
+      if (hiddenForMe.contains(event.eventId)) return false;
       if (threadId != null &&
           event.relationshipType != RelationshipTypes.reaction) {
         if ((event.relationshipType != RelationshipTypes.thread ||

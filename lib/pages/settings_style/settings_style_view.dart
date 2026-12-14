@@ -12,6 +12,8 @@ import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat/events/state_message.dart';
 import 'package:fluffychat/utils/account_config.dart';
 import 'package:fluffychat/utils/color_value.dart';
+import 'package:fluffychat/utils/platform_infos.dart';
+import 'package:fluffychat/widgets/app_icon_dialog.dart';
 import 'package:fluffychat/widgets/avatar.dart';
 import 'package:fluffychat/widgets/layouts/max_width_body.dart';
 import 'package:fluffychat/widgets/matrix.dart';
@@ -69,6 +71,15 @@ class SettingsStyleView extends StatelessWidget {
                 ],
               ),
             ),
+            if (PlatformInfos.isAndroid)
+              ListTile(
+                leading: const Icon(Icons.app_shortcut_outlined),
+                title: const Text('App icon'),
+                subtitle: const Text(
+                  'Classic, crimson, forest, midnight or purple',
+                ),
+                onTap: () => AppIconChoice.show(context),
+              ),
             Divider(color: theme.dividerColor),
             ListTile(
               title: Text(

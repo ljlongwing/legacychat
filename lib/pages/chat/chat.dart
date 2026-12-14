@@ -28,6 +28,7 @@ import 'package:fluffychat/utils/draft_sync.dart';
 import 'package:fluffychat/utils/emoticons.dart';
 import 'package:fluffychat/utils/error_reporter.dart';
 import 'package:fluffychat/utils/file_selector.dart';
+import 'package:fluffychat/utils/hidden_messages.dart';
 import 'package:fluffychat/utils/highlight_terms.dart';
 import 'package:fluffychat/utils/legacy_options.dart';
 import 'package:fluffychat/utils/local_sms.dart';
@@ -1924,6 +1925,33 @@ class ChatController extends State<ChatPageWithRoom>
       ..selection = TextSelection.fromPosition(
         TextPosition(offset: sendController.text.length),
       );
+  }
+
+  /// LJ fork: hide the selected messages in the user's own view only.
+  Future<void> hideSelectedForMe() async {
+    final before = room.hiddenForMe;
+    final ids = {...before, ...selectedEvents.map((e) => e.eventId)};
+    final count = ids.length - before.length;
+    clearSelectedEvents();
+    await room.setHiddenForMe(ids);
+    if (!mounted) return;
+    setState(() {});
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          count == 1
+              ? 'Message hidden for you'
+              : '$count messages hidden for you',
+        ),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () async {
+            await room.setHiddenForMe(before);
+            if (mounted) setState(() {});
+          },
+        ),
+      ),
+    );
   }
 
   void toggleSavedSelected() {
