@@ -2,11 +2,16 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// LJ fork: Beeper-style "Send later" time picker. Returns the chosen time.
-Future<DateTime?> showSendLaterDialog(BuildContext context) =>
-    showDialog<DateTime>(
-      context: context,
-      builder: (context) => const _SendLaterDialog(),
-    );
+/// Also used for chat reminders and snooze, with their own title and note.
+Future<DateTime?> showSendLaterDialog(
+  BuildContext context, {
+  String title = 'Send later',
+  IconData icon = Icons.schedule_send_outlined,
+  String note = 'Sent by your server, even if LegacyChat is closed.',
+}) => showDialog<DateTime>(
+  context: context,
+  builder: (context) => _SendLaterDialog(title, icon, note),
+);
 
 /// Preset times, computed from [now] (exposed for the self-check test).
 List<(String, DateTime)> sendLaterPresets(DateTime now) {
@@ -38,7 +43,9 @@ List<(String, DateTime)> sendLaterPresets(DateTime now) {
 }
 
 class _SendLaterDialog extends StatelessWidget {
-  const _SendLaterDialog();
+  final String title, note;
+  final IconData icon;
+  const _SendLaterDialog(this.title, this.icon, this.note);
 
   Future<void> _pickCustom(BuildContext context) async {
     final now = DateTime.now();
@@ -54,9 +61,20 @@ class _SendLaterDialog extends StatelessWidget {
       initialTime: TimeOfDay.fromDateTime(now.add(const Duration(hours: 1))),
     );
     if (time == null || !context.mounted) return;
-    Navigator.of(
-      context,
-    ).pop(DateTime(date.year, date.month, date.day, time.hour, time.minute));
+    final at = DateTime(
+      date.year,
+      date.month,
+      date.day,
+      time.hour,
+      time.minute,
+    );
+    if (!at.isAfter(DateTime.now())) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Pick a time in the future')),
+      );
+      return;
+    }
+    Navigator.of(context).pop(at);
   }
 
   @override
@@ -64,13 +82,7 @@ class _SendLaterDialog extends StatelessWidget {
     final theme = Theme.of(context);
     final fmt = DateFormat('EEE M/d/yyyy h:mm a');
     return AlertDialog(
-      title: const Row(
-        children: [
-          Icon(Icons.schedule_send_outlined),
-          SizedBox(width: 8),
-          Text('Send later'),
-        ],
-      ),
+      title: Row(children: [Icon(icon), const SizedBox(width: 8), Text(title)]),
       contentPadding: const EdgeInsets.symmetric(vertical: 8),
       content: SizedBox(
         width: 420,
@@ -97,10 +109,7 @@ class _SendLaterDialog extends StatelessWidget {
         ),
       ),
       actions: [
-        Text(
-          'Sent by your server, even if FluffyChat is closed.',
-          style: TextStyle(fontSize: 12, color: theme.hintColor),
-        ),
+        Text(note, style: TextStyle(fontSize: 12, color: theme.hintColor)),
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Cancel'),

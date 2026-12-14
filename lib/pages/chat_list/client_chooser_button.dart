@@ -16,6 +16,9 @@ import 'package:matrix/matrix.dart' hide Result;
 import '../../utils/fluffy_share.dart';
 import 'chat_list.dart';
 
+/// LJ fork: drives the badge on the avatar while incognito is on.
+final incognitoOn = ValueNotifier<bool>(AppSettings.incognito.value);
+
 class ClientChooserButton extends StatelessWidget {
   final ChatListController controller;
 
@@ -181,10 +184,29 @@ class ClientChooserButton extends StatelessWidget {
           itemBuilder: _bundleMenuItems,
           // LJ fork: lives at the bottom of the side rail as your avatar.
           padding: EdgeInsets.zero,
-          icon: Avatar(
-            mxContent: snapshot.data?.avatarUrl,
-            name: snapshot.data?.displayName ?? client?.userID?.localpart,
-            size: 34,
+          icon: ValueListenableBuilder(
+            valueListenable: incognitoOn,
+            builder: (context, incognito, avatar) => incognito
+                ? Badge(
+                    backgroundColor: Theme.of(
+                      context,
+                    ).colorScheme.inverseSurface,
+                    padding: const EdgeInsets.all(2),
+                    offset: const Offset(2, 2),
+                    alignment: AlignmentDirectional.bottomEnd,
+                    label: Icon(
+                      Icons.visibility_off,
+                      size: 12,
+                      color: Theme.of(context).colorScheme.onInverseSurface,
+                    ),
+                    child: avatar,
+                  )
+                : avatar!,
+            child: Avatar(
+              mxContent: snapshot.data?.avatarUrl,
+              name: snapshot.data?.displayName ?? client?.userID?.localpart,
+              size: 34,
+            ),
           ),
         ),
       ),
@@ -216,6 +238,7 @@ class ClientChooserButton extends StatelessWidget {
           break;
         case SettingsAction.incognito:
           final on = !AppSettings.incognito.value;
+          incognitoOn.value = on;
           AppSettings.incognito.setItem(on).then((_) {
             if (!context.mounted) return;
             ScaffoldMessenger.of(context).showSnackBar(

@@ -79,19 +79,6 @@ extension RoomHideExtension on Room {
 final _markingRead = <String>{};
 final _waking = <String>{};
 
-/// Snooze choices: later today, tomorrow morning, next Monday morning.
-List<(String, DateTime)> snoozeChoices(DateTime now) {
-  DateTime at8(DateTime d) => DateTime(d.year, d.month, d.day, 8);
-  final tomorrow = at8(now.add(const Duration(days: 1)));
-  final monday = at8(now.add(Duration(days: 8 - now.weekday)));
-  return [
-    ('1 hour', now.add(const Duration(hours: 1))),
-    ('3 hours', now.add(const Duration(hours: 3))),
-    ('Tomorrow 8 AM', tomorrow),
-    ('Monday 8 AM', monday),
-  ];
-}
-
 /// LJ fork: bring snoozed chats back, marked unread, once their time is up.
 /// shortcut: runs on sync, so the phone only wakes a chat when the app syncs
 /// (no push at the snooze time); add a delayed event if that's not enough.

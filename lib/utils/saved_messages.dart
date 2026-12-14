@@ -47,78 +47,123 @@ extension SavedMessages on Client {
   }
 }
 
-Future<void> showSavedMessages(
-  BuildContext context,
-  Client client,
-) => showDialog(
-  context: context,
-  builder: (context) => StreamBuilder(
-    stream: client.onSync.stream.where(
-      (s) => s.accountData?.any((e) => e.type == _savedKey) ?? false,
-    ),
-    builder: (context, _) {
-      final items = client.savedMessages;
-      final l10n = MatrixLocals(L10n.of(context));
-      return AlertDialog(
-        title: const Text('Saved messages'),
-        content: SizedBox(
-          width: 480,
-          child: items.isEmpty
-              ? const Text(
-                  'Nothing saved yet. Right-click or long-press a '
-                  'message and choose "Save message".',
-                )
-              : ListView(
-                  shrinkWrap: true,
-                  children: [
-                    for (final m in items)
-                      ListTile(
-                        dense: true,
-                        title: Text(
-                          m['body'] as String? ??
-                              'Message (text not kept on the server; tap to open)',
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        subtitle: Text(
-                          '${m['sender']} · '
-                          '${client.getRoomById(m['room_id'] as String? ?? '')?.getLocalizedDisplayname(l10n) ?? ''} · '
-                          '${DateTime.fromMillisecondsSinceEpoch(m['ts'] as int? ?? 0).localizedTimeShort(context)}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        trailing: IconButton(
-                          icon: const Icon(Icons.bookmark_remove_outlined),
-                          tooltip: 'Remove',
-                          onPressed: () =>
-                              client.setAccountData(client.userID!, _savedKey, {
-                                'items': items
-                                    .where(
-                                      (i) => i['event_id'] != m['event_id'],
-                                    )
-                                    .toList(),
-                              }),
-                        ),
-                        onTap: () {
-                          Navigator.of(context).pop();
-                          context.go(
-                            Uri(
-                              path: '/rooms/${m['room_id']}',
-                              queryParameters: {'event': m['event_id']},
-                            ).toString(),
-                          );
-                        },
-                      ),
-                  ],
-                ),
+Future<void> showSavedMessages(BuildContext context, Client client) {
+  var query = '';
+  return showDialog(
+    context: context,
+    builder: (context) => StatefulBuilder(
+      builder: (context, setQuery) => StreamBuilder(
+        stream: client.onSync.stream.where(
+          (s) => s.accountData?.any((e) => e.type == _savedKey) ?? false,
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(L10n.of(context).close),
-          ),
-        ],
-      );
-    },
-  ),
-);
+        builder: (context, _) {
+          final items = client.savedMessages;
+          final l10n = MatrixLocals(L10n.of(context));
+          String roomName(Map m) =>
+              client
+                  .getRoomById(m['room_id'] as String? ?? '')
+                  ?.getLocalizedDisplayname(l10n) ??
+              '';
+          // LJ fork: search saved messages by text, sender or chat name.
+          final q = query.trim().toLowerCase();
+          final shown = q.isEmpty
+              ? items
+              : items
+                    .where(
+                      (m) => [
+                        m['body'],
+                        m['sender'],
+                        roomName(m),
+                      ].any((v) => '${v ?? ''}'.toLowerCase().contains(q)),
+                    )
+                    .toList();
+          return AlertDialog(
+            title: const Text('Saved messages'),
+            content: SizedBox(
+              width: 480,
+              child: items.isEmpty
+                  ? const Text(
+                      'Nothing saved yet. Right-click or long-press a '
+                      'message and choose "Save message".',
+                    )
+                  : Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (items.length > 3)
+                          TextField(
+                            autofocus: true,
+                            decoration: const InputDecoration(
+                              prefixIcon: Icon(Icons.search),
+                              hintText: 'Search saved messages',
+                            ),
+                            onChanged: (v) => setQuery(() => query = v),
+                          ),
+                        Flexible(
+                          child: ListView(
+                            shrinkWrap: true,
+                            children: [
+                              for (final m in shown)
+                                ListTile(
+                                  dense: true,
+                                  title: Text(
+                                    m['body'] as String? ??
+                                        'Message (text not kept on the server; tap to open)',
+                                    maxLines: 3,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  subtitle: Text(
+                                    '${m['sender']} · '
+                                    '${roomName(m)} · '
+                                    '${DateTime.fromMillisecondsSinceEpoch(m['ts'] as int? ?? 0).localizedTimeShort(context)}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  trailing: IconButton(
+                                    icon: const Icon(
+                                      Icons.bookmark_remove_outlined,
+                                    ),
+                                    tooltip: 'Remove',
+                                    onPressed: () => client.setAccountData(
+                                      client.userID!,
+                                      _savedKey,
+                                      {
+                                        'items': items
+                                            .where(
+                                              (i) =>
+                                                  i['event_id'] !=
+                                                  m['event_id'],
+                                            )
+                                            .toList(),
+                                      },
+                                    ),
+                                  ),
+                                  onTap: () {
+                                    Navigator.of(context).pop();
+                                    context.go(
+                                      Uri(
+                                        path: '/rooms/${m['room_id']}',
+                                        queryParameters: {
+                                          'event': m['event_id'],
+                                        },
+                                      ).toString(),
+                                    );
+                                  },
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(L10n.of(context).close),
+              ),
+            ],
+          );
+        },
+      ),
+    ),
+  );
+}

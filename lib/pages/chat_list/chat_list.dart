@@ -13,6 +13,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/pages/chat/send_later_dialog.dart';
 import 'package:fluffychat/pages/chat_list/chat_list_view.dart';
 import 'package:fluffychat/pages/chat_list/edit_merged_contact_dialog.dart';
 import 'package:fluffychat/pages/chat_list/merge_contacts_dialog.dart';
@@ -23,6 +24,7 @@ import 'package:fluffychat/utils/file_selector.dart';
 import 'package:fluffychat/utils/localized_exception_extension.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/merged_contacts.dart';
+import 'package:fluffychat/utils/open_log.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/read_aloud.dart';
 import 'package:fluffychat/utils/room_bridge_extension.dart';
@@ -283,7 +285,13 @@ class ChatListController extends State<ChatList>
     SearchUserDirectoryResponse? userSearchResult;
     QueryPublicRoomsResponse? roomSearchResult;
     final searchQuery = searchController.text.trim();
-    final messageHits = searchMessages(client, searchQuery);
+    final searchTimer = Stopwatch()..start();
+    OpenLog.write('[Search] searching "${searchQuery.length} chars"');
+    final messageHits = searchMessages(client, searchQuery).whenComplete(
+      () => OpenLog.write(
+        '[Search] message hits ready at ${searchTimer.elapsedMilliseconds} ms',
+      ),
+    );
     try {
       roomSearchResult = await client.queryPublicRooms(
         server: searchServer,
@@ -414,6 +422,7 @@ class ChatListController extends State<ChatList>
   }
 
   void cancelSearch({bool unfocus = true}) {
+    if (isSearchMode) OpenLog.write('[Search] leaving search');
     setState(() {
       searchController.clear();
       isSearchMode = false;
@@ -1075,13 +1084,11 @@ class ChatListController extends State<ChatList>
       case ChatContextAction.snooze:
         DateTime? until;
         if (room.snoozeUntil == null) {
-          until = await showModalActionPopup<DateTime>(
-            context: context,
+          until = await showSendLaterDialog(
+            context,
             title: 'Snooze until',
-            actions: [
-              for (final (label, at) in snoozeChoices(DateTime.now()))
-                AdaptiveModalAction(label: label, value: at),
-            ],
+            icon: Icons.snooze_outlined,
+            note: 'Archived until then, then back as unread.',
           );
           if (until == null || !mounted) return;
         }
@@ -1096,13 +1103,11 @@ class ChatListController extends State<ChatList>
       case ChatContextAction.remind:
         DateTime? at;
         if (room.remindAt == null) {
-          at = await showModalActionPopup<DateTime>(
-            context: context,
-            title: 'Remind me about this chat',
-            actions: [
-              for (final (label, time) in snoozeChoices(DateTime.now()))
-                AdaptiveModalAction(label: label, value: time),
-            ],
+          at = await showSendLaterDialog(
+            context,
+            title: 'Remind me',
+            icon: Icons.alarm_outlined,
+            note: 'The chat stays where it is; you get a notification.',
           );
           if (at == null || !mounted) return;
         }
