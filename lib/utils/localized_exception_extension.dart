@@ -3,11 +3,13 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/other_party_can_receive.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart';
 import 'package:material_ui/material_ui.dart';
@@ -91,8 +93,15 @@ extension LocalizedExceptionExtension on Object {
     if (this is IOException ||
         this is SocketException ||
         this is SyncConnectionException ||
-        this is ClientException) {
-      return L10n.of(context).noConnectionToTheServer;
+        this is ClientException ||
+        this is TimeoutException) {
+      final message = L10n.of(context).noConnectionToTheServer;
+      // Browsers hold or block a public page's requests to home-network
+      // addresses (split DNS) until the user allows "Local network access".
+      return kIsWeb
+          ? '$message\n\nIf your browser asked about access to devices on your '
+                'local network, allow it and try again.'
+          : message;
     }
     if (this is FormatException &&
         exceptionContext == ExceptionContext.checkHomeserver) {

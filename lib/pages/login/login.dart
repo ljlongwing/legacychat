@@ -75,17 +75,21 @@ class LoginController extends State<Login> {
         identifier = AuthenticationUserIdentifier(user: username);
       }
       final client = await matrix.getLoginClient();
-      await client.login(
-        LoginType.mLoginPassword,
-        identifier: identifier,
-        // To stay compatible with older server versions
-        // ignore: deprecated_member_use
-        user: identifier.type == AuthenticationIdentifierTypes.userId
-            ? username
-            : null,
-        password: passwordController.text,
-        initialDeviceDisplayName: PlatformInfos.appDisplayName,
-      );
+      await client
+          .login(
+            LoginType.mLoginPassword,
+            identifier: identifier,
+            // To stay compatible with older server versions
+            // ignore: deprecated_member_use
+            user: identifier.type == AuthenticationIdentifierTypes.userId
+                ? username
+                : null,
+            password: passwordController.text,
+            initialDeviceDisplayName: PlatformInfos.appDisplayName,
+          )
+          // The SDK's timeout misses a request the browser holds for a
+          // permission prompt; without this the button spins forever.
+          .timeout(const Duration(seconds: 45));
       if (mounted) {
         context.go('/backup');
       }
@@ -93,7 +97,7 @@ class LoginController extends State<Login> {
       setState(() => passwordError = exception.errorMessage);
       return setState(() => loading = false);
     } catch (exception) {
-      setState(() => passwordError = exception.toString());
+      setState(() => passwordError = exception.toLocalizedString(context));
       return setState(() => loading = false);
     }
 

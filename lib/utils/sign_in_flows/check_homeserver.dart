@@ -33,10 +33,9 @@ Future<void> connectToHomeserverFlow(
     }
     final l10n = L10n.of(context);
     final client = await Matrix.of(context).getLoginClient();
-    final (_, _, loginFlows, authMetadata) = await client.checkHomeserver(
-      homeserver,
-      fetchAuthMetadata: true,
-    );
+    final (_, _, loginFlows, authMetadata) = await client
+        .checkHomeserver(homeserver, fetchAuthMetadata: true)
+        .timeout(const Duration(seconds: 45));
 
     final regLink = homeserverData.regLink;
     final supportsSso = loginFlows.any((flow) => flow.type == 'm.login.sso');
