@@ -1,7 +1,7 @@
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/participant_names.dart';
 import 'package:fluffychat/utils/room_bridge_extension.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 
 /// LJ fork: "5 participants: You, Ang, Gina, +2 more" under a group chat's name; the count

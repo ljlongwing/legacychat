@@ -223,6 +223,21 @@ class MatrixState extends State<Matrix> {
   AppLifecycleListener? _listener;
   AppLifecycleState? _lifecycleState;
 
+  /// LJ fork: sessions signed in before the rename are still called
+  /// "FluffyChat windows" etc. in everyone's device lists; fix this one's.
+  Future<void> _renameFluffyChatDevice(Client c) async {
+    try {
+      final id = c.deviceID;
+      if (id == null) return;
+      final name = (await c.getDevice(id)).displayName;
+      if (name == null || !name.startsWith('FluffyChat')) return;
+      await c.updateDevice(
+        id,
+        displayName: name.replaceFirst('FluffyChat', 'LegacyChat'),
+      );
+    } catch (_) {} // offline: try again next start
+  }
+
   void _registerSubs(String name) {
     final c = getClientByName(name);
     if (c == null) {
@@ -231,6 +246,7 @@ class MatrixState extends State<Matrix> {
       );
       return;
     }
+    _renameFluffyChatDevice(c);
     onRoomKeyRequestSub[name] ??= c.onRoomKeyRequest.stream.listen((
       RoomKeyRequest request,
     ) async {

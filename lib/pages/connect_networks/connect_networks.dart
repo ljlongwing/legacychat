@@ -10,7 +10,8 @@ import 'package:fluffychat/widgets/adaptive_dialogs/show_modal_action_popup.dart
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:fluffychat/widgets/future_loading_dialog.dart';
 import 'package:fluffychat/widgets/matrix.dart';
-import 'package:flutter/material.dart';
+import 'package:fluffychat/widgets/mxc_image.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pretty_qr_code/pretty_qr_code.dart';
 
 /// LJ fork: "Networks": the homeserver's bridges (via the server add-on),
@@ -30,8 +31,36 @@ class _Bridge {
 
   String get displayName =>
       whoami['network']?['displayname'] as String? ?? api.name;
+  Uri? get icon =>
+      Uri.tryParse(whoami['network']?['network_icon'] as String? ?? '');
   List get logins => whoami['logins'] as List? ?? const [];
   List get flows => whoami['login_flows'] as List? ?? const [];
+}
+
+/// The bridge's network icon (mxc, usually on maunium.net: the homeserver
+/// must federate with it), or the name's first letter.
+class _NetworkIcon extends StatelessWidget {
+  final _Bridge bridge;
+  const _NetworkIcon(this.bridge);
+
+  @override
+  Widget build(BuildContext context) {
+    final letter = CircleAvatar(
+      child: Text(bridge.displayName.characters.first),
+    );
+    final icon = bridge.icon;
+    if (icon == null || !icon.hasScheme) return letter;
+    return ClipOval(
+      child: MxcImage(
+        uri: icon,
+        width: 40,
+        height: 40,
+        fit: BoxFit.cover,
+        client: bridge.api.client,
+        placeholder: (_) => letter,
+      ),
+    );
+  }
 }
 
 const _stateLabels = {
@@ -172,11 +201,7 @@ class _ConnectNetworksState extends State<ConnectNetworks> {
               ),
               for (final b in bridges) ...[
                 ListTile(
-                  // Letters, not the bridges' icons: those live on maunium.net,
-                  // which a server that limits federation can't fetch.
-                  leading: CircleAvatar(
-                    child: Text(b.displayName.characters.first),
-                  ),
+                  leading: _NetworkIcon(b),
                   title: Text(b.displayName),
                   subtitle: b.logins.isEmpty
                       ? const Text('Not connected')

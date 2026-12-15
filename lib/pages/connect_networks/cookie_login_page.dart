@@ -8,8 +8,8 @@ import 'dart:convert';
 import 'package:collection/collection.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// LJ fork: a bridge "cookies" login step done for the user: the network's
 /// sign-in page opens here, and once the bridge's cookies exist they are read
