@@ -74,6 +74,8 @@ project.
 - Clicking a notification brings the window to the front
 - Follows the Windows light/dark title bar
 - Start with Windows / start minimized, spell check with suggestions
+- AI assistant access (MCP, Windows and Linux): Claude and other AI apps on the same
+  computer can list, read and search your chats, and send only if you allow it
 - Keyboard shortcuts: Ctrl+K search, Alt+Up/Down for the next unread chat
 
 **All desktops and Android:** the app tells you when an update is out, and Settings has

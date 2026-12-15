@@ -13,6 +13,7 @@ import 'package:fluffychat/utils/chat_reminders.dart';
 import 'package:fluffychat/utils/client_manager.dart';
 import 'package:fluffychat/utils/init_with_restore.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_file_extension.dart';
+import 'package:fluffychat/utils/mcp_server.dart';
 import 'package:fluffychat/utils/notification_background_handler.dart';
 import 'package:fluffychat/utils/outbox.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
@@ -294,6 +295,7 @@ class MatrixState extends State<Matrix> {
         });
     onUiaRequest[name] ??= c.onUiaRequest.stream.listen(uiaRequestHandler);
     final flutterLocalNotificationsPlugin = FlutterLocalNotificationsPlugin();
+    if (PlatformInfos.isDesktop) LegacyMcp.apply(c);
     if (PlatformInfos.isWeb || PlatformInfos.isDesktop) {
       c.onSync.stream.first.then((s) {
         if (kIsWeb) {

@@ -11,6 +11,7 @@ import 'package:fluffychat/pages/chat/gif_picker.dart';
 import 'package:fluffychat/utils/adaptive_bottom_sheet.dart';
 import 'package:fluffychat/utils/legacy_options.dart';
 import 'package:fluffychat/utils/local_sms.dart';
+import 'package:fluffychat/utils/mcp_server.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/private_search/private_search.dart';
 import 'package:fluffychat/utils/windows_autostart.dart';
@@ -18,6 +19,7 @@ import 'package:fluffychat/widgets/adaptive_dialogs/show_text_input_dialog.dart'
 import 'package:fluffychat/widgets/layouts/max_width_body.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 import 'package:fluffychat/widgets/settings_switch_list_tile.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -232,6 +234,67 @@ class SettingsChatView extends StatelessWidget {
                   );
                 },
               ),
+              if (PlatformInfos.isDesktop)
+                StatefulBuilder(
+                  builder: (context, setState) {
+                    final on = AppSettings.mcpServer.value;
+                    return Column(
+                      children: [
+                        SwitchListTile.adaptive(
+                          secondary: const Icon(Icons.smart_toy_outlined),
+                          title: const Text('AI assistant access (MCP)'),
+                          subtitle: const Text(
+                            'Lets AI apps on this computer (Claude and others) '
+                            'list, read and search your chats through '
+                            'LegacyChat. Only this computer can connect, with '
+                            'a private key. Reading never marks anything read.',
+                          ),
+                          value: on,
+                          onChanged: (v) async {
+                            final client = Matrix.of(context).client;
+                            await AppSettings.mcpServer.setItem(v);
+                            await LegacyMcp.apply(client);
+                            setState(() {});
+                          },
+                        ),
+                        if (on) ...[
+                          SwitchListTile.adaptive(
+                            secondary: const Icon(Icons.send_outlined),
+                            title: const Text(
+                              'Let AI assistants send messages',
+                            ),
+                            subtitle: const Text(
+                              'Off: they can read but not send.',
+                            ),
+                            value: AppSettings.mcpAllowSend.value,
+                            onChanged: (v) async {
+                              await AppSettings.mcpAllowSend.setItem(v);
+                              setState(() {});
+                            },
+                          ),
+                          ListTile(
+                            leading: const Icon(Icons.copy_outlined),
+                            title: const Text('Copy setup command'),
+                            subtitle: Text(
+                              'For Claude Code. Other apps: URL '
+                              '${LegacyMcp.url} with header '
+                              '"Authorization: Bearer <key>". Contains your '
+                              'key: do not share it.',
+                            ),
+                            onTap: () {
+                              Clipboard.setData(
+                                ClipboardData(text: LegacyMcp.setupCommand),
+                              );
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('Copied')),
+                              );
+                            },
+                          ),
+                        ],
+                      ],
+                    );
+                  },
+                ),
               if (PlatformInfos.isWindows)
                 StatefulBuilder(
                   builder: (context, setState) => SwitchListTile.adaptive(

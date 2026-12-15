@@ -56,6 +56,9 @@ enum AppSettings<T> {
   trustBridgeBots<bool>('io.github.ljlongwing.trust_bridge_bots', true),
   incognito<bool>('io.github.ljlongwing.incognito', false),
   networkSounds<String>('io.github.ljlongwing.network_sounds', '{}'),
+  mcpServer<bool>('io.github.ljlongwing.mcp_server', false),
+  mcpAllowSend<bool>('io.github.ljlongwing.mcp_allow_send', false),
+  mcpToken<String>('io.github.ljlongwing.mcp_token', ''),
   // LJ fork: speak incoming messages (driving): all chats, or these room ids (JSON list).
   autoReadAloud<bool>('io.github.ljlongwing.auto_read_aloud', false),
   autoReadRooms<String>('io.github.ljlongwing.auto_read_rooms', '[]'),
