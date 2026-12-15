@@ -14,6 +14,9 @@ services:
       # WHISPER_ADDR: whisper:10300
       # Optional: GIF search for all users without their own key.
       # KLIPY_API_KEY: ${KLIPY_API_KEY}
+      # Optional: in-app "Connect a network" for your mautrix bridges (each needs
+      # provisioning.allow_matrix_auth: true). name=appservice address, comma-separated.
+      # BRIDGES: whatsapp=http://whatsapp:29318,telegram=http://telegram:29317
     ports:
       - "8089:8089"   # or only expose it to your reverse proxy's network
 

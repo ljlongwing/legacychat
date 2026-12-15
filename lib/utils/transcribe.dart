@@ -6,6 +6,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:fluffychat/utils/private_search/private_search.dart';
+import 'package:flutter/foundation.dart';
 import 'package:matrix/matrix.dart';
 
 /// LJ fork: voice message → text via the server add-on's /_lj/transcribe
@@ -42,6 +43,7 @@ Future<void> probeTranscribe(Client client) async {
         const []);
     transcribeAvailable = features.contains('transcribe');
     _bindex = features.contains('bindex');
+    bridgesAvailable.value = features.contains('bridges');
     if (_bindex) unawaited(PrivateSearch.of(client).start());
   } catch (_) {
     _probed = false; // offline: try again on a later sync
@@ -49,6 +51,9 @@ Future<void> probeTranscribe(Client client) async {
 }
 
 bool _bindex = false;
+
+/// The add-on relays this server's bridges: Settings shows "Networks".
+final bridgesAvailable = ValueNotifier(false);
 
 Future<String> transcribeVoice(Event event) =>
     _cache[event.eventId] ??= _transcribe(event).catchError((Object e) {

@@ -99,6 +99,7 @@ dependencies:
   fcm_shared_isolate: 4.0.0
   crypto: ^3.0.8
   timezone: ^0.11.2
+  flutter_inappwebview: ^6.1.5
 
 dev_dependencies:
   dart_code_linter: ^4.4.4

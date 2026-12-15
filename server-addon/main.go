@@ -4,6 +4,7 @@
 //	private search  /_lj/bindex/*     always (needs Postgres), see bindex.go
 //	transcribe      /_lj/transcribe   if WHISPER_ADDR is set, see transcribe.go
 //	GIF search      /_lj/gifs/*       if KLIPY_API_KEY is set, see gifs.go
+//	networks        /_lj/bridge(s)/*  if BRIDGES is set, see bridges.go
 //
 // Every request carries the user's own Matrix access token, checked with the
 // homeserver; any user of the homeserver may use the add-on. Put it behind
@@ -16,6 +17,7 @@
 //	LISTEN          optional, default :8089
 //	WHISPER_ADDR    optional, host:port of a Wyoming faster-whisper server
 //	KLIPY_API_KEY   optional, KLIPY API key for GIF search
+//	BRIDGES         optional, name=url of each mautrix bridge, comma-separated
 package main
 
 import (
@@ -92,6 +94,21 @@ func (a *app) userOf(r *http.Request, c *authCache) (id.UserID, bool) {
 	return who.UserID, true
 }
 
+// cors lets LegacyChat's web version (another origin) call the add-on, as
+// homeservers do: auth is the Authorization header, never cookies.
+func cors(h http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type")
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		h.ServeHTTP(w, r)
+	})
+}
+
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -107,6 +124,7 @@ func main() {
 	cache := &authCache{ok: map[[32]byte]cachedUser{}}
 	mux := http.NewServeMux()
 	a.bindexRoutes(mux, cache)
+	hasBridges := a.bridgeRoutes(mux, cache)
 	mux.HandleFunc("GET /_lj/status", func(w http.ResponseWriter, r *http.Request) {
 		if _, ok := a.userOf(r, cache); !ok {
 			jsonErr(w, http.StatusUnauthorized, "unauthorized")
@@ -119,6 +137,9 @@ func main() {
 		if os.Getenv("KLIPY_API_KEY") != "" {
 			features = append(features, "gifs")
 		}
+		if hasBridges {
+			features = append(features, "bridges")
+		}
 		jsonOut(w, map[string]any{"features": features})
 	})
 	mux.HandleFunc("GET /_lj/gifs/{kind}", a.gifsHandler(cache))
@@ -128,7 +149,7 @@ func main() {
 	if addr == "" {
 		addr = ":8089"
 	}
-	srv := &http.Server{Addr: addr, Handler: mux, ReadHeaderTimeout: 10 * time.Second}
+	srv := &http.Server{Addr: addr, Handler: cors(mux), ReadHeaderTimeout: 10 * time.Second}
 	go func() { <-ctx.Done(); srv.Close() }()
 	log.Info().Str("addr", addr).Msg("LegacyChat add-on listening")
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {

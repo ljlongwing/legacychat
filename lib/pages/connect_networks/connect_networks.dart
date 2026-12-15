@@ -1,0 +1,519 @@
+// SPDX-FileCopyrightText: 2019-Present Contributors to FluffyChat
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import 'dart:async';
+
+import 'package:fluffychat/pages/connect_networks/bridge_api.dart';
+import 'package:fluffychat/pages/connect_networks/cookie_login_page.dart';
+import 'package:fluffychat/widgets/adaptive_dialogs/show_modal_action_popup.dart';
+import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
+import 'package:fluffychat/widgets/future_loading_dialog.dart';
+import 'package:fluffychat/widgets/matrix.dart';
+import 'package:flutter/material.dart';
+import 'package:pretty_qr_code/pretty_qr_code.dart';
+
+/// LJ fork: "Networks": the homeserver's bridges (via the server add-on),
+/// what each user has connected, and connect/reconnect/disconnect, all
+/// driven by the bridges' own login steps instead of chatting with a bot.
+class ConnectNetworks extends StatefulWidget {
+  const ConnectNetworks({super.key});
+
+  @override
+  State<ConnectNetworks> createState() => _ConnectNetworksState();
+}
+
+class _Bridge {
+  final BridgeApi api;
+  final Map<String, dynamic> whoami;
+  _Bridge(this.api, this.whoami);
+
+  String get displayName =>
+      whoami['network']?['displayname'] as String? ?? api.name;
+  List get logins => whoami['logins'] as List? ?? const [];
+  List get flows => whoami['login_flows'] as List? ?? const [];
+}
+
+const _stateLabels = {
+  'CONNECTED': 'Connected',
+  'BACKFILLING': 'Connected',
+  'CONNECTING': 'Connecting…',
+  'STARTING': 'Connecting…',
+  'BAD_CREDENTIALS': 'Signed out: tap to reconnect',
+  'LOGGED_OUT': 'Signed out: tap to reconnect',
+  'TRANSIENT_DISCONNECT': 'Connection problem',
+  'UNKNOWN_ERROR': 'Connection problem',
+};
+
+class _ConnectNetworksState extends State<ConnectNetworks> {
+  late Future<List<_Bridge>> _bridges = _load();
+
+  Future<List<_Bridge>> _load() async {
+    final client = Matrix.of(context).client;
+    final names = await BridgeApi.list(client);
+    final all = await Future.wait(
+      names.map((n) async {
+        final api = BridgeApi(client, n);
+        try {
+          return _Bridge(api, await api.get('whoami'));
+        } catch (_) {
+          return null; // bridge down: leave it out rather than fail the page
+        }
+      }),
+    );
+    return all.nonNulls.toList()
+      ..sort((a, b) => a.displayName.compareTo(b.displayName));
+  }
+
+  void _reload() => setState(() => _bridges = _load());
+
+  Future<void> _connect(_Bridge b, {String? loginId}) async {
+    final flows = b.flows;
+    if (flows.isEmpty) return;
+    final flow = flows.length == 1
+        ? flows.single as Map
+        : await showModalActionPopup<Map>(
+            context: context,
+            title: 'Connect ${b.displayName}',
+            cancelLabel: 'Cancel',
+            actions: [
+              for (final f in flows)
+                AdaptiveModalAction(label: '${f['name']}', value: f as Map),
+            ],
+          );
+    if (flow == null || !mounted) return;
+    final ok = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => _LoginFlowPage(
+          api: b.api,
+          title: b.displayName,
+          flowId: flow['id'] as String,
+          replaceLoginId: loginId,
+        ),
+      ),
+    );
+    if (ok == true && mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('${b.displayName} connected')));
+    }
+    _reload();
+  }
+
+  Future<void> _manage(_Bridge b, Map login) async {
+    final action = await showModalActionPopup<String>(
+      context: context,
+      title: '${b.displayName}: ${login['name']}',
+      cancelLabel: 'Cancel',
+      actions: [
+        AdaptiveModalAction(label: 'Reconnect', value: 'reconnect'),
+        AdaptiveModalAction(
+          label: 'Disconnect',
+          value: 'logout',
+          isDestructive: true,
+        ),
+      ],
+    );
+    if (!mounted) return;
+    if (action == 'reconnect') return _connect(b, loginId: '${login['id']}');
+    if (action != 'logout') return;
+    final sure = await showOkCancelAlertDialog(
+      context: context,
+      title: 'Disconnect ${login['name']}?',
+      message:
+          'Your ${b.displayName} chats stop updating here. They stay on '
+          '${b.displayName} itself.',
+      okLabel: 'Disconnect',
+      cancelLabel: 'Cancel',
+      isDestructive: true,
+    );
+    if (sure != OkCancelResult.ok || !mounted) return;
+    await showFutureLoadingDialog(
+      context: context,
+      future: () =>
+          b.api.post('logout/${Uri.encodeComponent('${login['id']}')}'),
+    );
+    _reload();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        leading: const Center(child: BackButton()),
+        title: const Text('Networks'),
+        actions: [
+          IconButton(icon: const Icon(Icons.refresh), onPressed: _reload),
+        ],
+      ),
+      body: FutureBuilder<List<_Bridge>>(
+        future: _bridges,
+        builder: (context, snap) {
+          if (snap.hasError) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text('Could not load networks: ${snap.error}'),
+              ),
+            );
+          }
+          final bridges = snap.data;
+          if (bridges == null) {
+            return const Center(child: CircularProgressIndicator.adaptive());
+          }
+          return ListView(
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
+                child: Text(
+                  'Connect your own accounts on other networks. Their chats '
+                  'appear here alongside your Matrix chats.',
+                ),
+              ),
+              for (final b in bridges) ...[
+                ListTile(
+                  // Letters, not the bridges' icons: those live on maunium.net,
+                  // which a server that limits federation can't fetch.
+                  leading: CircleAvatar(
+                    child: Text(b.displayName.characters.first),
+                  ),
+                  title: Text(b.displayName),
+                  subtitle: b.logins.isEmpty
+                      ? const Text('Not connected')
+                      : null,
+                  trailing: b.logins.isEmpty
+                      ? FilledButton.tonal(
+                          onPressed: () => _connect(b),
+                          child: const Text('Connect'),
+                        )
+                      : IconButton(
+                          tooltip: 'Add another account',
+                          icon: const Icon(Icons.add),
+                          onPressed: () => _connect(b),
+                        ),
+                ),
+                for (final login in b.logins.cast<Map>())
+                  ListTile(
+                    contentPadding: const EdgeInsets.only(left: 72, right: 16),
+                    dense: true,
+                    title: Text('${login['name'] ?? login['id']}'),
+                    subtitle: Text(
+                      _stateLabels[login['state']?['state_event']] ??
+                          '${login['state']?['state_event'] ?? ''}',
+                    ),
+                    trailing: const Icon(Icons.more_vert),
+                    onTap: () => _manage(b, login),
+                  ),
+              ],
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Runs one bridge login, one step at a time: forms, QR/emoji/code to show
+/// while the bridge waits, and cookie sign-ins. Pops true when complete.
+class _LoginFlowPage extends StatefulWidget {
+  final BridgeApi api;
+  final String title;
+  final String flowId;
+  final String? replaceLoginId;
+  const _LoginFlowPage({
+    required this.api,
+    required this.title,
+    required this.flowId,
+    this.replaceLoginId,
+  });
+
+  @override
+  State<_LoginFlowPage> createState() => _LoginFlowPageState();
+}
+
+class _LoginFlowPageState extends State<_LoginFlowPage> {
+  Map<String, dynamic>? _step;
+  String? _loginId;
+  String? _error;
+  bool _busy = true;
+  bool _finished = false;
+  final _inputs = <String, TextEditingController>{};
+  final _selects = <String, String>{};
+
+  @override
+  void initState() {
+    super.initState();
+    final q = widget.replaceLoginId == null
+        ? ''
+        : '?login_id=${Uri.encodeQueryComponent(widget.replaceLoginId!)}';
+    _run(() => widget.api.post('login/start/${widget.flowId}$q'));
+  }
+
+  @override
+  void dispose() {
+    if (!_finished && _loginId != null) {
+      widget.api.post('login/cancel/$_loginId').ignore();
+    }
+    for (final c in _inputs.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  /// Sends a request and shows whatever step the bridge answers with.
+  Future<void> _run(Future<Map<String, dynamic>> Function() request) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final step = await request();
+      if (!mounted) return;
+      _loginId = step['login_id'] as String? ?? _loginId;
+      for (final c in _inputs.values) {
+        c.dispose();
+      }
+      _inputs.clear();
+      _selects.clear();
+      setState(() {
+        _step = step;
+        _busy = false;
+      });
+      _afterStep(step);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = '$e';
+        _busy = false;
+      });
+    }
+  }
+
+  String _stepPath(Map step) =>
+      'login/step/$_loginId/${step['step_id']}/${step['type']}'
+      '${step['txn_id'] == null ? '' : '?txn_id=${step['txn_id']}'}';
+
+  void _afterStep(Map<String, dynamic> step) {
+    switch (step['type']) {
+      case 'complete':
+        _finished = true;
+        Navigator.of(context).pop(true);
+      case 'display_and_wait':
+        _wait(step);
+      case 'cookies':
+        final params = step['cookies'] as Map<String, dynamic>;
+        if (CookieLoginPage.supported && CookieLoginPage.canAutomate(params)) {
+          _openBrowser(step);
+        }
+    }
+  }
+
+  /// The bridge answers when the user acted on the phone (or the QR rotates).
+  Future<void> _wait(Map<String, dynamic> step) async {
+    while (mounted && identical(_step, step)) {
+      try {
+        final next = await widget.api.post(
+          _stepPath(step),
+          null,
+          const Duration(minutes: 3),
+        );
+        if (!mounted || !identical(_step, step)) return;
+        await _run(() async => next);
+        return;
+      } on BridgeException catch (e) {
+        if (!e.isGatewayTimeout) {
+          if (mounted) setState(() => _error = '$e');
+          return;
+        }
+      } on TimeoutException {
+        // ask again
+      } catch (e) {
+        if (mounted) setState(() => _error = '$e');
+        return;
+      }
+    }
+  }
+
+  Future<void> _openBrowser(Map<String, dynamic> step) async {
+    final values = await Navigator.of(context).push<Map<String, String>>(
+      MaterialPageRoute(
+        builder: (_) => CookieLoginPage(
+          title: widget.title,
+          params: step['cookies'] as Map<String, dynamic>,
+        ),
+      ),
+    );
+    if (values == null || !mounted) return;
+    await _run(() => widget.api.post(_stepPath(step), values));
+  }
+
+  void _submitFields(Map<String, dynamic> step, List fields) {
+    final values = <String, String>{
+      for (final f in fields)
+        f['id'] as String:
+            _selects[f['id']] ?? _inputs[f['id']]?.text.trim() ?? '',
+    };
+    _run(() => widget.api.post(_stepPath(step), values));
+  }
+
+  Widget _fieldsForm(Map<String, dynamic> step, List fields, String button) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final f in fields.cast<Map>()) ...[
+          if (f['type'] == 'select')
+            DropdownButtonFormField<String>(
+              decoration: InputDecoration(labelText: '${f['name']}'),
+              items: [
+                for (final o in (f['options'] as List? ?? const []).cast<Map>())
+                  DropdownMenuItem(
+                    value: '${o['value']}',
+                    child: Text('${o['label'] ?? o['value']}'),
+                  ),
+              ],
+              onChanged: (v) => _selects[f['id'] as String] = v ?? '',
+            )
+          else
+            TextField(
+              controller: _inputs.putIfAbsent(
+                f['id'] as String,
+                () => TextEditingController(
+                  text: f['default_value'] as String? ?? '',
+                ),
+              ),
+              obscureText: f['type'] == 'password',
+              autocorrect: false,
+              keyboardType: switch (f['type']) {
+                'email' => TextInputType.emailAddress,
+                'phone_number' => TextInputType.phone,
+                'url' || 'domain' => TextInputType.url,
+                '2fa_code' => TextInputType.number,
+                _ => TextInputType.text,
+              },
+              decoration: InputDecoration(
+                labelText: '${f['name'] ?? f['id']}',
+                helperText: (f['description'] as String?)?.isEmpty ?? true
+                    ? null
+                    : f['description'] as String,
+                hintText: f['type'] == 'phone_number' ? '+1…' : null,
+              ),
+            ),
+          const SizedBox(height: 12),
+        ],
+        FilledButton(
+          onPressed: () => _submitFields(step, fields),
+          child: Text(button),
+        ),
+      ],
+    );
+  }
+
+  Widget _stepBody(Map<String, dynamic> step) {
+    final theme = Theme.of(context);
+    switch (step['type']) {
+      case 'user_input':
+        return _fieldsForm(
+          step,
+          step['user_input']?['fields'] as List? ?? const [],
+          'Continue',
+        );
+      case 'display_and_wait':
+        final d = step['display_and_wait'] as Map? ?? const {};
+        final data = d['data'] as String? ?? '';
+        return Column(
+          children: [
+            switch (d['type']) {
+              'qr' => Container(
+                color: Colors.white,
+                padding: const EdgeInsets.all(16),
+                constraints: const BoxConstraints(maxWidth: 320),
+                child: PrettyQrView.data(data: data),
+              ),
+              'emoji' => Text(data, style: const TextStyle(fontSize: 96)),
+              'code' => SelectableText(
+                data,
+                style: theme.textTheme.displaySmall?.copyWith(
+                  fontFamily: 'monospace',
+                  letterSpacing: 4,
+                ),
+              ),
+              _ => const SizedBox.shrink(),
+            },
+            const SizedBox(height: 24),
+            const CircularProgressIndicator.adaptive(),
+          ],
+        );
+      case 'cookies':
+        final params = step['cookies'] as Map<String, dynamic>;
+        if (CookieLoginPage.supported && CookieLoginPage.canAutomate(params)) {
+          return FilledButton(
+            onPressed: () => _openBrowser(step),
+            child: const Text('Open sign-in page'),
+          );
+        }
+        // Web, Linux, or values only a browser's network log shows.
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'This sign-in needs the LegacyChat app for Android or Windows. '
+              'Or sign in at ${params['url']} in a browser, then copy these '
+              'values from its developer tools:',
+            ),
+            const SizedBox(height: 12),
+            _fieldsForm(step, [
+              for (final f in (params['fields'] as List).cast<Map>())
+                {
+                  'id': f['id'],
+                  'name':
+                      '${(f['sources'] as List).firstOrNull?['name'] ?? f['id']}'
+                      '${f['required'] == true ? '' : ' (optional)'}',
+                },
+            ], 'Continue'),
+          ],
+        );
+      default:
+        return Text('This step (${step['type']}) is not supported here yet.');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final step = _step;
+    // A cookies step's text is written for the bot ("paste a cURL command").
+    final instructions = step?['type'] == 'cookies'
+        ? null
+        : step?['instructions'] as String?;
+    return Scaffold(
+      appBar: AppBar(title: Text('Connect ${widget.title}')),
+      body: ListView(
+        padding: const EdgeInsets.all(24),
+        children: [
+          if (instructions != null && instructions.isNotEmpty) ...[
+            Text(instructions, style: Theme.of(context).textTheme.bodyLarge),
+            const SizedBox(height: 24),
+          ],
+          if (_error != null) ...[
+            Text(
+              _error!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+            const SizedBox(height: 12),
+            // A wrong code or password: the bridge usually lets you try again.
+            if (step?['type'] == 'user_input') ...[
+              _stepBody(step!),
+              const SizedBox(height: 12),
+            ],
+            OutlinedButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Close'),
+            ),
+          ] else if (_busy || step == null)
+            const Center(child: CircularProgressIndicator.adaptive())
+          else
+            _stepBody(step),
+        ],
+      ),
+    );
+  }
+}
