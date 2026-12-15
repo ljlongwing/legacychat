@@ -36,7 +36,10 @@ class _Bridge {
   Uri? get icon =>
       Uri.tryParse(whoami['network']?['network_icon'] as String? ?? '');
   List get logins => whoami['logins'] as List? ?? const [];
-  List get flows => whoami['login_flows'] as List? ?? const [];
+  // Bridges' DEBUG_* flows are for developers, not people signing in.
+  List get flows => (whoami['login_flows'] as List? ?? const [])
+      .where((f) => !'${f['id']}'.startsWith('DEBUG'))
+      .toList();
 }
 
 /// The bridge's network icon (mxc, usually on maunium.net: the homeserver
