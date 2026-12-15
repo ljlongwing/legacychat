@@ -898,9 +898,13 @@ class ChatController extends State<ChatPageWithRoom>
   /// other monitor) still counts as read; minimized/tray doesn't. Nobody at
   /// the computer (no input for 2 min) doesn't either: an unattended laptop
   /// left on a chat marked 5 AM alerts read (2026-12-13).
+  /// Windows reports no state until the window first gains or loses focus
+  /// (null right after a restart): a chat the user just opened is on screen
+  /// (2026-12-15: read sent ~9 s late, only once focus changed).
   static bool _onScreen(AppLifecycleState? state) =>
       (state == AppLifecycleState.resumed ||
-          (PlatformInfos.isDesktop && state == AppLifecycleState.inactive)) &&
+          (PlatformInfos.isDesktop &&
+              (state == AppLifecycleState.inactive || state == null))) &&
       !_userAway();
 
   static bool _userAway() =>
