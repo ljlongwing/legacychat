@@ -4,11 +4,13 @@
 
 import 'dart:async';
 
+import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/pages/connect_networks/bridge_api.dart';
 import 'package:fluffychat/pages/connect_networks/cookie_login_page.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_modal_action_popup.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:fluffychat/widgets/future_loading_dialog.dart';
+import 'package:fluffychat/widgets/layouts/max_width_body.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 import 'package:fluffychat/widgets/mxc_image.dart';
 import 'package:material_ui/material_ui.dart';
@@ -169,7 +171,8 @@ class _ConnectNetworksState extends State<ConnectNetworks> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        leading: const Center(child: BackButton()),
+        automaticallyImplyLeading: !FluffyThemes.isColumnMode(context),
+        centerTitle: FluffyThemes.isColumnMode(context),
         title: const Text('Networks'),
         actions: [
           IconButton(icon: const Icon(Icons.refresh), onPressed: _reload),
@@ -190,47 +193,54 @@ class _ConnectNetworksState extends State<ConnectNetworks> {
           if (bridges == null) {
             return const Center(child: CircularProgressIndicator.adaptive());
           }
-          return ListView(
-            children: [
-              const Padding(
-                padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
-                child: Text(
-                  'Connect your own accounts on other networks. Their chats '
-                  'appear here alongside your Matrix chats.',
-                ),
-              ),
-              for (final b in bridges) ...[
-                ListTile(
-                  leading: _NetworkIcon(b),
-                  title: Text(b.displayName),
-                  subtitle: b.logins.isEmpty
-                      ? const Text('Not connected')
-                      : null,
-                  trailing: b.logins.isEmpty
-                      ? FilledButton.tonal(
-                          onPressed: () => _connect(b),
-                          child: const Text('Connect'),
-                        )
-                      : IconButton(
-                          tooltip: 'Add another account',
-                          icon: const Icon(Icons.add),
-                          onPressed: () => _connect(b),
-                        ),
-                ),
-                for (final login in b.logins.cast<Map>())
-                  ListTile(
-                    contentPadding: const EdgeInsets.only(left: 72, right: 16),
-                    dense: true,
-                    title: Text('${login['name'] ?? login['id']}'),
-                    subtitle: Text(
-                      _stateLabels[login['state']?['state_event']] ??
-                          '${login['state']?['state_event'] ?? ''}',
-                    ),
-                    trailing: const Icon(Icons.more_vert),
-                    onTap: () => _manage(b, login),
+          // Same centred card as the other settings pages: on a wide window
+          // the buttons stay next to the names.
+          return MaxWidthBody(
+            child: Column(
+              children: [
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
+                  child: Text(
+                    'Connect your own accounts on other networks. Their chats '
+                    'appear here alongside your Matrix chats.',
                   ),
+                ),
+                for (final b in bridges) ...[
+                  ListTile(
+                    leading: _NetworkIcon(b),
+                    title: Text(b.displayName),
+                    subtitle: b.logins.isEmpty
+                        ? const Text('Not connected')
+                        : null,
+                    trailing: b.logins.isEmpty
+                        ? FilledButton.tonal(
+                            onPressed: () => _connect(b),
+                            child: const Text('Connect'),
+                          )
+                        : IconButton(
+                            tooltip: 'Add another account',
+                            icon: const Icon(Icons.add),
+                            onPressed: () => _connect(b),
+                          ),
+                  ),
+                  for (final login in b.logins.cast<Map>())
+                    ListTile(
+                      contentPadding: const EdgeInsets.only(
+                        left: 72,
+                        right: 16,
+                      ),
+                      dense: true,
+                      title: Text('${login['name'] ?? login['id']}'),
+                      subtitle: Text(
+                        _stateLabels[login['state']?['state_event']] ??
+                            '${login['state']?['state_event'] ?? ''}',
+                      ),
+                      trailing: const Icon(Icons.more_vert),
+                      onTap: () => _manage(b, login),
+                    ),
+                ],
               ],
-            ],
+            ),
           );
         },
       ),
@@ -511,33 +521,41 @@ class _LoginFlowPageState extends State<_LoginFlowPage> {
         : step?['instructions'] as String?;
     return Scaffold(
       appBar: AppBar(title: Text('Connect ${widget.title}')),
-      body: ListView(
-        padding: const EdgeInsets.all(24),
-        children: [
-          if (instructions != null && instructions.isNotEmpty) ...[
-            Text(instructions, style: Theme.of(context).textTheme.bodyLarge),
-            const SizedBox(height: 24),
-          ],
-          if (_error != null) ...[
-            Text(
-              _error!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-            const SizedBox(height: 12),
-            // A wrong code or password: the bridge usually lets you try again.
-            if (step?['type'] == 'user_input') ...[
-              _stepBody(step!),
-              const SizedBox(height: 12),
+      body: MaxWidthBody(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (instructions != null && instructions.isNotEmpty) ...[
+                Text(
+                  instructions,
+                  style: Theme.of(context).textTheme.bodyLarge,
+                ),
+                const SizedBox(height: 24),
+              ],
+              if (_error != null) ...[
+                Text(
+                  _error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+                const SizedBox(height: 12),
+                // A wrong code or password: the bridge usually lets you try again.
+                if (step?['type'] == 'user_input') ...[
+                  _stepBody(step!),
+                  const SizedBox(height: 12),
+                ],
+                OutlinedButton(
+                  onPressed: () => Navigator.of(context).pop(false),
+                  child: const Text('Close'),
+                ),
+              ] else if (_busy || step == null)
+                const Center(child: CircularProgressIndicator.adaptive())
+              else
+                _stepBody(step),
             ],
-            OutlinedButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Close'),
-            ),
-          ] else if (_busy || step == null)
-            const Center(child: CircularProgressIndicator.adaptive())
-          else
-            _stepBody(step),
-        ],
+          ),
+        ),
       ),
     );
   }
