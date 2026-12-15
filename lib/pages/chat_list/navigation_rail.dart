@@ -9,10 +9,12 @@ import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat_list/chat_list.dart';
 import 'package:fluffychat/pages/chat_list/navi_rail_item.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
+import 'package:fluffychat/utils/network_sounds.dart';
 import 'package:fluffychat/utils/room_hide_extension.dart';
 import 'package:fluffychat/utils/stream_extension.dart';
 import 'package:fluffychat/widgets/avatar.dart';
 import 'package:fluffychat/widgets/matrix.dart';
+import 'package:fluffychat/widgets/status_badge.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
@@ -46,12 +48,34 @@ class SpacesNavigationRail extends StatelessWidget {
         child: StreamBuilder(
           key: ValueKey(client.userID.toString()),
           stream: client.onSync.stream
-              .where((s) => s.hasRoomUpdate)
+              .where(
+                (s) =>
+                    s.hasRoomUpdate ||
+                    (s.accountData?.any(
+                          (a) => a.type == 'tech.mylegacy.bridge_states',
+                        ) ??
+                        false),
+              )
               .rateLimit(const Duration(seconds: 1)),
           builder: (context, _) {
             final allSpaces = client.rooms
                 .where((room) => room.isSpace && room.membership == .join)
                 .toList();
+            // LJ fork: red dot on the icon of a network that's signed out.
+            final problems = bridgeProblemTargets(
+              client.accountData['tech.mylegacy.bridge_states']?.content,
+            );
+            bool hasProblem(Room space) =>
+                problems.spaces.contains(space.id) ||
+                (problems.networks.isNotEmpty &&
+                    space.spaceChildren.any((c) {
+                      final room = client.getRoomById(c.roomId ?? '');
+                      final network = room == null
+                          ? null
+                          : NetworkSounds.networkOf(room);
+                      return network != null &&
+                          problems.networks.contains(network);
+                    }));
 
             return SizedBox(
               width: FluffyThemes.isColumnMode(context)
@@ -131,8 +155,12 @@ class SpacesNavigationRail extends StatelessWidget {
                         final spaceChildrenIds = space.spaceChildren
                             .map((c) => c.roomId)
                             .toSet();
+                        final problem = hasProblem(space);
                         return NaviRailItem(
-                          toolTip: displayname,
+                          toolTip: problem
+                              ? '$displayname: signed out, see Settings > Networks'
+                              : displayname,
+                          problem: problem,
                           isSelected: activeSpaceId == space.id,
                           onTap: () => onGoToSpaceId(allSpaces[i].id),
                           unreadBadgeFilter: (room) =>

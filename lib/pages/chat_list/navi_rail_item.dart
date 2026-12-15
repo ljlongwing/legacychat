@@ -20,7 +20,11 @@ class NaviRailItem extends StatelessWidget {
   final Widget? selectedIcon;
   final bool Function(Room)? unreadBadgeFilter;
 
+  /// LJ fork: this network's bridge is signed out: red dot, bottom corner.
+  final bool problem;
+
   const NaviRailItem({
+    this.problem = false,
     required this.toolTip,
     required this.isSelected,
     required this.onTap,
@@ -94,6 +98,23 @@ class NaviRailItem extends StatelessWidget {
                   ),
                 ),
               ),
+              if (problem)
+                Positioned(
+                  right: 10,
+                  bottom: 2,
+                  child: Container(
+                    width: 12,
+                    height: 12,
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.error,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: theme.colorScheme.surface,
+                        width: 2,
+                      ),
+                    ),
+                  ),
+                ),
             ],
           ),
         );

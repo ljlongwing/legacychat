@@ -24,6 +24,22 @@ List<String> bridgeProblems(Map<String, Object?>? states) => [
       '${st['network']}: ${st['state']}',
 ];
 
+/// Sidebar spaces and network names of bridges whose login isn't working,
+/// so the red dot can also sit on that network's own sidebar icon.
+({Set<String> spaces, Set<String> networks}) bridgeProblemTargets(
+  Map<String, Object?>? states,
+) {
+  final spaces = <String>{}, networks = <String>{};
+  for (final st in (states ?? const {}).values) {
+    if (st is! Map || bridgeProblems({'x': st}).isEmpty) continue;
+    if (st['network'] is String) networks.add(st['network'] as String);
+    for (final s in (st['spaces'] as List? ?? const [])) {
+      if (s is String) spaces.add(s);
+    }
+  }
+  return (spaces: spaces, networks: networks);
+}
+
 class StatusBadge extends StatelessWidget {
   final Widget child;
 
