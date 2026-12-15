@@ -10,6 +10,7 @@ import 'package:fluffychat/pages/settings_notifications/push_rule_extensions.dar
 import 'package:fluffychat/utils/background_push.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/push_helper.dart';
+import 'package:fluffychat/utils/quick_reply_popup.dart';
 import 'package:fluffychat/widgets/layouts/max_width_body.dart';
 import 'package:fluffychat/widgets/network_sounds_dialog.dart';
 import 'package:fluffychat/widgets/settings_switch_list_tile.dart';
@@ -81,6 +82,16 @@ class SettingsNotificationsView extends StatelessWidget {
                         'Only affects this device. The switches below apply to all your devices.',
                     setting: AppSettings.deviceNotifications,
                   ),
+                  if (PlatformInfos.isAndroid)
+                    SettingsSwitchListTile.adaptive(
+                      title: 'Quick-reply popup',
+                      subtitle:
+                          'New messages pop up over other apps so you can reply right there. Needs "Display over other apps".',
+                      setting: AppSettings.quickReplyPopup,
+                      onChanged: (on) {
+                        if (on) QuickReplyPopup.ensurePermission();
+                      },
+                    ),
                   Builder(
                     builder: (context) {
                       final from = AppSettings.quietHoursFrom.value;

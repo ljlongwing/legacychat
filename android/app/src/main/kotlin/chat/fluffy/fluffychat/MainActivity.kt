@@ -72,7 +72,13 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun onResume() {
         super.onResume()
+        QuickReplyPopup.appVisible = true
         refreshInsets()
+    }
+
+    override fun onPause() {
+        QuickReplyPopup.appVisible = false
+        super.onPause()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -113,6 +119,7 @@ class MainActivity : FlutterFragmentActivity() {
                 Clip.register(context, it)
                 NotifSettings.register(context, it)
                 AppIcon.register(context, it)
+                QuickReplyPopup.register(context, it)
             }
             engine = eng
             return eng

@@ -60,6 +60,8 @@ enum AppSettings<T> {
   mcpAllowSend<bool>('io.github.ljlongwing.mcp_allow_send', false),
   mcpToken<String>('io.github.ljlongwing.mcp_token', ''),
   // LJ fork: speak incoming messages (driving): all chats, or these room ids (JSON list).
+  // LJ fork: Android quick-reply popup over other apps (quick_reply_popup.dart).
+  quickReplyPopup<bool>('io.github.ljlongwing.quick_reply_popup', false),
   autoReadAloud<bool>('io.github.ljlongwing.auto_read_aloud', false),
   autoReadRooms<String>('io.github.ljlongwing.auto_read_rooms', '[]'),
   // LJ fork: offline texts (lib/utils/local_sms.dart); keys read by LocalSms.kt too.

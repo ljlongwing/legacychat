@@ -20,6 +20,7 @@ import 'package:fluffychat/utils/network_sounds.dart';
 import 'package:fluffychat/utils/notification_avatar_extension.dart';
 import 'package:fluffychat/utils/notification_background_handler.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
+import 'package:fluffychat/utils/quick_reply_popup.dart';
 import 'package:fluffychat/utils/quiet_hours.dart';
 import 'package:fluffychat/utils/read_aloud.dart';
 import 'package:fluffychat/utils/room_hide_extension.dart';
@@ -424,6 +425,24 @@ Future<void> _tryPushHelper(
       event.eventId,
     ).toString(),
   );
+
+  // LJ fork: quick-reply popup over other apps (native side decides if now is OK).
+  if (PlatformInfos.isAndroid &&
+      AppSettings.quickReplyPopup.value &&
+      {
+        EventTypes.Message,
+        EventTypes.Encrypted,
+        EventTypes.Sticker,
+      }.contains(event.type)) {
+    final network = NetworkSounds.networkOf(event.room);
+    await QuickReplyPopup.show(
+      id: notification.notificationId,
+      title: event.room.isDirectChat ? senderName : roomName,
+      subtitle: network ?? '',
+      body: event.room.isDirectChat ? body : '$senderName: $body',
+      avatar: event.room.isDirectChat ? senderAvatarFile : roomAvatarFile,
+    );
+  }
 
   // Send summary notification on Android
   if (PlatformInfos.isAndroid) {
