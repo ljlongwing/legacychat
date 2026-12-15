@@ -23,15 +23,21 @@ class CookieLoginPage extends StatefulWidget {
   static bool get supported =>
       !kIsWeb && (PlatformInfos.isAndroid || PlatformInfos.isWindows);
 
-  /// Whether every required field can be read from cookies or local storage.
-  static bool canAutomate(Map<String, dynamic> params) =>
-      (params['fields'] as List).every(
-        (f) =>
-            f['required'] != true ||
-            (f['sources'] as List).any(
-              (s) => s['type'] == 'cookie' || s['type'] == 'local_storage',
-            ),
-      );
+  /// Whether every required field can be read here: cookies, local storage,
+  /// or "special" values the bridge's own extract_js script hands back.
+  static bool canAutomate(Map<String, dynamic> params) {
+    final hasJs = (params['extract_js'] as String? ?? '').isNotEmpty;
+    return (params['fields'] as List).every(
+      (f) =>
+          f['required'] != true ||
+          (f['sources'] as List).any(
+            (s) =>
+                s['type'] == 'cookie' ||
+                s['type'] == 'local_storage' ||
+                (hasJs && s['type'] == 'special'),
+          ),
+    );
+  }
 
   @override
   State<CookieLoginPage> createState() => _CookieLoginPageState();
@@ -41,6 +47,9 @@ class _CookieLoginPageState extends State<CookieLoginPage> {
   InAppWebViewController? _web;
   Timer? _poll;
   bool _done = false;
+
+  /// Values extract_js resolved with, by field id.
+  final _special = <String, String>{};
   late final Future<String?> _userAgent = _pickUserAgent();
 
   Future<String?> _pickUserAgent() async {
@@ -48,10 +57,22 @@ class _CookieLoginPageState extends State<CookieLoginPage> {
     await CookieManager.instance().deleteAllCookies();
     final given = widget.params['user_agent'] as String?;
     if (given != null && given.isNotEmpty) return given;
-    if (!PlatformInfos.isAndroid) return null;
+    final hints = (widget.params['user_agent_hints'] as List? ?? const []);
+    if (hints.contains('native') || !PlatformInfos.isAndroid) return null;
     // Google refuses sign-in inside apps it recognises as an Android WebView.
-    final ua = await InAppWebViewController.getDefaultUserAgent();
-    return ua.replaceAll('; wv', '').replaceAll(RegExp(r'Version/\S+ '), '');
+    var ua = (await InAppWebViewController.getDefaultUserAgent())
+        .replaceAll('; wv', '')
+        .replaceAll(RegExp(r'Version/\S+ '), '');
+    if (hints.contains('desktop')) {
+      // e.g. Slack sends phones to its app store page instead of signing in.
+      ua = ua
+          .replaceFirst(
+            RegExp(r'\(Linux; Android[^)]*\)'),
+            '(Windows NT 10.0; Win64; x64)',
+          )
+          .replaceAll(' Mobile', '');
+    }
+    return ua;
   }
 
   @override
@@ -104,6 +125,8 @@ class _CookieLoginPageState extends State<CookieLoginPage> {
                 .firstWhereOrNull((c) => c.name == src['name'])
                 ?.value
                 ?.toString();
+          } else if (src['type'] == 'special') {
+            v = _special[field['id']];
           } else if (src['type'] == 'local_storage') {
             v = (await web.evaluateJavascript(
               source: 'localStorage.getItem(${jsonEncode(src['name'])})',
@@ -120,6 +143,25 @@ class _CookieLoginPageState extends State<CookieLoginPage> {
       }
     }
     return out;
+  }
+
+  /// The bridge's extract_js: once per page, resolves with values (e.g. a
+  /// CAPTCHA answer or Slack's token) that cookies alone don't give.
+  Future<void> _runExtract(InAppWebViewController web) async {
+    final js = widget.params['extract_js'] as String? ?? '';
+    if (js.isEmpty) return;
+    try {
+      final result = await web.callAsyncJavaScript(
+        functionBody: 'return await ($js);',
+      );
+      final value = result?.value;
+      if (value is Map) {
+        for (final e in value.entries) {
+          if (e.value != null) _special['${e.key}'] = '${e.value}';
+        }
+      }
+    } catch (_) {}
+    await _tryCollect();
   }
 
   @override
@@ -140,8 +182,19 @@ class _CookieLoginPageState extends State<CookieLoginPage> {
             requestedWithHeaderOriginAllowList: {},
             thirdPartyCookiesEnabled: true,
           ),
+          initialUserScripts: UnmodifiableListView([
+            if ((widget.params['init_js'] as String? ?? '').isNotEmpty)
+              UserScript(
+                source: widget.params['init_js'] as String,
+                injectionTime: UserScriptInjectionTime.AT_DOCUMENT_START,
+                forMainFrameOnly: true,
+              ),
+          ]),
           onWebViewCreated: (c) => _web = c,
-          onLoadStop: (_, _) => _tryCollect(),
+          onLoadStop: (c, _) {
+            _tryCollect();
+            _runExtract(c);
+          },
         );
       },
     ),
