@@ -127,6 +127,10 @@ class _ConnectNetworksState extends State<ConnectNetworks> {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('${b.displayName} connected')));
+      // The bridge reports "connecting" for a moment after sign-in; look again.
+      Future.delayed(const Duration(seconds: 3), () {
+        if (mounted) _reload();
+      });
     }
     _reload();
   }
