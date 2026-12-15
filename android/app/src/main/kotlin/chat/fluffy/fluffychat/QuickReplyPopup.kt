@@ -30,7 +30,6 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
-import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageButton
@@ -58,7 +57,7 @@ object QuickReplyPopup {
     private class Card(
         val id: Int, val title: String, val subtitle: String,
         val lines: MutableList<String>, var avatar: ByteArray?,
-    )
+    ) { var draft = "" }
 
     private val main = Handler(Looper.getMainLooper())
     private val cards = mutableListOf<Card>()
@@ -148,8 +147,8 @@ object QuickReplyPopup {
                     WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
                 PixelFormat.TRANSLUCENT,
             ).apply {
-                gravity = Gravity.TOP
-                y = dp(ctx, 36)
+                // Centered: clear of the system's own notification at the top.
+                gravity = Gravity.CENTER
                 softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
             }
             wm.addView(f, p)
@@ -192,6 +191,9 @@ object QuickReplyPopup {
         val f = root ?: return
         if (p.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE != 0) {
             p.flags = p.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
+            // Move up while typing so the keyboard doesn't cover the card.
+            p.gravity = Gravity.TOP
+            p.y = dp(ctx, 72)
             (ctx.getSystemService(Context.WINDOW_SERVICE) as WindowManager).updateViewLayout(f, p)
         }
         input.requestFocus()
@@ -201,80 +203,134 @@ object QuickReplyPopup {
         }, 100)
     }
 
-    private fun buildCard(ctx: Context, card: Card): View {
-        val dark = ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
-            Configuration.UI_MODE_NIGHT_YES
-        val fg = if (dark) 0xFFE6E1E5.toInt() else 0xFF1C1B1F.toInt()
-        val muted = if (dark) 0xFFB0ABB4.toInt() else 0xFF5F5B64.toInt()
-        val accent = if (dark) 0xFFA8C7FA.toInt() else 0xFF0B57D0.toInt()
+    /** The app's own look: theme color + light/dark from LegacyChat's settings. */
+    private class Palette(val dark: Boolean, val accent: Int, val onAccent: Int,
+                          val surface: Int, val field: Int, val fg: Int, val muted: Int)
 
+    private fun blend(a: Int, b: Int, t: Float) = android.graphics.Color.rgb(
+        (android.graphics.Color.red(a) * (1 - t) + android.graphics.Color.red(b) * t).toInt(),
+        (android.graphics.Color.green(a) * (1 - t) + android.graphics.Color.green(b) * t).toInt(),
+        (android.graphics.Color.blue(a) * (1 - t) + android.graphics.Color.blue(b) * t).toInt(),
+    )
+
+    private fun palette(ctx: Context): Palette {
+        val prefs = ctx.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+        val mode = try { prefs.getString("flutter.theme_mode", "system") } catch (_: Exception) { "system" }
+        val dark = when (mode) {
+            "dark" -> true
+            "light" -> false
+            else -> ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        }
+        val seed = try {
+            if (prefs.contains("flutter.primary_color")) prefs.getLong("flutter.primary_color", 0L).toInt() else null
+        } catch (_: Exception) { null } ?: if (Build.VERSION.SDK_INT >= 31) {
+            ctx.getColor(if (dark) android.R.color.system_accent1_200 else android.R.color.system_accent1_600)
+        } else 0xFF5625BA.toInt()
+        val accent = if (dark) blend(seed, android.graphics.Color.WHITE, 0.45f) else blend(seed, android.graphics.Color.BLACK, 0.1f)
+        val onAccent = if (dark) 0xFF1C1B1F.toInt() else android.graphics.Color.WHITE
+        val base = if (dark) 0xFF1C1B1F.toInt() else android.graphics.Color.WHITE
+        return Palette(
+            dark, accent, onAccent,
+            surface = blend(base, seed, if (dark) 0.10f else 0.05f),
+            field = blend(base, seed, if (dark) 0.20f else 0.10f),
+            fg = if (dark) 0xFFE6E1E5.toInt() else 0xFF1C1B1F.toInt(),
+            muted = if (dark) 0xFFB0ABB4.toInt() else 0xFF5F5B64.toInt(),
+        )
+    }
+
+    private fun pill(color: Int, radius: Float) = GradientDrawable().apply { cornerRadius = radius; setColor(color) }
+
+    private fun ripple(color: Int, content: android.graphics.drawable.Drawable?, radius: Float) =
+        android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf((color and 0x00FFFFFF) or 0x33000000),
+            content, pill(android.graphics.Color.WHITE, radius),
+        )
+
+    private fun buildCard(ctx: Context, card: Card): View {
+        val c = palette(ctx)
+        val medium = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+
+        // Outer padding leaves room for the shadow.
+        val holder = FrameLayout(ctx).apply { setPadding(dp(ctx, 12), dp(ctx, 12), dp(ctx, 12), dp(ctx, 20)) }
         val box = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(ctx, 16), dp(ctx, 12), dp(ctx, 8), dp(ctx, 8))
-            background = GradientDrawable().apply {
-                cornerRadius = dp(ctx, 20).toFloat()
-                setColor(if (dark) 0xFF2B2930.toInt() else 0xFFF7F2FA.toInt())
-            }
-            elevation = dp(ctx, 8).toFloat()
+            setPadding(dp(ctx, 16), dp(ctx, 14), dp(ctx, 10), dp(ctx, 12))
+            background = pill(c.surface, dp(ctx, 28).toFloat())
+            elevation = dp(ctx, 12).toFloat()
             layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                .apply { setMargins(dp(ctx, 8), 0, dp(ctx, 8), dp(ctx, 12)) }
         }
+        holder.addView(box)
 
-        // Header: avatar, title + subtitle, "2 of 5", close.
+        // Header: avatar, name + network, "2 / 5", close.
         val header = LinearLayout(ctx).apply { gravity = Gravity.CENTER_VERTICAL }
-        val size = dp(ctx, 40)
-        val avatar = ImageView(ctx).apply { layoutParams = LinearLayout.LayoutParams(size, size) }
+        val size = dp(ctx, 44)
         val bmp = card.avatar?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
-        if (bmp != null) {
-            avatar.setImageDrawable(RoundedBitmapDrawableFactory.create(ctx.resources, bmp).apply { isCircular = true })
-        } else {
-            avatar.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(accent) }
-        }
-        header.addView(avatar)
+        header.addView(if (bmp != null) ImageView(ctx).apply {
+            setImageDrawable(RoundedBitmapDrawableFactory.create(ctx.resources, bmp).apply { isCircular = true })
+            layoutParams = LinearLayout.LayoutParams(size, size)
+        } else TextView(ctx).apply {
+            text = card.title.trim().firstOrNull()?.uppercase() ?: "?"
+            gravity = Gravity.CENTER; textSize = 18f; typeface = medium
+            setTextColor(c.onAccent)
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(c.accent) }
+            layoutParams = LinearLayout.LayoutParams(size, size)
+        })
         val names = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(ctx, 12), 0, dp(ctx, 4), 0)
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
         names.addView(TextView(ctx).apply {
-            text = card.title; setTextColor(fg); textSize = 16f; maxLines = 1
-            ellipsize = TextUtils.TruncateAt.END; paint.isFakeBoldText = true
+            text = card.title; setTextColor(c.fg); textSize = 17f; typeface = medium; maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
         })
         if (card.subtitle.isNotEmpty()) names.addView(TextView(ctx).apply {
-            text = card.subtitle; setTextColor(muted); textSize = 12f; maxLines = 1
-            ellipsize = TextUtils.TruncateAt.END
+            text = card.subtitle; setTextColor(c.accent); textSize = 12f; typeface = medium; maxLines = 1
+            setPadding(dp(ctx, 8), dp(ctx, 2), dp(ctx, 8), dp(ctx, 2))
+            background = pill(c.field, dp(ctx, 10).toFloat())
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                .apply { topMargin = dp(ctx, 3) }
         })
         header.addView(names)
         if (cards.size > 1) header.addView(TextView(ctx).apply {
-            text = "${index + 1} of ${cards.size}"; setTextColor(muted); textSize = 12f
+            text = "${index + 1} / ${cards.size}"; setTextColor(c.muted); textSize = 13f
         })
         header.addView(ImageButton(ctx).apply {
-            setImageResource(android.R.drawable.ic_menu_close_clear_cancel)
-            setColorFilter(muted); background = null
+            setImageResource(R.drawable.ic_popup_close); setColorFilter(c.muted)
+            background = ripple(c.fg, null, dp(ctx, 20).toFloat())
             contentDescription = "Close"
+            layoutParams = LinearLayout.LayoutParams(dp(ctx, 40), dp(ctx, 40))
             setOnClickListener { remove(card) }
         })
         box.addView(header)
 
         box.addView(TextView(ctx).apply {
-            text = card.lines.joinToString("\n")
-            setTextColor(fg); textSize = 15f; maxLines = 6
+            text = card.lines.joinToString("\n\n")
+            setTextColor(c.fg); textSize = 15.5f; maxLines = 8
+            setLineSpacing(0f, 1.15f)
             ellipsize = TextUtils.TruncateAt.END
-            setPadding(0, dp(ctx, 8), dp(ctx, 8), dp(ctx, 8))
+            setPadding(dp(ctx, 2), dp(ctx, 12), dp(ctx, 8), dp(ctx, 14))
         })
 
-        // Reply row.
+        // Reply row: pill field + round send button.
         val row = LinearLayout(ctx).apply { gravity = Gravity.CENTER_VERTICAL }
         val input = EditText(ctx).apply {
-            hint = "Reply…"; setTextColor(fg); setHintTextColor(muted); textSize = 15f
+            hint = "Reply"; setText(card.draft); setTextColor(c.fg); setHintTextColor(c.muted); textSize = 15.5f
             maxLines = 4; imeOptions = EditorInfo.IME_ACTION_SEND
             inputType = EditorInfo.TYPE_CLASS_TEXT or EditorInfo.TYPE_TEXT_FLAG_CAP_SENTENCES or
                 EditorInfo.TYPE_TEXT_FLAG_MULTI_LINE or EditorInfo.TYPE_TEXT_FLAG_AUTO_CORRECT
+            background = pill(c.field, dp(ctx, 24).toFloat())
+            setPadding(dp(ctx, 18), dp(ctx, 12), dp(ctx, 18), dp(ctx, 12))
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             setOnTouchListener { v, e ->
                 if (e.action == MotionEvent.ACTION_DOWN) makeFocusable(ctx, v as EditText)
                 false
             }
+            addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, d: Int) {}
+                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, d: Int) {}
+                override fun afterTextChanged(s: android.text.Editable?) { card.draft = s?.toString() ?: "" }
+            })
         }
         val send = {
             val text = input.text.toString().trim()
@@ -288,20 +344,28 @@ object QuickReplyPopup {
         }
         row.addView(input)
         row.addView(ImageButton(ctx).apply {
-            setImageResource(android.R.drawable.ic_menu_send)
-            setColorFilter(accent); background = null; contentDescription = "Send"
+            setImageResource(R.drawable.ic_popup_send); setColorFilter(c.onAccent)
+            background = ripple(c.onAccent, GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(c.accent) }, dp(ctx, 24).toFloat())
+            contentDescription = "Send"
+            layoutParams = LinearLayout.LayoutParams(dp(ctx, 48), dp(ctx, 48)).apply { leftMargin = dp(ctx, 8) }
             setOnClickListener { send() }
         })
         box.addView(row)
 
-        val buttons = LinearLayout(ctx).apply { gravity = Gravity.END }
-        fun textButton(label: String, onClick: () -> Unit) = Button(ctx, null, android.R.attr.borderlessButtonStyle).apply {
-            text = label; setTextColor(accent); isAllCaps = false; setOnClickListener { onClick() }
+        val buttons = LinearLayout(ctx).apply {
+            gravity = Gravity.END
+            setPadding(0, dp(ctx, 8), 0, 0)
+        }
+        fun textButton(label: String, onClick: () -> Unit) = TextView(ctx).apply {
+            text = label; setTextColor(c.accent); textSize = 14f; typeface = medium
+            setPadding(dp(ctx, 14), dp(ctx, 8), dp(ctx, 14), dp(ctx, 8))
+            background = ripple(c.accent, null, dp(ctx, 18).toFloat())
+            isClickable = true; setOnClickListener { onClick() }
         }
         buttons.addView(textButton("Mark read") {
             fireAction(ctx, card.id, Notification.Action.SEMANTIC_ACTION_MARK_AS_READ); remove(card)
         })
-        buttons.addView(textButton("Open") { open(ctx, card.id); hideAll() })
+        buttons.addView(textButton("Open chat") { open(ctx, card.id); hideAll() })
         box.addView(buttons)
 
         // Swipe sideways between chats.
@@ -315,7 +379,7 @@ object QuickReplyPopup {
             }
         })
         box.setOnTouchListener { _, e -> swipe.onTouchEvent(e) }
-        return box
+        return holder
     }
 
     // ---- notification actions ----

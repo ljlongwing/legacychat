@@ -96,6 +96,7 @@ class ChatView extends StatelessWidget {
                 focusNode: controller.pageFocus,
                 child: Scaffold(
                   key: Key('chat_page'),
+                  backgroundColor: theme.chatBackgroundColor,
                   extendBodyBehindAppBar: true,
                   appBar: AppBar(
                     shape: FluffyThemes.isColumnMode(context)
@@ -538,9 +539,9 @@ class ChatView extends StatelessWidget {
                                   decoration: BoxDecoration(
                                     gradient: LinearGradient(
                                       colors: [
-                                        theme.colorScheme.surface.withAlpha(0),
-                                        theme.colorScheme.surface,
-                                        theme.colorScheme.surface,
+                                        theme.chatBackgroundColor.withAlpha(0),
+                                        theme.chatBackgroundColor,
+                                        theme.chatBackgroundColor,
                                       ],
                                       begin: Alignment.topCenter,
                                       end: Alignment.bottomCenter,

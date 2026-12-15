@@ -140,6 +140,37 @@ extension on Brightness {
 }
 
 extension BubbleColorTheme on ThemeData {
+  // LJ fork: user-picked chat colors (Settings > Change your style).
+  Color? _custom(AppSettings<int> light, AppSettings<int> dark) {
+    final v = (brightness == Brightness.light ? light : dark).value;
+    return v == 0 ? null : Color(v);
+  }
+
+  Color get chatBackgroundColor =>
+      _custom(
+        AppSettings.chatBackgroundLight,
+        AppSettings.chatBackgroundDark,
+      ) ??
+      colorScheme.surface;
+
+  Color get receivedBubbleColor =>
+      _custom(
+        AppSettings.receivedBubbleLight,
+        AppSettings.receivedBubbleDark,
+      ) ??
+      colorScheme.surfaceContainerHigh;
+
+  Color get onReceivedBubbleColor {
+    final c = _custom(
+      AppSettings.receivedBubbleLight,
+      AppSettings.receivedBubbleDark,
+    );
+    if (c == null) return colorScheme.onSurface;
+    return ThemeData.estimateBrightnessForColor(c) == Brightness.dark
+        ? Colors.white
+        : Colors.black87;
+  }
+
   Color get bubbleColor => brightness == Brightness.light
       ? colorScheme.primary
       : colorScheme.primaryContainer;

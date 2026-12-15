@@ -87,6 +87,11 @@ enum AppSettings<T> {
   defaultHomeserver<String>('chat.fluffy.default_homeserver', 'matrix.org'),
   // colorSchemeSeed stored as ARGB int
   colorSchemeSeedInt<int>('chat.fluffy.color_scheme_seed', 0xFF5625BA),
+  // LJ fork: chat background / received bubble per theme (ARGB, 0 = default).
+  chatBackgroundLight<int>('io.github.ljlongwing.chat_background_light', 0),
+  chatBackgroundDark<int>('io.github.ljlongwing.chat_background_dark', 0),
+  receivedBubbleLight<int>('io.github.ljlongwing.received_bubble_light', 0),
+  receivedBubbleDark<int>('io.github.ljlongwing.received_bubble_dark', 0),
   emojiSuggestionLocale<String>('emoji_suggestion_locale', ''),
   enableSoftLogout<bool>('chat.fluffy.enable_soft_logout', true),
   enableMatrixNativeOIDC<bool>('chat.fluffy.enable_matrix_native_oidc', true),

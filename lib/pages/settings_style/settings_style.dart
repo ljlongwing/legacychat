@@ -7,6 +7,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/utils/account_config.dart';
 import 'package:fluffychat/utils/file_selector.dart';
+import 'package:fluffychat/widgets/chat_color_dialog.dart';
 import 'package:fluffychat/widgets/future_loading_dialog.dart';
 import 'package:fluffychat/widgets/theme_builder.dart';
 import 'package:material_ui/material_ui.dart';
@@ -22,6 +23,27 @@ class SettingsStyle extends StatefulWidget {
 }
 
 class SettingsStyleController extends State<SettingsStyle> {
+  // LJ fork: chat background / received bubble color for the current theme.
+  Future<void> pickChatColor({required bool background}) async {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final setting = background
+        ? (dark
+              ? AppSettings.chatBackgroundDark
+              : AppSettings.chatBackgroundLight)
+        : (dark
+              ? AppSettings.receivedBubbleDark
+              : AppSettings.receivedBubbleLight);
+    final value = await showChatColorDialog(
+      context,
+      title: background ? 'Chat background' : 'Received messages',
+      background: background,
+      current: setting.value,
+    );
+    if (value == null) return;
+    await setting.setItem(value);
+    if (mounted) setState(() {});
+  }
+
   void setChatColor(Color? color) {
     AppSettings.colorSchemeSeedInt.setItem(
       color?.toARGB32() ?? AppSettings.colorSchemeSeedInt.defaultValue,

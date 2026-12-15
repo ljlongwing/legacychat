@@ -120,7 +120,7 @@ class Message extends StatelessWidget {
     final ownMessage = event.senderId == client.userID;
     final alignment = ownMessage ? Alignment.topRight : Alignment.topLeft;
 
-    var color = theme.colorScheme.surfaceContainerHigh;
+    var color = theme.receivedBubbleColor;
     final displayTime =
         event.type == EventTypes.RoomCreate ||
         previousEvent == null ||
@@ -143,13 +143,15 @@ class Message extends StatelessWidget {
 
     final textColor = ownMessage
         ? theme.onBubbleColor
-        : theme.colorScheme.onSurface;
+        : theme.onReceivedBubbleColor;
 
     final linkColor = ownMessage
         ? theme.brightness == Brightness.light
               ? theme.colorScheme.primaryFixed
               : theme.colorScheme.onTertiaryContainer
-        : theme.colorScheme.primary;
+        : theme.receivedBubbleColor == theme.colorScheme.surfaceContainerHigh
+        ? theme.colorScheme.primary
+        : theme.onReceivedBubbleColor;
 
     final rowMainAxisAlignment = ownMessage
         ? MainAxisAlignment.end

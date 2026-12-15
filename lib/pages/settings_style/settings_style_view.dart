@@ -11,10 +11,10 @@ import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat/events/state_message.dart';
 import 'package:fluffychat/utils/account_config.dart';
-import 'package:fluffychat/utils/color_value.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/widgets/app_icon_dialog.dart';
 import 'package:fluffychat/widgets/avatar.dart';
+import 'package:fluffychat/widgets/chat_color_dialog.dart';
 import 'package:fluffychat/widgets/layouts/max_width_body.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 import 'package:fluffychat/widgets/mxc_image.dart';
@@ -33,7 +33,6 @@ class SettingsStyleView extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    const colorPickerSize = 32.0;
     final client = Matrix.of(context).client;
     return Scaffold(
       appBar: AppBar(
@@ -81,72 +80,6 @@ class SettingsStyleView extends StatelessWidget {
                 onTap: () => AppIconChoice.show(context),
               ),
             Divider(color: theme.dividerColor),
-            ListTile(
-              title: Text(
-                L10n.of(context).setColorTheme,
-                style: TextStyle(
-                  color: theme.colorScheme.secondary,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-            DynamicColorBuilder(
-              builder: (light, dark) {
-                final systemColor =
-                    Theme.of(context).brightness == Brightness.light
-                    ? light?.primary
-                    : dark?.primary;
-                final colors = [null, AppConfig.chatColor, ...Colors.primaries];
-                if (systemColor == null) {
-                  colors.remove(null);
-                }
-                return GridView.builder(
-                  shrinkWrap: true,
-                  physics: NeverScrollableScrollPhysics(),
-                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: 64,
-                  ),
-                  itemCount: colors.length,
-                  itemBuilder: (context, i) {
-                    final color = colors[i];
-                    return Padding(
-                      padding: const EdgeInsets.all(12.0),
-                      child: Tooltip(
-                        message: color == null
-                            ? L10n.of(context).systemTheme
-                            : '#${color.hexValue.toRadixString(16).toUpperCase()}',
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(colorPickerSize),
-                          onTap: () => controller.setChatColor(color),
-                          child: Material(
-                            color: color ?? systemColor,
-                            elevation: 6,
-                            borderRadius: BorderRadius.circular(
-                              colorPickerSize,
-                            ),
-                            child: SizedBox(
-                              width: colorPickerSize,
-                              height: colorPickerSize,
-                              child: controller.currentColor == color
-                                  ? Center(
-                                      child: Icon(
-                                        Icons.check,
-                                        size: 16,
-                                        color: Theme.of(
-                                          context,
-                                        ).colorScheme.onPrimary,
-                                      ),
-                                    )
-                                  : null,
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                );
-              },
-            ),
             Divider(color: theme.dividerColor),
             ListTile(
               title: Text(
@@ -182,7 +115,9 @@ class SettingsStyleView extends StatelessWidget {
                       child: AnimatedContainer(
                         duration: FluffyThemes.animationDuration,
                         curve: FluffyThemes.animationCurve,
-                        decoration: const BoxDecoration(),
+                        decoration: BoxDecoration(
+                          color: theme.chatBackgroundColor,
+                        ),
                         clipBehavior: Clip.hardEdge,
                         child: Stack(
                           alignment: Alignment.center,
@@ -266,9 +201,7 @@ class SettingsStyleView extends StatelessWidget {
                                       bottom: 12,
                                     ),
                                     child: Material(
-                                      color: theme
-                                          .colorScheme
-                                          .surfaceContainerHigh,
+                                      color: theme.receivedBubbleColor,
                                       borderRadius: BorderRadius.circular(
                                         AppConfig.borderRadius,
                                       ),
@@ -280,7 +213,7 @@ class SettingsStyleView extends StatelessWidget {
                                         child: Text(
                                           'Lorem ipsum dolor sit amet',
                                           style: TextStyle(
-                                            color: theme.colorScheme.onSurface,
+                                            color: theme.onReceivedBubbleColor,
                                             fontSize: AppConfig.messageFontSize,
                                           ),
                                         ),
@@ -294,6 +227,74 @@ class SettingsStyleView extends StatelessWidget {
                         ),
                       ),
                     ),
+                    DynamicColorBuilder(
+                      builder: (light, dark) {
+                        final systemColor = theme.brightness == Brightness.light
+                            ? light?.primary
+                            : dark?.primary;
+                        final colors = <Color?>[
+                          if (systemColor != null) null,
+                          AppConfig.chatColor,
+                          ...Colors.primaries,
+                        ];
+                        return ListTile(
+                          leading: Container(
+                            width: 32,
+                            height: 32,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: theme.bubbleColor,
+                              border: Border.all(color: theme.dividerColor),
+                            ),
+                          ),
+                          title: const Text('Your messages'),
+                          subtitle: Text(
+                            controller.currentColor == null
+                                ? 'System color'
+                                : 'Also tints buttons and highlights',
+                          ),
+                          onTap: () async {
+                            final picked = await showThemeColorDialog(
+                              context,
+                              current: controller.currentColor,
+                              colors: colors,
+                              systemColor: systemColor,
+                            );
+                            if (picked != null) {
+                              controller.setChatColor(picked.color);
+                            }
+                          },
+                        );
+                      },
+                    ),
+                    for (final background in [true, false])
+                      ListTile(
+                        leading: Container(
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: background
+                                ? theme.chatBackgroundColor
+                                : theme.receivedBubbleColor,
+                            border: Border.all(color: theme.dividerColor),
+                          ),
+                        ),
+                        title: Text(
+                          background ? 'Chat background' : 'Received messages',
+                        ),
+                        subtitle: Text(
+                          (background
+                                  ? theme.chatBackgroundColor ==
+                                        theme.colorScheme.surface
+                                  : theme.receivedBubbleColor ==
+                                        theme.colorScheme.surfaceContainerHigh)
+                              ? 'Theme default'
+                              : 'Custom',
+                        ),
+                        onTap: () =>
+                            controller.pickChatColor(background: background),
+                      ),
                     Divider(color: theme.dividerColor),
                     ListTile(
                       title: TextButton.icon(

@@ -57,6 +57,16 @@ class _CookieLoginPageState extends State<CookieLoginPage> {
     await CookieManager.instance().deleteAllCookies();
     final given = widget.params['user_agent'] as String?;
     if (given != null && given.isNotEmpty) return given;
+    // The Google Voice bridge talks to Google as Linux Chrome; sign in as the
+    // same browser so the session doesn't look like it moved devices (12-15:
+    // a session signed in from the app died after ~2 h; the old one made in
+    // Linux Chrome lasted a week). shortcut: matches libgv.UserAgent
+    // (Chrome 157); update if the bridge bumps it.
+    final host = Uri.tryParse(widget.params['url'] as String? ?? '')?.host;
+    if (host == 'voice.google.com') {
+      return 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 '
+          '(KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36';
+    }
     final hints = (widget.params['user_agent_hints'] as List? ?? const []);
     if (hints.contains('native') || !PlatformInfos.isAndroid) return null;
     // Google refuses sign-in inside apps it recognises as an Android WebView.

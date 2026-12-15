@@ -212,40 +212,13 @@ class _ConnectNetworksState extends State<ConnectNetworks> {
                     'appear here alongside your Matrix chats.',
                   ),
                 ),
-                for (final b in bridges) ...[
-                  ListTile(
-                    leading: _NetworkIcon(b),
-                    title: Text(b.displayName),
-                    subtitle: b.logins.isEmpty
-                        ? const Text('Not connected')
-                        : null,
-                    trailing: b.logins.isEmpty
-                        ? FilledButton.tonal(
-                            onPressed: () => _connect(b),
-                            child: const Text('Connect'),
-                          )
-                        : IconButton(
-                            tooltip: 'Add another account',
-                            icon: const Icon(Icons.add),
-                            onPressed: () => _connect(b),
-                          ),
+                for (final b in bridges)
+                  _NetworkCard(
+                    bridge: b,
+                    onConnect: () => _connect(b),
+                    onManage: (login) => _manage(b, login),
                   ),
-                  for (final login in b.logins.cast<Map>())
-                    ListTile(
-                      contentPadding: const EdgeInsets.only(
-                        left: 72,
-                        right: 16,
-                      ),
-                      dense: true,
-                      title: Text('${login['name'] ?? login['id']}'),
-                      subtitle: Text(
-                        _stateLabels[login['state']?['state_event']] ??
-                            '${login['state']?['state_event'] ?? ''}',
-                      ),
-                      trailing: const Icon(Icons.more_vert),
-                      onTap: () => _manage(b, login),
-                    ),
-                ],
+                const SizedBox(height: 16),
               ],
             ),
           );
@@ -253,6 +226,137 @@ class _ConnectNetworksState extends State<ConnectNetworks> {
       ),
     );
   }
+}
+
+/// One network: its header, then its accounts joined to it by a tree line.
+class _NetworkCard extends StatelessWidget {
+  final _Bridge bridge;
+  final VoidCallback onConnect;
+  final void Function(Map login) onManage;
+  const _NetworkCard({
+    required this.bridge,
+    required this.onConnect,
+    required this.onManage,
+  });
+
+  static Color _stateColor(String? state) => switch (state) {
+    'CONNECTED' || 'BACKFILLING' => Colors.green,
+    'CONNECTING' || 'STARTING' => Colors.amber,
+    _ => Colors.red,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final logins = bridge.logins.cast<Map>().toList();
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      child: Material(
+        color: theme.colorScheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(20),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          children: [
+            ListTile(
+              leading: _NetworkIcon(bridge),
+              title: Text(
+                bridge.displayName,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              subtitle: logins.isEmpty ? const Text('Not connected') : null,
+              trailing: logins.isEmpty
+                  ? FilledButton.tonal(
+                      onPressed: onConnect,
+                      child: const Text('Connect'),
+                    )
+                  : IconButton(
+                      tooltip: 'Add another account',
+                      icon: const Icon(Icons.add),
+                      onPressed: onConnect,
+                    ),
+            ),
+            for (final (i, login) in logins.indexed)
+              InkWell(
+                onTap: () => onManage(login),
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 16, right: 8),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 40,
+                        height: 56,
+                        child: CustomPaint(
+                          painter: _TreeLinePainter(
+                            last: i == logins.length - 1,
+                            color: theme.colorScheme.outlineVariant,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: _stateColor(login['state']?['state_event']),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${login['name'] ?? login['id']}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            Text(
+                              _stateLabels[login['state']?['state_event']] ??
+                                  '${login['state']?['state_event'] ?? ''}',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.more_vert),
+                        onPressed: () => onManage(login),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            if (logins.isNotEmpty) const SizedBox(height: 6),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The "└─" joining an account to its network's icon above it.
+class _TreeLinePainter extends CustomPainter {
+  final bool last;
+  final Color color;
+  const _TreeLinePainter({required this.last, required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 2
+      ..style = PaintingStyle.stroke;
+    final x = size.width / 2, mid = size.height / 2;
+    canvas.drawLine(Offset(x, 0), Offset(x, last ? mid : size.height), paint);
+    canvas.drawLine(Offset(x, mid), Offset(size.width, mid), paint);
+  }
+
+  @override
+  bool shouldRepaint(_TreeLinePainter old) =>
+      old.last != last || old.color != color;
 }
 
 /// Runs one bridge login, one step at a time: forms, QR/emoji/code to show
