@@ -122,6 +122,9 @@ Download from [Releases](https://github.com/ljlongwing/legacychat/releases):
   while the tab is closed, tray, offline texts, AI assistant access). To host it
   yourself, unpack `LegacyChat-web.tar.gz` from a release onto any web server; an
   optional `config.json` next to `index.html` sets defaults such as your homeserver.
+  If your server's name points to a home-network address when you're at home (split
+  DNS), Chrome and Edge block the page from reaching it until you allow it: site icon
+  left of the address → Site settings → **Local network access** → Allow, then reload.
 
 The app tells you when a new version is out (Settings → Check for updates).
 
