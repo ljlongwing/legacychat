@@ -37,6 +37,7 @@ project.
 **Inbox**
 - Archive and block chats without leaving them; archived chats come back on a new message
 - Snooze a chat until later, or set a reminder that keeps it in place and notifies you
+  (preset times or any date and time)
 - "Waiting on me" filter: chats where the other person spoke last
 - Pinned chats as an avatar grid, drag to reorder, custom pictures
 - Denser chat list, one filter dropdown, search across inbox and archive
@@ -47,7 +48,8 @@ project.
 - Send later (server-side scheduled messages, sent even when your devices are off)
 - Message several chats at once, or forward to several
 - Incognito mode: read chats without marking them read or sending read receipts
-- Saved messages, and drafts that follow you between devices
+- Saved messages (searchable), and drafts that follow you between devices
+- Hide a message just for yourself, on all your devices; bring hidden ones back any time
 - Right-click: copy, copy with timestamp, copy link
 - Hover for each message's time, reply/react bar with your most-used reactions
 - Link previews, search results that jump to the message and highlight the words
@@ -59,10 +61,12 @@ project.
 - Push on Android without installing anything else (Firebase, through a relay that sees
   only IDs and counts; see [PRIVACY.md](PRIVACY.md))
 - Keyword alerts and per-device quiet hours
+- A different sound for each bridged network (WhatsApp, Signal, ...) on Android and Windows
 - Reply and mark as read from the notification; one-tap "Copy code" for login codes
 
 **Android**
 - Read messages aloud, or have new messages read aloud automatically; tap the mic to dictate
+- Choose the app icon color (classic, crimson, forest, midnight or purple)
 
 **Windows**
 - Installer with no admin rights needed, or a no-install zip
