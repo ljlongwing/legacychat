@@ -141,7 +141,11 @@ abstract class UpdateNotifier {
           ),
           TextButton(
             onPressed: () {
-              launchUrlString(downloadUrl);
+              // A full browser, not an in-app tab: Brave's custom tab stalls at 100% on APKs.
+              launchUrlString(
+                downloadUrl,
+                mode: LaunchMode.externalApplication,
+              );
               scaffoldMessenger.hideCurrentMaterialBanner();
             },
             child: Text(l10n.download),
