@@ -116,6 +116,13 @@ Download from [Releases](https://github.com/ljlongwing/legacychat/releases):
 - **Linux:** `LegacyChat-linux-x64.tar.gz`. Unpack and run `legacychat`. Needs GTK 3,
   libsecret and WebKitGTK 4.1, which most desktop distributions already have.
 
+- **Web:** no install at all: open **https://ljlongwing.github.io/legacychat/** and
+  sign in with any Matrix server. Messages are decrypted in your browser; the page is
+  just files served by GitHub. It lacks what needs an installed app (notifications
+  while the tab is closed, tray, offline texts, AI assistant access). To host it
+  yourself, unpack `LegacyChat-web.tar.gz` from a release onto any web server; an
+  optional `config.json` next to `index.html` sets defaults such as your homeserver.
+
 The app tells you when a new version is out (Settings → Check for updates).
 
 ## Build

@@ -166,15 +166,18 @@ abstract class ClientManager {
         appUserModelId: AppConfig.appId,
         guid: AppConfig.windowsNotificationGuid,
         // Registered with the app ID, so toasts and the taskbar have an icon.
-        iconPath: p.join(
-          p.dirname(Platform.resolvedExecutable),
-          'data',
-          'flutter_assets',
-          'assets',
-          'logo',
-          'mini',
-          'icon_small.png',
-        ),
+        // Built on every platform; resolvedExecutable throws in a browser.
+        iconPath: !PlatformInfos.isWindows
+            ? null
+            : p.join(
+                p.dirname(Platform.resolvedExecutable),
+                'data',
+                'flutter_assets',
+                'assets',
+                'logo',
+                'mini',
+                'icon_small.png',
+              ),
       );
 
   static Future<void> sendInitNotification(String title, String body) async {
