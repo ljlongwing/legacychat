@@ -57,6 +57,12 @@ project.
 - Voice message transcripts (needs the [server add-on](server-addon/README.md))
 - Messages typed while offline are queued and sent when you're back online
 
+**Networks**
+- Settings → Networks: connect WhatsApp, Telegram, Google Messages, Messenger and more
+  from the app: scan a QR code, type a code, or sign in on the network's own page (Android
+  and Windows collect the sign-in cookies for you). No bridge-bot commands, no devtools
+  (needs the [server add-on](server-addon/README.md) and mautrix bridges)
+
 **Notifications**
 - Push on Android without installing anything else (Firebase, through a relay that sees
   only IDs and counts; see [PRIVACY.md](PRIVACY.md))
@@ -158,6 +164,7 @@ extra on the server; without it they are hidden:
 | Private message search (encrypted chats too) | the [LegacyChat server add-on](server-addon/README.md) |
 | Voice message Transcribe | the add-on + a Whisper speech-to-text server |
 | GIF search without a personal key | the add-on + a KLIPY API key on the server |
+| Settings → Networks (connect bridged accounts) | the add-on + mautrix bridges |
 | Send later | Synapse: `max_event_delay_duration` set (e.g. `365d`) |
 | Unread badge counts messages, not chats | Synapse: `push: { group_unread_count_by_room: false }` |
 
