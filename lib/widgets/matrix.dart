@@ -18,7 +18,8 @@ import 'package:fluffychat/utils/notification_background_handler.dart';
 import 'package:fluffychat/utils/outbox.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/push_helper.dart';
-import 'package:fluffychat/utils/raise_window.dart';
+import 'package:fluffychat/utils/raise_window.dart'
+    if (dart.library.js_interop) 'package:fluffychat/utils/web_stubs.dart';
 import 'package:fluffychat/utils/room_hide_extension.dart';
 import 'package:fluffychat/utils/transcribe.dart';
 import 'package:fluffychat/utils/uia_request_manager.dart';

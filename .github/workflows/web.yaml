@@ -1,0 +1,52 @@
+# LJ fork: web build. On every published release it attaches
+# LegacyChat-web.tar.gz (for people hosting it themselves) and publishes the
+# same files to GitHub Pages: https://ljlongwing.github.io/legacychat/
+# Works with any Matrix server; nothing runs on our own servers.
+name: Web build
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: web
+  cancel-in-progress: true
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.release.tag_name || github.ref }}
+      - name: Install Flutter
+        run: |
+          git clone --depth 1 --branch "$(jq -r .flutter .fvmrc)" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - uses: dtolnay/rust-toolchain@stable
+      - run: rustup toolchain install nightly --component rust-src
+      - run: flutter pub get
+      - name: Prepare web (vodozemac, native_imaging, LiveKit worker)
+        run: ./scripts/prepare-web.sh
+      - run: flutter build web --release --base-href "/legacychat/"
+      - name: Archive
+        run: tar -czf LegacyChat-web.tar.gz -C build/web .
+      - name: Attach to release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" LegacyChat-web.tar.gz --clobber -R "${{ github.repository }}"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+      - id: deploy
+        uses: actions/deploy-pages@v4
