@@ -1,12 +1,17 @@
 package main
 
 import (
+	"bytes"
+	"context"
+	"io"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
 	"os"
 	"slices"
 	"strings"
+	"sync"
+	"time"
 )
 
 // Connect a network: LegacyChat's "Networks" screen drives the mautrix
@@ -75,6 +80,13 @@ func (a *app) bridgeRoutes(mux *http.ServeMux, c *authCache) bool {
 		}
 		q := r.URL.Query()
 		q.Set("user_id", string(user))
+		if strings.HasSuffix(path, "/display_and_wait") {
+			u := *target
+			u.Path = "/_matrix/provision/" + path
+			u.RawQuery = q.Encode()
+			serveDetachedWait(w, r, string(user)+"|"+r.PathValue("name")+"|"+path+"?"+r.URL.RawQuery, u.String())
+			return
+		}
 		proxy := &httputil.ReverseProxy{Rewrite: func(pr *httputil.ProxyRequest) {
 			u := *target // not JoinPath: it drops the leading "/" when target has no path
 			u.Path = "/_matrix/provision/" + path
@@ -93,4 +105,67 @@ func (a *app) bridgeRoutes(mux *http.ServeMux, c *authCache) bool {
 		proxy.ServeHTTP(w, r)
 	})
 	return true
+}
+
+// Login steps that wait for the person (enter a code in WhatsApp, scan a QR)
+// can take minutes, but Cloudflare cuts requests at 100 s, and a cut request
+// cancels the bridge's login. So the add-on makes the wait itself, detached
+// from the caller: after waitSlice it answers 504 (the app asks again), and
+// the repeat attaches to the same wait.
+var (
+	waitSlice = 80 * time.Second
+	waits     sync.Map // key → *detachedWait
+)
+
+type detachedWait struct {
+	done   chan struct{}
+	status int
+	ctype  string
+	body   []byte
+}
+
+func serveDetachedWait(w http.ResponseWriter, r *http.Request, key, upstream string) {
+	body, _ := io.ReadAll(io.LimitReader(r.Body, 1<<20))
+	fresh := &detachedWait{done: make(chan struct{})}
+	v, loaded := waits.LoadOrStore(key, fresh)
+	dw := v.(*detachedWait)
+	if !loaded {
+		auth, ctype := r.Header.Get("Authorization"), r.Header.Get("Content-Type")
+		go func() {
+			defer close(dw.done)
+			// Forgotten if nobody asks again (app closed).
+			defer time.AfterFunc(5*time.Minute, func() { waits.CompareAndDelete(key, dw) })
+			ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
+			defer cancel()
+			req, err := http.NewRequestWithContext(ctx, r.Method, upstream, bytes.NewReader(body))
+			if err != nil {
+				dw.status, dw.body = http.StatusBadGateway, []byte(`{"errcode":"M_UNKNOWN","error":"bad request"}`)
+				return
+			}
+			req.Header.Set("Authorization", auth)
+			if ctype != "" {
+				req.Header.Set("Content-Type", ctype)
+			}
+			resp, err := http.DefaultClient.Do(req)
+			if err != nil {
+				dw.status, dw.body = http.StatusBadGateway, []byte(`{"errcode":"M_UNKNOWN","error":"bridge unreachable"}`)
+				return
+			}
+			defer resp.Body.Close()
+			dw.body, _ = io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+			dw.status, dw.ctype = resp.StatusCode, resp.Header.Get("Content-Type")
+		}()
+	}
+	select {
+	case <-dw.done:
+		waits.CompareAndDelete(key, dw)
+		if dw.ctype != "" {
+			w.Header().Set("Content-Type", dw.ctype)
+		}
+		w.WriteHeader(dw.status)
+		w.Write(dw.body)
+	case <-time.After(waitSlice):
+		jsonErr(w, http.StatusGatewayTimeout, "still waiting")
+	case <-r.Context().Done():
+	}
 }
