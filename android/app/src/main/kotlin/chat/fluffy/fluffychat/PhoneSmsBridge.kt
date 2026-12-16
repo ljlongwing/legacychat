@@ -125,7 +125,13 @@ object PhoneSms {
 /** Restarts the bridge service after a reboot or app update. */
 class PhoneSmsBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (PhoneSms.prefs(context).getBoolean("enabled", false)) PhoneSms.start(context)
+        if (!PhoneSms.prefs(context).getBoolean("enabled", false)) return
+        try {
+            PhoneSms.start(context)
+        } catch (e: Exception) {
+            // Android may refuse a background start; the app restarts it when opened.
+            android.util.Log.w("PhoneSms", "start after boot/update failed", e)
+        }
     }
 }
 

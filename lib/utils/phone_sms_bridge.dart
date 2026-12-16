@@ -80,8 +80,16 @@ abstract class PhoneSmsBridge {
 
   /// On app start: keep the service's access token current while enabled.
   static Future<void> refresh(Client client) async {
-    if (!supported || client.accessToken == null) return;
+    if (!supported) return;
     try {
+      // Called while the client is still loading: wait until it can talk to
+      // the server (the app's token is needed to mint the service's own).
+      if (client.firstSyncReceived == null) {
+        await client.onSync.stream.first.timeout(const Duration(minutes: 5));
+      } else {
+        await client.firstSyncReceived;
+      }
+      if (client.accessToken == null) return;
       final status = await _channel.invokeMapMethod<String, Object?>('status');
       if (status?['enabled'] != true) return;
       // A new sign-in only if the service has none or it was signed out.
