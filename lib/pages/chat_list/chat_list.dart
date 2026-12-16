@@ -230,8 +230,19 @@ class ChatListController extends State<ChatList>
             ? (room) => !room.isSpace && !room.isBlocked
             : getRoomFilterByActiveFilter(activeFilter),
       )
+      // LJ fork: bridges make a chat for every conversation on the network,
+      // even ones with no history they can show (e.g. Messenger encrypted
+      // chats after a PIN reset). Hide those until a message arrives.
+      .where((room) => !_isEmptyBridgedChat(room))
       .toList()
       .collapseMerged();
+
+  bool _isEmptyBridgedChat(Room room) =>
+      room.membership == Membership.join &&
+      room.lastEvent == null &&
+      room.id != activeChat &&
+      ((room.states['m.bridge']?.isNotEmpty ?? false) ||
+          (room.states['uk.half-shot.bridge']?.isNotEmpty ?? false));
 
   bool isSearchMode = false;
   Future<QueryPublicRoomsResponse>? publicRoomsResponse;

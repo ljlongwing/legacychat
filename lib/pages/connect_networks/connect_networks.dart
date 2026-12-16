@@ -68,7 +68,7 @@ const Map<String, String> _networkHelp = {
       'On a computer: facebook.com/messages → your picture or ⋯ → '
       'Privacy & safety → End-to-end encrypted chats → Message storage.\n'
       'Tip: type "message storage" in the settings search box.\n\n'
-      'Chats that say "No messages yet" fill in as new messages arrive.',
+      'Chats with no history to show stay hidden until a new message arrives.',
   'instagram':
       'If Instagram stops working with "Checkpoint required" or '
       '"bad credentials":\n'
