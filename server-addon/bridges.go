@@ -37,6 +37,8 @@ func parseBridges(s string) map[string]*url.URL {
 func bridgePathAllowed(p string) bool {
 	return p == "v3/whoami" || strings.HasPrefix(p, "v3/login/") || strings.HasPrefix(p, "v3/logout/") ||
 		strings.HasPrefix(p, "v3/lj/") ||
+		// mautrix-phonesms: the phone pushes its texts and polls for sends.
+		strings.HasPrefix(p, "v3/phone/") ||
 		// New chat: find people on the network and start a DM with them.
 		p == "v3/contacts" || p == "v3/search_users" ||
 		strings.HasPrefix(p, "v3/resolve_identifier/") || strings.HasPrefix(p, "v3/create_dm/")

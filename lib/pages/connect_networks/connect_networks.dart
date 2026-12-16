@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/pages/connect_networks/bridge_api.dart';
 import 'package:fluffychat/pages/connect_networks/cookie_login_page.dart';
+import 'package:fluffychat/utils/phone_sms_bridge.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_modal_action_popup.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:fluffychat/widgets/future_loading_dialog.dart';
@@ -92,6 +93,7 @@ const Map<String, Map<String, (String?, bool)>> _flowLabels = {
     'apple': ('Sign in with Apple', true),
   },
   'bluesky': {'password': ('Username and password', false)},
+  'phonesms': {'phone': ('This phone', false)},
   'instagram': {
     'android': ('Username and password', false),
     'instagram': ('Sign in on instagram.com', true),
@@ -159,6 +161,49 @@ class _ConnectNetworksState extends State<ConnectNetworks> {
   void _reload() => setState(() => _bridges = _load());
 
   Future<void> _connect(_Bridge b, {String? loginId}) async {
+    // LJ fork: this phone *is* the texts network: no sign-in, just permissions.
+    if (b.api.name == PhoneSmsBridge.bridgeName) {
+      if (!PhoneSmsBridge.supported) {
+        await showOkAlertDialog(
+          context: context,
+          title: 'Connect ${b.displayName}',
+          message:
+              'Open LegacyChat on the Android phone that has your texts and '
+              'connect this there (Settings → Networks). Your texts then show '
+              'up here too.',
+        );
+        return;
+      }
+      final client = Matrix.of(context).client;
+      final result = await showFutureLoadingDialog(
+        context: context,
+        future: () async {
+          if (!await PhoneSmsBridge.connect(client)) {
+            throw Exception(
+              'LegacyChat needs permission to read and send texts',
+            );
+          }
+          // The service registers within a few seconds.
+          for (var i = 0; i < 20; i++) {
+            await Future.delayed(const Duration(seconds: 1));
+            final who = await b.api.get('whoami');
+            if ((who['logins'] as List?)?.isNotEmpty ?? false) return;
+          }
+          throw Exception(
+            'The texts service didn\'t start. Is the phone online?',
+          );
+        },
+      );
+      if (result.error == null && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Texts connected: recent texts show up in a minute'),
+          ),
+        );
+        _reload();
+      }
+      return;
+    }
     // Curated per bridge (_flowLabels): plain labels, best first, developer
     // options hidden; built-in-browser sign-ins only where we have one.
     final flows = [
@@ -248,8 +293,14 @@ class _ConnectNetworksState extends State<ConnectNetworks> {
     if (sure != OkCancelResult.ok || !mounted) return;
     await showFutureLoadingDialog(
       context: context,
-      future: () =>
-          b.api.post('logout/${Uri.encodeComponent('${login['id']}')}'),
+      future: () async {
+        await b.api.post('logout/${Uri.encodeComponent('${login['id']}')}');
+        // Disconnecting texts on the phone itself also stops its service.
+        if (b.api.name == PhoneSmsBridge.bridgeName &&
+            PhoneSmsBridge.supported) {
+          await PhoneSmsBridge.disconnect();
+        }
+      },
     );
     _reload();
   }

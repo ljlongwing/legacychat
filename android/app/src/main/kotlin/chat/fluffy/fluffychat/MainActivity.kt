@@ -115,6 +115,7 @@ class MainActivity : FlutterFragmentActivity() {
         fun provideEngine(context: Context): FlutterEngine {
             val eng = engine ?: FlutterEngine(context, emptyArray(), true, false).also {
                 LocalSms.register(context, it)
+                PhoneSms.register(context, it)
                 Speaker.register(context, it)
                 Clip.register(context, it)
                 NotifSettings.register(context, it)
