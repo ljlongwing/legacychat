@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'package:fluffychat/config/setting_keys.dart';
+import 'package:fluffychat/utils/bridge_chat_actions.dart';
 import 'package:fluffychat/utils/bridge_send_status.dart';
 import 'package:fluffychat/utils/hidden_messages.dart';
 import 'package:fluffychat/utils/ios_tapback.dart';
@@ -51,6 +52,7 @@ extension IsStateExtension on Event {
         EventTypes.Reaction,
         EventTypes.Redaction,
         bridgeSendStatusType,
+        ...bridgeActionEventTypes,
       }.contains(type) &&
       // if we enabled to hide all redacted events, don't show those
       (!AppSettings.hideRedactedEvents.value || !redacted) &&

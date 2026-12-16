@@ -135,6 +135,8 @@ abstract class ClientManager {
         MatrixRtcCallMember.eventType,
         // To name the bridged network in the message composer
         'm.bridge',
+        // Which bridge actions (block, delete on the network) a chat offers
+        'com.beeper.room_features',
       },
       customImageResizer: PlatformInfos.supportsCustomImageResizer
           ? customImageResizer
