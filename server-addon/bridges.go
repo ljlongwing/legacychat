@@ -30,9 +30,13 @@ func parseBridges(s string) map[string]*url.URL {
 	return out
 }
 
-// Only the login-related calls; the rest of the API (create_dm, backfill…) stays private.
+// Only the login-related calls, plus the LJ gmessages fork's v3/lj/ chat
+// actions (mute, mark unread, resend, blocked list); the rest of the API
+// (create_dm, backfill…) stays private. The bridge still checks the caller's
+// own Matrix token and that the chat is theirs.
 func bridgePathAllowed(p string) bool {
-	return p == "v3/whoami" || strings.HasPrefix(p, "v3/login/") || strings.HasPrefix(p, "v3/logout/")
+	return p == "v3/whoami" || strings.HasPrefix(p, "v3/login/") || strings.HasPrefix(p, "v3/logout/") ||
+		strings.HasPrefix(p, "v3/lj/")
 }
 
 func (a *app) bridgeRoutes(mux *http.ServeMux, c *authCache) bool {

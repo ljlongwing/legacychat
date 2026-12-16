@@ -337,6 +337,18 @@ class ChatListItem extends StatelessWidget {
                                   plaintextBody: true,
                                   removeMarkdown: true,
                                 );
+                                // LJ fork: a reaction as the preview, e.g.
+                                // "Gina: Reacted ❤️" (sender added below).
+                                if (lastEvent?.type == EventTypes.Reaction) {
+                                  final key = lastEvent!.content
+                                      .tryGetMap<String, Object?>(
+                                        'm.relates_to',
+                                      )
+                                      ?.tryGet<String>('key');
+                                  body = lastEvent.redacted || key == null
+                                      ? 'Removed a reaction'
+                                      : 'Reacted $key';
+                                }
                                 // LJ fork: media with a caption previews the
                                 // caption (body differs from the filename).
                                 final caption = lastEvent?.content

@@ -3,6 +3,7 @@
 // supports in its com.beeper.room_features state; the action itself is an
 // event sent to the chat, which the bridge carries out on the network.
 
+import 'package:fluffychat/pages/connect_networks/bridge_api.dart';
 import 'package:matrix/matrix.dart';
 
 const blockUserEventType = 'com.beeper.block_user';
@@ -59,4 +60,45 @@ extension BridgeChatActions on Room {
       payload,
     );
   }
+}
+
+extension PhoneChatActions on Room {
+  /// A chat bridged from Google Messages (mautrix-gmessages).
+  bool get isGoogleMessagesChat =>
+      [
+        ...?states['m.bridge']?.values,
+        ...?states['uk.half-shot.bridge']?.values,
+      ].any(
+        (e) =>
+            e.content.tryGetMap<String, Object?>('protocol')?['id'] ==
+            'gmessages',
+      );
+
+  /// Mirrors an action on the phone through our gmessages fork's
+  /// /v3/lj/chat_action (mute | unmute | mark_unread | resend); Synapse
+  /// doesn't pass mute or marked-unread to bridges.
+  Future<void> phoneChatAction(String action, {String? eventId}) async {
+    if (!isGoogleMessagesChat) return;
+    await BridgeApi(client, 'gmessages').post('lj/chat_action', {
+      'room_id': id,
+      'action': action,
+      'event_id': ?eventId,
+    });
+  }
+}
+
+/// Retries a message the bridge reported as not sent: Google Messages resends
+/// its own copy from the phone; otherwise (or if the bridge never stored it)
+/// the same content is sent again.
+Future<void> retryBridgeSend(Event event) async {
+  final room = event.room;
+  if (room.isGoogleMessagesChat) {
+    try {
+      await room.phoneChatAction('resend', eventId: event.eventId);
+      return;
+    } on BridgeException catch (e) {
+      if (e.status != 404) rethrow;
+    }
+  }
+  await room.sendEvent(Map<String, dynamic>.from(event.content));
 }

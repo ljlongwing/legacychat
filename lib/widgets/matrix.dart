@@ -16,6 +16,7 @@ import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_file_extension.dar
 import 'package:fluffychat/utils/mcp_server.dart';
 import 'package:fluffychat/utils/notification_background_handler.dart';
 import 'package:fluffychat/utils/outbox.dart';
+import 'package:fluffychat/utils/phone_chat_sync.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/push_helper.dart';
 import 'package:fluffychat/utils/raise_window.dart'
@@ -247,6 +248,7 @@ class MatrixState extends State<Matrix> {
       return;
     }
     _renameFluffyChatDevice(c);
+    PhoneChatSync.start(c);
     onRoomKeyRequestSub[name] ??= c.onRoomKeyRequest.stream.listen((
       RoomKeyRequest request,
     ) async {

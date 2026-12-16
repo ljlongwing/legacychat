@@ -11,6 +11,7 @@ import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/adaptive_bottom_sheet.dart';
+import 'package:fluffychat/utils/bridge_chat_actions.dart';
 import 'package:fluffychat/utils/bridge_send_status.dart';
 import 'package:fluffychat/utils/date_time_extension.dart';
 import 'package:fluffychat/utils/file_description.dart';
@@ -22,6 +23,7 @@ import 'package:fluffychat/utils/reaction_usage.dart';
 import 'package:fluffychat/utils/room_bridge_extension.dart';
 import 'package:fluffychat/utils/string_color.dart';
 import 'package:fluffychat/widgets/avatar.dart';
+import 'package:fluffychat/widgets/future_loading_dialog.dart';
 import 'package:fluffychat/widgets/hover_builder.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 import 'package:fluffychat/widgets/member_actions_popup_menu_button.dart';
@@ -649,6 +651,30 @@ class Message extends StatelessWidget {
                                             Icons.error_outlined,
                                             size: 14,
                                             color: theme.colorScheme.error,
+                                          ),
+                                        ),
+                                        InkWell(
+                                          onTap: () => showFutureLoadingDialog(
+                                            context: context,
+                                            future: () =>
+                                                retryBridgeSend(event),
+                                          ),
+                                          child: Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 4,
+                                            ),
+                                            child: Text(
+                                              'Retry',
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.bold,
+                                                color: theme.colorScheme.error,
+                                                decoration:
+                                                    TextDecoration.underline,
+                                                decorationColor:
+                                                    theme.colorScheme.error,
+                                              ),
+                                            ),
                                           ),
                                         ),
                                       ],

@@ -123,6 +123,9 @@ abstract class ClientManager {
     return Client(
       clientName,
       httpClient: CustomHttpClient.createHTTPClient(),
+      // LJ fork: a reaction moves the chat to the top and becomes its preview,
+      // like Google Messages.
+      roomPreviewLastEvents: {EventTypes.Reaction},
       verificationMethods: {
         KeyVerificationMethod.numbers,
         if (kIsWeb || PlatformInfos.isMobile || PlatformInfos.isLinux)

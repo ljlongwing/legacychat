@@ -245,6 +245,47 @@ class _NetworkCard extends StatelessWidget {
     _ => Colors.red,
   };
 
+  /// The numbers blocked on the phone (our gmessages fork's /v3/lj/blocked).
+  Future<void> _showBlocked(BuildContext context) async {
+    final result = await showFutureLoadingDialog(
+      context: context,
+      future: () => bridge.api.get('lj/blocked'),
+    );
+    final list = (result.result?['blocked'] as List?)?.cast<Map>();
+    if (list == null || !context.mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Blocked numbers (${list.length})'),
+        content: SizedBox(
+          width: 360,
+          child: list.isEmpty
+              ? const Text('Nothing is blocked on your phone.')
+              : ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final b in list)
+                      ListTile(
+                        dense: true,
+                        leading: const Icon(Icons.block),
+                        title: Text('${b['name'] ?? b['number']}'),
+                        subtitle: b['name'] == null || b['name'] == b['number']
+                            ? null
+                            : Text('${b['number']}'),
+                      ),
+                  ],
+                ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -269,10 +310,21 @@ class _NetworkCard extends StatelessWidget {
                       onPressed: onConnect,
                       child: const Text('Connect'),
                     )
-                  : IconButton(
-                      tooltip: 'Add another account',
-                      icon: const Icon(Icons.add),
-                      onPressed: onConnect,
+                  : Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (bridge.api.name == 'gmessages')
+                          IconButton(
+                            tooltip: 'Blocked numbers',
+                            icon: const Icon(Icons.block),
+                            onPressed: () => _showBlocked(context),
+                          ),
+                        IconButton(
+                          tooltip: 'Add another account',
+                          icon: const Icon(Icons.add),
+                          onPressed: onConnect,
+                        ),
+                      ],
                     ),
             ),
             for (final (i, login) in logins.indexed)
