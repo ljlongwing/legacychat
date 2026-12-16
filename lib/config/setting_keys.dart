@@ -76,6 +76,8 @@ enum AppSettings<T> {
   sendOnEnter<bool>('chat.fluffy.send_on_enter', false),
   displayNavigationRail<bool>('chat.fluffy.display_navigation_rail', false),
   hideDesktopNavigationRail<bool>('tech.mylegacy.hide_desktop_rail', false),
+  // LJ fork: last /_lj/status answer, so Settings shows Networks before the first sync.
+  bridgesAvailable<bool>('tech.mylegacy.bridges_available', false),
   shareKeysWith<String>('chat.fluffy.share_keys_with_2', 'all'),
   noEncryptionWarningShown<bool>(
     'chat.fluffy.no_encryption_warning_shown',
