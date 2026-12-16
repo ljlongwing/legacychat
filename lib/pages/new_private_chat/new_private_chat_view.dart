@@ -6,6 +6,7 @@
 import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/pages/new_private_chat/network_search.dart';
 import 'package:fluffychat/pages/new_private_chat/new_private_chat.dart';
 import 'package:fluffychat/utils/localized_exception_extension.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
@@ -52,7 +53,7 @@ class NewPrivateChatView extends StatelessWidget {
                 controller: controller.controller,
                 onChanged: controller.searchUsers,
                 decoration: InputDecoration(
-                  hintText: L10n.of(context).searchForUsers,
+                  hintText: 'Name, phone number or username',
                   filled: true,
                   fillColor: theme.colorScheme.secondaryContainer,
                   border: OutlineInputBorder(
@@ -95,6 +96,7 @@ class NewPrivateChatView extends StatelessWidget {
                 ),
               ),
             ),
+            _NetworkChips(controller),
             Expanded(
               child: AnimatedSwitcher(
                 duration: FluffyThemes.animationDuration,
@@ -209,83 +211,144 @@ class NewPrivateChatView extends StatelessWidget {
                           ),
                         ],
                       )
-                    : FutureBuilder(
-                        future: searchResponse,
-                        builder: (context, snapshot) {
-                          final result = snapshot.data;
-                          final error = snapshot.error;
-                          if (error != null) {
-                            return Column(
-                              mainAxisAlignment: .center,
-                              children: [
-                                Text(
-                                  error.toLocalizedString(context),
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    color: theme.colorScheme.error,
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-                                OutlinedButton.icon(
-                                  onPressed: controller.searchUsers,
-                                  icon: const Icon(Icons.refresh_outlined),
-                                  label: Text(L10n.of(context).tryAgain),
-                                ),
-                              ],
-                            );
-                          }
-                          if (result == null) {
-                            return const Center(
-                              child: CircularProgressIndicator.adaptive(),
-                            );
-                          }
-                          if (result.isEmpty) {
-                            return Column(
-                              mainAxisAlignment: .center,
-                              children: [
-                                const Icon(Icons.search_outlined, size: 86),
-                                Padding(
-                                  padding: const EdgeInsets.all(16.0),
-                                  child: Text(
-                                    L10n.of(context).noUsersFoundWithQuery(
-                                      controller.controller.text,
-                                    ),
-                                    style: TextStyle(
-                                      color: theme.colorScheme.primary,
-                                    ),
-                                    textAlign: TextAlign.center,
-                                  ),
-                                ),
-                              ],
-                            );
-                          }
-                          return ListView.builder(
-                            itemCount: result.length,
-                            itemBuilder: (context, i) {
-                              final contact = result[i];
-                              final displayname =
-                                  contact.displayName ??
-                                  contact.userId.localpart ??
-                                  contact.userId;
-                              return ListTile(
-                                leading: Avatar(
-                                  name: displayname,
-                                  mxContent: contact.avatarUrl,
-                                  presenceUserId: contact.userId,
-                                ),
-                                title: Text(displayname),
-                                subtitle: Text(contact.userId),
-                                onTap: () => controller.openUserModal(contact),
-                              );
-                            },
-                          );
-                        },
-                      ),
+                    : _Results(controller),
               ),
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// All · Matrix · each connected network.
+class _NetworkChips extends StatelessWidget {
+  final NewPrivateChatController controller;
+  const _NetworkChips(this.controller);
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder(
+      future: controller.networks,
+      builder: (context, snapshot) {
+        final networks = snapshot.data ?? const <ChatNetwork>[];
+        if (networks.isEmpty) return const SizedBox.shrink();
+        Widget chip(String label, String? value) => Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: ChoiceChip(
+            label: Text(label),
+            selected: controller.network == value,
+            onSelected: (_) => controller.selectNetwork(value),
+          ),
+        );
+        return SizedBox(
+          height: 48,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            children: [
+              chip('All', null),
+              chip('Matrix', ''),
+              for (final n in networks) chip(n.label, n.api.name),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _Results extends StatelessWidget {
+  final NewPrivateChatController controller;
+  const _Results(this.controller);
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return FutureBuilder(
+      key: ValueKey(controller.searchResponse),
+      future: Future.wait([
+        controller.searchResponse ?? Future.value(const <Profile>[]),
+        controller.networkHits ?? Future.value(const <NetworkHit>[]),
+      ]),
+      builder: (context, snapshot) {
+        final error = snapshot.error;
+        if (error != null) {
+          return Column(
+            mainAxisAlignment: .center,
+            children: [
+              Text(
+                error.toLocalizedString(context),
+                textAlign: TextAlign.center,
+                style: TextStyle(color: theme.colorScheme.error),
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: controller.searchUsers,
+                icon: const Icon(Icons.refresh_outlined),
+                label: Text(L10n.of(context).tryAgain),
+              ),
+            ],
+          );
+        }
+        final data = snapshot.data;
+        if (data == null) {
+          return const Center(child: CircularProgressIndicator.adaptive());
+        }
+        final profiles = data[0] as List<Profile>;
+        final hits = data[1] as List<NetworkHit>;
+        if (profiles.isEmpty && hits.isEmpty) {
+          return Column(
+            mainAxisAlignment: .center,
+            children: [
+              const Icon(Icons.search_outlined, size: 86),
+              Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Text(
+                  L10n.of(
+                    context,
+                  ).noUsersFoundWithQuery(controller.controller.text),
+                  style: TextStyle(color: theme.colorScheme.primary),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ],
+          );
+        }
+        return ListView(
+          children: [
+            for (final contact in profiles)
+              ListTile(
+                leading: Avatar(
+                  name: contact.displayName ?? contact.userId.localpart,
+                  mxContent: contact.avatarUrl,
+                  presenceUserId: contact.userId,
+                ),
+                title: Text(
+                  contact.displayName ??
+                      contact.userId.localpart ??
+                      contact.userId,
+                ),
+                subtitle: Text('Matrix · ${contact.userId}'),
+                onTap: () => controller.openUserModal(contact),
+              ),
+            for (final hit in hits)
+              ListTile(
+                leading: Avatar(name: hit.name, mxContent: hit.avatar),
+                title: Text(hit.name),
+                subtitle: Text(
+                  [
+                    hit.network.label,
+                    hit.detail,
+                  ].where((s) => s.isNotEmpty).join(' · '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                onTap: () => controller.openNetworkHit(hit),
+              ),
+          ],
+        );
+      },
     );
   }
 }

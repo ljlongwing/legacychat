@@ -7,14 +7,17 @@ import 'dart:async';
 
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/pages/new_private_chat/network_search.dart';
 import 'package:fluffychat/pages/new_private_chat/new_private_chat_view.dart';
 import 'package:fluffychat/pages/new_private_chat/qr_scanner_modal.dart';
 import 'package:fluffychat/utils/adaptive_bottom_sheet.dart';
 import 'package:fluffychat/utils/fluffy_share.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/url_launcher.dart';
+import 'package:fluffychat/widgets/future_loading_dialog.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 
@@ -34,6 +37,20 @@ class NewPrivateChatController extends State<NewPrivateChat> {
 
   Future<List<Profile>>? searchResponse;
 
+  // LJ fork: network chips. null = All; '' = Matrix; else a bridge name.
+  String? network;
+  late final Future<List<ChatNetwork>> networks = ChatNetwork.load(
+    Matrix.of(context).client,
+  );
+  Future<List<NetworkHit>>? networkHits;
+
+  void selectNetwork(String? name) {
+    setState(() => network = name);
+    searchUsers();
+  }
+
+  bool get _searchMatrix => network == null || network == '';
+
   Timer? _searchCoolDown;
 
   static const Duration _coolDown = Duration(milliseconds: 500);
@@ -52,27 +69,57 @@ class NewPrivateChatController extends State<NewPrivateChat> {
 
   Future<void> searchUsers([String? input]) async {
     final searchTerm = input ?? controller.text;
-    if (searchTerm.isEmpty) {
+    // A single network with an empty query browses its contacts.
+    if (searchTerm.isEmpty && (network == null || network == '')) {
       _searchCoolDown?.cancel();
       setState(() {
         searchResponse = _searchCoolDown = null;
+        networkHits = null;
       });
       return;
     }
 
     _searchCoolDown?.cancel();
-    _searchCoolDown = Timer(_coolDown, () {
+    _searchCoolDown = Timer(searchTerm.isEmpty ? Duration.zero : _coolDown, () {
       setState(() {
-        searchResponse = _searchUser(searchTerm);
+        searchResponse = _searchMatrix && searchTerm.isNotEmpty
+            ? _searchUser(searchTerm)
+            : Future.value(const []);
+        networkHits = network == ''
+            ? Future.value(const [])
+            : _searchNetworks(searchTerm);
       });
     });
+  }
+
+  Future<List<NetworkHit>> _searchNetworks(String q) async {
+    final all = await networks;
+    final picked = network == null
+        ? all
+        : all.where((n) => n.api.name == network).toList();
+    final results = await Future.wait(
+      picked.map((n) => n.search(q).catchError((_) => <NetworkHit>[])),
+    );
+    return results.expand((r) => r).toList();
+  }
+
+  Future<void> openNetworkHit(NetworkHit hit) async {
+    final client = Matrix.of(context).client;
+    final result = await showFutureLoadingDialog(
+      context: context,
+      future: () => hit.openDm(client),
+    );
+    final roomId = result.result;
+    if (roomId == null || !mounted) return;
+    context.go('/rooms/$roomId');
   }
 
   Future<List<Profile>> _searchUser(String searchTerm) async {
     final result = await Matrix.of(
       context,
     ).client.searchUserDirectory(searchTerm);
-    final profiles = result.results;
+    final profiles = result.results
+      ..removeWhere((p) => isBridgeGhost(p.userId));
 
     if (searchTerm.isValidMatrixIdStrict() &&
         searchTerm.sigil == '@' &&

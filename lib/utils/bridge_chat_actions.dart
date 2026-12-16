@@ -15,8 +15,10 @@ const bridgeActionEventTypes = {blockUserEventType, deleteChatEventType};
 const _blockedKey = 'tech.mylegacy.blocked';
 
 extension BridgeChatActions on Room {
+  // Bridges key it by "<server>/<bridge>", not "".
   Map<String, Object?> get _features =>
-      getState('com.beeper.room_features')?.content ?? const {};
+      states['com.beeper.room_features']?.values.firstOrNull?.content ??
+      const {};
 
   bool get canBlockUser => _features['block_user'] == true;
   bool get canReportSpam => _features['report_spam'] == true;
@@ -26,7 +28,10 @@ extension BridgeChatActions on Room {
   bool get blockedHere =>
       roomAccountData[_blockedKey]?.content['blocked'] == true;
 
-  Future<void> setBlocked(bool block, {bool reportSpam = false}) async {
+  Future<void> setBlockedOnNetwork(
+    bool block, {
+    bool reportSpam = false,
+  }) async {
     await _sendBridgeAction(blockUserEventType, {
       'block': block,
       if (block && reportSpam) 'report_spam': true,

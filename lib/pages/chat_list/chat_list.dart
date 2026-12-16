@@ -17,6 +17,7 @@ import 'package:fluffychat/pages/chat/send_later_dialog.dart';
 import 'package:fluffychat/pages/chat_list/chat_list_view.dart';
 import 'package:fluffychat/pages/chat_list/edit_merged_contact_dialog.dart';
 import 'package:fluffychat/pages/chat_list/merge_contacts_dialog.dart';
+import 'package:fluffychat/utils/bridge_chat_actions.dart';
 import 'package:fluffychat/utils/chat_reminders.dart';
 import 'package:fluffychat/utils/custom_chat_avatar.dart';
 import 'package:fluffychat/utils/error_reporter.dart';
@@ -37,6 +38,7 @@ import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.
 import 'package:fluffychat/widgets/adaptive_dialogs/show_text_input_dialog.dart';
 import 'package:fluffychat/widgets/avatar.dart';
 import 'package:fluffychat/widgets/future_loading_dialog.dart';
+import 'package:fluffychat/widgets/network_block_dialogs.dart';
 import 'package:fluffychat/widgets/share_scaffold_dialog.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_callkit_incoming/entities/entities.dart';
@@ -815,25 +817,75 @@ class ChatListController extends State<ChatList>
               ],
             ),
           ),
-          PopupMenuItem(
-            value: ChatContextAction.blockChat,
-            child: Row(
-              mainAxisSize: .min,
-              children: [
-                Icon(
-                  room.isBlocked
-                      ? Icons.check_circle_outline
-                      : Icons.block_outlined,
-                ),
-                const SizedBox(width: 12),
-                Text(
-                  room.isBlocked
-                      ? L10n.of(context).unblock
-                      : L10n.of(context).block,
-                ),
-              ],
+          // LJ fork: bridged chats block on the network itself.
+          if (room.canBlockUser && room.blockedHere)
+            PopupMenuItem(
+              value: ChatContextAction.networkUnblock,
+              child: Row(
+                mainAxisSize: .min,
+                children: [
+                  const Icon(Icons.check_circle_outline),
+                  const SizedBox(width: 12),
+                  Text('Unblock'),
+                ],
+              ),
             ),
-          ),
+          if (room.canBlockUser && !room.blockedHere)
+            PopupMenuItem(
+              value: ChatContextAction.networkBlock,
+              child: Row(
+                mainAxisSize: .min,
+                children: [
+                  const Icon(Icons.block),
+                  const SizedBox(width: 12),
+                  Text('Block'),
+                ],
+              ),
+            ),
+          if (room.canBlockUser && !room.blockedHere && room.canReportSpam)
+            PopupMenuItem(
+              value: ChatContextAction.networkBlockReport,
+              child: Row(
+                mainAxisSize: .min,
+                children: [
+                  const Icon(Icons.report_outlined),
+                  const SizedBox(width: 12),
+                  Text('Block & report spam'),
+                ],
+              ),
+            ),
+          if (room.canDeleteChatOnNetwork)
+            PopupMenuItem(
+              value: ChatContextAction.deleteOnNetwork,
+              child: Row(
+                mainAxisSize: .min,
+                children: [
+                  const Icon(Icons.delete_forever_outlined),
+                  const SizedBox(width: 12),
+                  Text('Delete on ${networkName(room)}'),
+                ],
+              ),
+            ),
+          if (!room.canBlockUser)
+            PopupMenuItem(
+              value: ChatContextAction.blockChat,
+              child: Row(
+                mainAxisSize: .min,
+                children: [
+                  Icon(
+                    room.isBlocked
+                        ? Icons.check_circle_outline
+                        : Icons.block_outlined,
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    room.isBlocked
+                        ? L10n.of(context).unblock
+                        : L10n.of(context).block,
+                  ),
+                ],
+              ),
+            ),
           if (!room.isLowPriority)
             PopupMenuItem(
               value: ChatContextAction.favorite,
@@ -1115,6 +1167,19 @@ class ChatListController extends State<ChatList>
           context: context,
           future: () => room.setReminder(at),
         );
+        return;
+      case ChatContextAction.networkBlock:
+      case ChatContextAction.networkBlockReport:
+      case ChatContextAction.networkUnblock:
+        await confirmNetworkBlock(
+          context,
+          room,
+          block: action != ChatContextAction.networkUnblock,
+          report: action == ChatContextAction.networkBlockReport,
+        );
+        return;
+      case ChatContextAction.deleteOnNetwork:
+        if (await confirmDeleteOnNetwork(context, room)) _closeIfOpen(room);
         return;
       case ChatContextAction.blockChat:
         final result = await showFutureLoadingDialog(
@@ -1525,6 +1590,10 @@ enum ChatContextAction {
   snooze,
   remind,
   blockChat,
+  networkBlock,
+  networkBlockReport,
+  networkUnblock,
+  deleteOnNetwork,
   merge,
   chooseImage,
   resetImage,

@@ -8,7 +8,6 @@ import 'dart:async';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/bridge_chat_actions.dart';
 import 'package:fluffychat/utils/hidden_messages.dart';
-import 'package:fluffychat/utils/room_bridge_extension.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:fluffychat/widgets/future_loading_dialog.dart';
 import 'package:go_router/go_router.dart';
@@ -16,6 +15,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 
 import 'matrix.dart';
+import 'network_block_dialogs.dart';
 
 enum ChatPopupMenuActions {
   details,
@@ -224,7 +224,7 @@ class ChatSettingsPopupMenuState extends State<ChatSettingsPopupMenu> {
     );
   }
 
-  String get _network => widget.room.bridgeProtocolName ?? 'the network';
+  String get _network => networkName(widget.room);
 
   PopupMenuItem<ChatPopupMenuActions> _item(
     ChatPopupMenuActions value,
@@ -236,48 +236,18 @@ class ChatSettingsPopupMenuState extends State<ChatSettingsPopupMenu> {
   );
 
   Future<void> _block(ChatPopupMenuActions choice) async {
-    final block = choice != ChatPopupMenuActions.unblock;
-    final report = choice == ChatPopupMenuActions.blockAndReport;
-    final name = widget.room.getLocalizedDisplayname();
-    final confirmed = await showOkCancelAlertDialog(
-      context: context,
-      title: block
-          ? (report ? 'Block & report $name?' : 'Block $name?')
-          : 'Unblock $name?',
-      message: block
-          ? 'They can no longer reach you on $_network.'
-                '${report ? ' $_network is also told this is spam.' : ''}'
-          : 'They can reach you on $_network again.',
-      okLabel: block ? (report ? 'Block & report' : 'Block') : 'Unblock',
-      cancelLabel: L10n.of(context).cancel,
-      isDestructive: block,
-    );
-    if (confirmed != OkCancelResult.ok || !mounted) return;
-    await showFutureLoadingDialog(
-      context: context,
-      future: () => widget.room.setBlocked(block, reportSpam: report),
+    await confirmNetworkBlock(
+      context,
+      widget.room,
+      block: choice != ChatPopupMenuActions.unblock,
+      report: choice == ChatPopupMenuActions.blockAndReport,
     );
     if (mounted) setState(() {});
   }
 
   Future<void> _deleteOnNetwork() async {
     final router = GoRouter.of(context);
-    final confirmed = await showOkCancelAlertDialog(
-      context: context,
-      title: 'Delete on $_network?',
-      message:
-          'This deletes the whole conversation on $_network too, not just '
-          'here. It can\'t be undone.',
-      okLabel: L10n.of(context).delete,
-      cancelLabel: L10n.of(context).cancel,
-      isDestructive: true,
-    );
-    if (confirmed != OkCancelResult.ok || !mounted) return;
-    final result = await showFutureLoadingDialog(
-      context: context,
-      future: widget.room.deleteChatOnNetwork,
-    );
-    if (result.error == null) router.go('/rooms');
+    if (await confirmDeleteOnNetwork(context, widget.room)) router.go('/rooms');
   }
 
   void _showChatDetails() {
