@@ -54,6 +54,13 @@ void main() {
     expect(unmatchedTexts(texts, bridged).map((t) => t.min), [1, 0]);
   });
 
+  test('reactions sent as text are never shown from the phone', () {
+    expect(
+      unmatchedTexts([text('😆 to "As the elder statesman"')], []),
+      isEmpty,
+    );
+  });
+
   test('matching stays fast in a large chat (runs on every redraw)', () {
     // Offline: 300 phone texts, none bridged yet, 10,000 loaded messages.
     final texts = [for (var i = 0; i < 300; i++) text('offline $i')];

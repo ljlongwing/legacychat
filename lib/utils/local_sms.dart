@@ -6,6 +6,7 @@ import 'dart:convert';
 
 import 'package:collection/collection.dart';
 import 'package:fluffychat/config/setting_keys.dart';
+import 'package:fluffychat/utils/ios_tapback.dart';
 import 'package:fluffychat/utils/phone_numbers.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/room_bridge_extension.dart';
@@ -84,6 +85,9 @@ List<LocalText> unmatchedTexts(
   final used = <int>{};
   final result = <LocalText>[];
   for (final t in texts) {
+    // A reaction sent as text: the bridged copy shows it on its message, and
+    // the phone's copy often differs (quotes, spacing), so never add it.
+    if (parseIosTapback(t.body) != null) continue;
     final candidates = byKey[(_norm(t.body), !t.inbound)] ?? const <int>[];
     final match = candidates.firstWhereOrNull(
       (i) =>
