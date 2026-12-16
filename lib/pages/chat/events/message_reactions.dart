@@ -95,9 +95,7 @@ class MessageReactions extends StatelessWidget {
                 if (evt != null) {
                   showFutureLoadingDialog(
                     context: context,
-                    future: evt.status.isSent
-                        ? evt.redactEvent
-                        : evt.cancelSend,
+                    future: evt.removeReaction,
                   );
                 }
               } else {

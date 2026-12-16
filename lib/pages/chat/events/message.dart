@@ -444,7 +444,7 @@ class Message extends StatelessWidget {
                                                         emoji,
                                               );
                                           if (existingReaction != null) {
-                                            existingReaction.redactEvent();
+                                            existingReaction.removeReaction();
                                           } else {
                                             event.room.sendCountedReaction(
                                               event.eventId,
@@ -1188,7 +1188,7 @@ class _HoverActions extends StatelessWidget {
                   emoji,
         );
     if (mine != null) {
-      mine.redactEvent();
+      mine.removeReaction();
     } else {
       event.room.sendCountedReaction(event.eventId, emoji);
     }

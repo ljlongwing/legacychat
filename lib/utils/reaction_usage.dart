@@ -42,3 +42,20 @@ extension CountedReaction on Room {
     return sendReaction(eventId, emoji);
   }
 }
+
+extension RemoveReactionOnce on Event {
+  static final _removing = <String>{};
+
+  /// Removes this own reaction once: a double click otherwise sends a second
+  /// removal before the first is back from the server (bridges then report an
+  /// error for it).
+  Future<void> removeReaction() async {
+    if (!_removing.add(eventId)) return;
+    try {
+      status.isSent ? await redactEvent() : await cancelSend();
+    } catch (_) {
+      _removing.remove(eventId);
+      rethrow;
+    }
+  }
+}
