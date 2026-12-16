@@ -641,6 +641,14 @@ class _LoginFlowPageState extends State<_LoginFlowPage> {
         for (final f in fields.cast<Map>()) ...[
           if (f['type'] == 'select')
             DropdownButtonFormField<String>(
+              // Start on the bridge's default, else the first option: a blank
+              // box read as broken ("Notification on another device" first).
+              initialValue: _selects.putIfAbsent(
+                f['id'] as String,
+                () =>
+                    f['default_value'] as String? ??
+                    '${(f['options'] as List?)?.cast<Map>().firstOrNull?['value'] ?? ''}',
+              ),
               decoration: InputDecoration(labelText: '${f['name']}'),
               items: [
                 for (final o in (f['options'] as List? ?? const []).cast<Map>())
