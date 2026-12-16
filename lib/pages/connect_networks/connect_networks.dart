@@ -46,6 +46,35 @@ class _Bridge {
 /// Sign-in choices per bridge, in the order offered: label, and whether it
 /// needs the built-in browser (Android/Windows app). A null label hides a
 /// developer option (bot tokens, raw cookies, duplicates).
+// Where to find the network's own settings we send people to: these are
+// hard to find in Meta's apps. Shown from the ? on the network's card.
+const Map<String, String> _networkHelp = {
+  'meta':
+      'If Facebook stops working with "Checkpoint required" or '
+      '"bad credentials":\n'
+      '1. Open the Facebook app or facebook.com and sign in. Facebook asks '
+      '"Was this you?" about a new login (it may say Linux or Denver). '
+      'Confirm it was you.\n'
+      '2. Back here, tap your Facebook account below and choose Reconnect.\n'
+      'Facebook may ask again in the first few days; do the same thing.\n\n'
+      'Encrypted chats PIN (to see older encrypted chat history):\n'
+      'It is NOT in the Facebook app\'s "Settings & privacy". Open Messenger '
+      '(the Messenger app, or the chat bubble in the Facebook app) → tap ☰ or '
+      'your picture → the gear (Settings) → Privacy & safety → End-to-end '
+      'encrypted chats → Message storage. There: Change PIN, or Forgot PIN '
+      'to reset it (resetting clears the old encrypted history on Facebook).\n'
+      'On a computer: facebook.com/messages → your picture or ⋯ → '
+      'Privacy & safety → End-to-end encrypted chats → Message storage.\n'
+      'Tip: type "message storage" in the settings search box.\n\n'
+      'Chats that say "No messages yet" fill in as new messages arrive.',
+  'instagram':
+      'If Instagram stops working with "Checkpoint required" or '
+      '"bad credentials":\n'
+      '1. Open the Instagram app and sign in. Instagram asks "Was this you?" '
+      'about a new login. Confirm it was you.\n'
+      '2. Back here, tap your Instagram account below and choose Reconnect.',
+};
+
 const Map<String, Map<String, (String?, bool)>> _flowLabels = {
   'gmessages': {'google': ('Google account (pair with your phone)', false)},
   'gvoice': {'cookies': ('Sign in with Google', true)},
@@ -270,6 +299,8 @@ class _ConnectNetworksState extends State<ConnectNetworks> {
       cancelLabel: 'Cancel',
       actions: [
         AdaptiveModalAction(label: 'Reconnect', value: 'reconnect'),
+        if (_networkHelp.containsKey(b.api.name))
+          AdaptiveModalAction(label: 'Help', value: 'help'),
         AdaptiveModalAction(
           label: 'Disconnect',
           value: 'logout',
@@ -279,6 +310,7 @@ class _ConnectNetworksState extends State<ConnectNetworks> {
     );
     if (!mounted) return;
     if (action == 'reconnect') return _connect(b, loginId: '${login['id']}');
+    if (action == 'help') return _showNetworkHelp(context, b);
     if (action != 'logout') return;
     final sure = await showOkCancelAlertDialog(
       context: context,
@@ -444,6 +476,12 @@ class _NetworkCard extends StatelessWidget {
                   : Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        if (_networkHelp.containsKey(bridge.api.name))
+                          IconButton(
+                            tooltip: 'Help',
+                            icon: const Icon(Icons.help_outline),
+                            onPressed: () => _showNetworkHelp(context, bridge),
+                          ),
                         if (bridge.api.name == 'gmessages')
                           IconButton(
                             tooltip: 'Blocked numbers',
@@ -876,3 +914,19 @@ class _LoginFlowPageState extends State<_LoginFlowPage> {
     );
   }
 }
+
+Future<void> _showNetworkHelp(BuildContext context, _Bridge b) => showDialog(
+  context: context,
+  builder: (context) => AlertDialog(
+    title: Text('${b.displayName} help'),
+    content: SingleChildScrollView(
+      child: SelectableText(_networkHelp[b.api.name] ?? ''),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('OK'),
+      ),
+    ],
+  ),
+);
