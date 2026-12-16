@@ -44,9 +44,10 @@ class ChatListView extends StatelessWidget {
               duration: FluffyThemes.animationDuration,
               curve: FluffyThemes.animationCurve,
               child:
-                  ((FluffyThemes.isColumnMode(context) &&
-                          !AppSettings.hideDesktopNavigationRail.value) ||
-                      AppSettings.displayNavigationRail.value)
+                  // Desktop and phone each have their own show/hide setting.
+                  (FluffyThemes.isColumnMode(context)
+                      ? !AppSettings.hideDesktopNavigationRail.value
+                      : AppSettings.displayNavigationRail.value)
                   ? SpacesNavigationRail(
                       activeSpaceId: controller.activeSpaceId,
                       onGoToChats: controller.goToChats,
