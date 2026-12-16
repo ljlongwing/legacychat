@@ -31,6 +31,7 @@ class NewPassphraseView extends StatelessWidget {
           obscureText: viewModel.value.obscureText,
           readOnly: viewModel.value.isLoading,
           controller: viewModel.newPassphraseController,
+          textInputAction: TextInputAction.next,
           decoration: InputDecoration(
             suffixIcon: IconButton(
               icon: Icon(
@@ -48,6 +49,15 @@ class NewPassphraseView extends StatelessWidget {
           obscureText: viewModel.value.obscureText,
           readOnly: viewModel.value.isLoading,
           controller: viewModel.repeatPassphraseController,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) {
+            if (canCreatePassphrase && !viewModel.value.isLoading) {
+              viewModel.setOrSkipPassphrase(
+                viewModel.newPassphraseController.text,
+                context,
+              );
+            }
+          },
           decoration: InputDecoration(
             hintText: L10n.of(context).repeatPassphrase,
           ),

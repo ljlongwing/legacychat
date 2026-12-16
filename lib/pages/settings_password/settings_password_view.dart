@@ -30,6 +30,7 @@ class SettingsPasswordView extends StatelessWidget {
                 TextField(
                   controller: controller.oldPasswordController,
                   obscureText: true,
+                  textInputAction: TextInputAction.next,
                   autocorrect: false,
                   autofocus: true,
                   readOnly: controller.loading,
@@ -44,6 +45,7 @@ class SettingsPasswordView extends StatelessWidget {
                 TextField(
                   controller: controller.newPassword1Controller,
                   obscureText: true,
+                  textInputAction: TextInputAction.next,
                   autocorrect: false,
                   readOnly: controller.loading,
                   decoration: InputDecoration(
@@ -57,6 +59,10 @@ class SettingsPasswordView extends StatelessWidget {
                 TextField(
                   controller: controller.newPassword2Controller,
                   obscureText: true,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) {
+                    if (!controller.loading) controller.changePassword();
+                  },
                   autocorrect: false,
                   readOnly: controller.loading,
                   decoration: InputDecoration(

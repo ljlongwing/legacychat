@@ -669,6 +669,13 @@ class _LoginFlowPageState extends State<_LoginFlowPage> {
               ),
               obscureText: f['type'] == 'password',
               autocorrect: false,
+              // Enter moves to the next field; on the last one it submits.
+              textInputAction: identical(f, fields.last)
+                  ? TextInputAction.done
+                  : TextInputAction.next,
+              onSubmitted: identical(f, fields.last)
+                  ? (_) => _submitFields(step, fields)
+                  : null,
               keyboardType: switch (f['type']) {
                 'email' => TextInputType.emailAddress,
                 'phone_number' => TextInputType.phone,
