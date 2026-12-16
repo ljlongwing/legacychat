@@ -414,11 +414,25 @@ class ChatController extends State<ChatPageWithRoom>
     final me = room.client.userID;
     final local = <Event>[
       for (final t in [timeline!, ...mergedTimelines])
-        for (final x in unmatchedTexts(_localTexts[t.room.id] ?? const [], [
-          for (final e in t.events)
-            if (e.type == EventTypes.Message)
-              (body: e.body, fromMe: e.senderId == me, ts: e.originServerTs),
-        ]))
+        for (final x in unmatchedTexts(
+          _localTexts[t.room.id] ?? const [],
+          [
+            for (final e in t.events)
+              if (e.type == EventTypes.Message)
+                (body: e.body, fromMe: e.senderId == me, ts: e.originServerTs),
+          ],
+          ownReactions: [
+            for (final e in t.events)
+              if (e.senderId == me &&
+                  {
+                    EventTypes.Reaction,
+                    EventTypes.Redaction,
+                  }.contains(e.type)) ...[
+                e.originServerTs,
+                ?e.redactedBecause?.originServerTs,
+              ],
+          ],
+        ))
           // Older than what's loaded: its bridged copy may just not be loaded.
           if (oldestShown == null ||
               !x.ts.isBefore(oldestShown) ||

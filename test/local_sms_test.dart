@@ -61,6 +61,36 @@ void main() {
     );
   });
 
+  test('own reaction stored by the phone as an emoji text is not shown', () {
+    final at = text('🤓', inbound: false, min: 31).ts;
+    final reacted = [at.subtract(const Duration(seconds: 1))];
+    expect(
+      unmatchedTexts(
+        [text('🤓', inbound: false, min: 31)],
+        [],
+        ownReactions: reacted,
+      ),
+      isEmpty,
+    );
+    // Not near a reaction, received, or not just emoji: still shown.
+    expect(
+      unmatchedTexts([text('🤓', inbound: false, min: 31)], []),
+      hasLength(1),
+    );
+    expect(
+      unmatchedTexts([text('🤓', min: 31)], [], ownReactions: reacted),
+      hasLength(1),
+    );
+    expect(
+      unmatchedTexts(
+        [text('12', inbound: false, min: 31)],
+        [],
+        ownReactions: reacted,
+      ),
+      hasLength(1),
+    );
+  });
+
   test('matching stays fast in a large chat (runs on every redraw)', () {
     // Offline: 300 phone texts, none bridged yet, 10,000 loaded messages.
     final texts = [for (var i = 0; i < 300; i++) text('offline $i')];

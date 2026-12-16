@@ -67,14 +67,22 @@ bool textBelongsTo(
       a.containsAll(roomNumbers);
 }
 
+// The analyzer does not know \p{Extended_Pictographic}; Dart does (tested).
+final _emojiOnly = RegExp(
+  // ignore: valid_regexps
+  r'^(?=.*\p{Extended_Pictographic})[\p{Extended_Pictographic}\p{Emoji_Component}\u200d\ufe0f]+$',
+  unicode: true,
+);
+
 String _norm(String body) => body.trim().replaceAll(RegExp(r'\s+'), ' ');
 
 /// The texts that have no bridged twin yet: same direction, same text and
 /// within 15 minutes. Each bridged message cancels out one text.
 List<LocalText> unmatchedTexts(
   List<LocalText> texts,
-  List<({String body, bool fromMe, DateTime ts})> bridged,
-) {
+  List<({String body, bool fromMe, DateTime ts})> bridged, {
+  List<DateTime> ownReactions = const [],
+}) {
   // Index once by (text, direction): runs on every redraw of a chat with
   // thousands of loaded messages, so no full scan per text.
   final byKey = <(String, bool), List<int>>{};
@@ -88,6 +96,13 @@ List<LocalText> unmatchedTexts(
     // A reaction sent as text: the bridged copy shows it on its message, and
     // the phone's copy often differs (quotes, spacing), so never add it.
     if (parseIosTapback(t.body) != null) continue;
+    // Google Messages stores a reaction you add or remove in a group text as
+    // a sent text of just the emoji.
+    if (!t.inbound &&
+        _emojiOnly.hasMatch(t.body.trim()) &&
+        ownReactions.any((r) => r.difference(t.ts).inSeconds.abs() <= 120)) {
+      continue;
+    }
     final candidates = byKey[(_norm(t.body), !t.inbound)] ?? const <int>[];
     final match = candidates.firstWhereOrNull(
       (i) =>
