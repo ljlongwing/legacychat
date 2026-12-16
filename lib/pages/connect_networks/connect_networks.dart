@@ -102,7 +102,13 @@ class _ConnectNetworksState extends State<ConnectNetworks> {
   void _reload() => setState(() => _bridges = _load());
 
   Future<void> _connect(_Bridge b, {String? loginId}) async {
-    final flows = b.flows;
+    var flows = b.flows;
+    bool isCookie(f) => '${f['description']}'.contains('cookies');
+    // Without a built-in browser (web, Linux) a cookie sign-in means copying
+    // values from developer tools: offer the bridge's other ways instead.
+    if (!CookieLoginPage.supported && flows.any((f) => !isCookie(f))) {
+      flows = flows.where((f) => !isCookie(f)).toList();
+    }
     if (flows.isEmpty) return;
     final flow = flows.length == 1
         ? flows.single as Map
@@ -112,7 +118,14 @@ class _ConnectNetworksState extends State<ConnectNetworks> {
             cancelLabel: 'Cancel',
             actions: [
               for (final f in flows)
-                AdaptiveModalAction(label: '${f['name']}', value: f as Map),
+                AdaptiveModalAction(
+                  label: isCookie(f)
+                      ? 'Sign in on ${f['name']}'
+                      : '${f['description']}'.contains('password')
+                      ? 'Email or phone + password (${f['name']})'
+                      : '${f['name']}',
+                  value: f as Map,
+                ),
             ],
           );
     if (flow == null || !mounted) return;
