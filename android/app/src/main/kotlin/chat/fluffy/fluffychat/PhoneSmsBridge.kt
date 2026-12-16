@@ -53,11 +53,12 @@ object PhoneSms {
                         val token = call.argument<String>("token")
                         val old = prefs(app).getString("token", null)
                         // A new sign-in replaces the old one: sign that out.
-                        // (Never the app's own sign-in: early versions stored that here.)
-                        if (token != null && old != null && old != token && old != call.argument<String>("app_token")) signOut(app, old)
+                        // Only a sign-in the service made itself ("own_token"): the first
+                        // version stored the app's, and signing that out signs out the app.
+                        if (token != null && old != null && old != token && prefs(app).getBoolean("own_token", false)) signOut(app, old)
                         prefs(app).edit()
                             .putString("homeserver", call.argument<String>("homeserver"))
-                            .apply { if (token != null) putString("token", token).remove("last_error") }
+                            .apply { if (token != null) putString("token", token).putBoolean("own_token", true).remove("last_error") }
                             .putString("device", call.argument<String>("device") ?: Build.MODEL)
                             .putBoolean("enabled", true)
                             .apply()
@@ -65,7 +66,7 @@ object PhoneSms {
                         result.success(true)
                     }
                     "stop" -> {
-                        prefs(app).getString("token", null)?.let { signOut(app, it) }
+                        if (prefs(app).getBoolean("own_token", false)) prefs(app).getString("token", null)?.let { signOut(app, it) }
                         prefs(app).edit().putBoolean("enabled", false).remove("token").apply()
                         app.stopService(Intent(app, PhoneSmsService::class.java))
                         result.success(true)

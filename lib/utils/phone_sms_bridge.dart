@@ -73,7 +73,6 @@ abstract class PhoneSmsBridge {
     await _channel.invokeMethod('start', {
       'homeserver': client.homeserver.toString(),
       'token': token,
-      'app_token': client.accessToken,
     });
   }
 
