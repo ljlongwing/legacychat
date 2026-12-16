@@ -87,6 +87,8 @@ object PhoneSms {
                     "status" -> result.success(mapOf(
                         "enabled" to prefs(app).getBoolean("enabled", false),
                         "has_token" to (prefs(app).getString("token", null) != null),
+                        "model" to Build.MODEL,
+                        "permissions" to LocalSms.hasPermissions(app),
                         "last_error" to prefs(app).getString("last_error", null),
                         "last_sync" to prefs(app).getLong("last_sync", 0),
                     ))
@@ -144,6 +146,10 @@ class PhoneSmsService : Service() {
     // through the bridge's own send result, not as new messages.
     private val sending = java.util.Collections.synchronizedSet(mutableSetOf<String>())
 
+    companion object {
+        const val DELIVERED = "io.github.ljlongwing.legacychat.SMS_DELIVERED"
+    }
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
@@ -163,6 +169,8 @@ class PhoneSmsService : Service() {
         } else {
             startForeground(41, n)
         }
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(deliveryReceiver, IntentFilter(DELIVERED), RECEIVER_NOT_EXPORTED)
+        else registerReceiver(deliveryReceiver, IntentFilter(DELIVERED))
         val t = HandlerThread("phonesms-upload").apply { start() }
         worker = Handler(t.looper)
         worker.post { setUp() }
@@ -172,6 +180,7 @@ class PhoneSmsService : Service() {
 
     override fun onDestroy() {
         running = false
+        try { unregisterReceiver(deliveryReceiver) } catch (_: Exception) {}
         observer?.let { contentResolver.unregisterContentObserver(it) }
         poller?.interrupt()
         worker.looper.quitSafely()
@@ -209,7 +218,11 @@ class PhoneSmsService : Service() {
 
     // --- phone → bridge ------------------------------------------------------
 
-    private fun syncNow() {
+    private val sendLock = Any()
+
+    private fun syncNow() = synchronized(sendLock) { syncLocked() }
+
+    private fun syncLocked() {
         try {
             val since = prefs.getLong("since", 0)
             val own = ownNumbers()
@@ -276,11 +289,51 @@ class PhoneSmsService : Service() {
                 }
             }
             flush()
+            syncReads(since, own)
         } catch (e: Exception) {
             fail("sync", e)
             worker.removeCallbacks(syncRunnable)
             worker.postDelayed(syncRunnable, 60_000)
         }
+    }
+
+    /**
+     * Conversations read on the phone (in its texting app) → read in Matrix.
+     * Per thread, the newest read incoming text; sent when it moves.
+     */
+    private fun syncReads(since: Long, own: List<String>) {
+        val marks = JSONObject(prefs.getString("read_marks", null) ?: "{}")
+        val receipts = JSONArray()
+        val newest = HashMap<String, Triple<Long, Long, List<String>?>>() // key → (row, ts ms, addresses)
+        contentResolver.query(
+            Telephony.Sms.CONTENT_URI,
+            arrayOf(Telephony.Sms._ID, Telephony.Sms.THREAD_ID, Telephony.Sms.ADDRESS, Telephony.Sms.DATE),
+            "${Telephony.Sms.TYPE} = ? AND ${Telephony.Sms.READ} = 1 AND ${Telephony.Sms.DATE} > ?",
+            arrayOf(Telephony.Sms.MESSAGE_TYPE_INBOX.toString(), since.toString()), "${Telephony.Sms._ID} ASC",
+        )?.use { cur ->
+            while (cur.moveToNext()) newest["s:${cur.getLong(1)}"] = Triple(cur.getLong(0), cur.getLong(3), listOf(cur.getString(2) ?: ""))
+        }
+        contentResolver.query(
+            Telephony.Mms.CONTENT_URI,
+            arrayOf(Telephony.Mms._ID, Telephony.Mms.THREAD_ID, Telephony.Mms.DATE),
+            "${Telephony.Mms.MESSAGE_BOX} = ? AND ${Telephony.Mms.READ} = 1 AND ${Telephony.Mms.DATE} > ?",
+            arrayOf(Telephony.Mms.MESSAGE_BOX_INBOX.toString(), (since / 1000).toString()), "${Telephony.Mms._ID} ASC",
+        )?.use { cur ->
+            while (cur.moveToNext()) newest["m:${cur.getLong(1)}"] = Triple(cur.getLong(0), cur.getLong(2) * 1000, null)
+        }
+        for ((key, v) in newest) {
+            if (marks.optLong(key, 0) >= v.first) continue
+            val addresses = v.third ?: LocalSms.mmsAddresses(this, v.first).map { it.first }
+                .filter { a -> own.none { sameNumber(it, a) } }.distinct()
+            if (addresses.isEmpty() || addresses[0].isEmpty()) continue
+            receipts.put(JSONObject()
+                .put("id", (if (key.startsWith("s:")) "sms:" else "mms:") + v.first)
+                .put("addresses", JSONArray(addresses)).put("ts", v.second))
+            marks.put(key, v.first)
+        }
+        if (receipts.length() == 0) return
+        api("POST", "receipts", JSONObject().put("receipts", receipts))
+        prefs.edit().putString("read_marks", marks.toString()).apply()
     }
 
     private fun mmsContent(id: Long): Pair<String, JSONArray> {
@@ -347,13 +400,17 @@ class PhoneSmsService : Service() {
                 val items = api("GET", "outbox?wait=40", null, readTimeoutMs = 55_000).optJSONArray("items") ?: JSONArray()
                 for (i in 0 until items.length()) {
                     val item = items.getJSONObject(i)
-                    val result = try {
-                        send(item)
-                    } catch (e: Exception) {
-                        JSONObject().put("ok", false).put("error", e.message ?: e.toString())
+                    // Held until the bridge knows the sent row's ID, so a sync can't
+                    // report our own send back as a new message.
+                    synchronized(sendLock) {
+                        val result = try {
+                            send(item)
+                        } catch (e: Exception) {
+                            JSONObject().put("ok", false).put("error", e.message ?: e.toString())
+                        }
+                        result.put("txn_id", item.getString("txn_id"))
+                        api("POST", "result", result)
                     }
-                    result.put("txn_id", item.getString("txn_id"))
-                    api("POST", "result", result)
                 }
             } catch (e: InterruptedException) {
                 return
@@ -368,10 +425,7 @@ class PhoneSmsService : Service() {
         val addresses = item.getJSONArray("addresses").let { a -> (0 until a.length()).map { a.getString(it) } }
         val body = item.optString("body", "")
         val parts = item.optJSONArray("parts") ?: JSONArray()
-        if (addresses.size != 1 || parts.length() > 0) {
-            return JSONObject().put("ok", false)
-                .put("error", "Group texts and pictures from LegacyChat come in the next update")
-        }
+        if (addresses.size != 1 || parts.length() > 0) return sendMms(item, addresses, body, parts)
         val sms = if (Build.VERSION.SDK_INT >= 31) getSystemService(SmsManager::class.java)
         else @Suppress("DEPRECATION") SmsManager.getDefault()
         val pieces = sms.divideMessage(body)
@@ -392,7 +446,17 @@ class PhoneSmsService : Service() {
             val intents = ArrayList((pieces.indices).map {
                 PendingIntent.getBroadcast(this, it, Intent(action).setPackage(packageName), PendingIntent.FLAG_IMMUTABLE)
             })
-            sms.sendMultipartTextMessage(addresses[0], null, pieces, intents, null)
+            // Delivery report for the last part: the carrier adds the status PDU, so mutable.
+            val txn = item.getString("txn_id")
+            val delivered = ArrayList((pieces.indices).map {
+                if (it != pieces.size - 1) null
+                else PendingIntent.getBroadcast(
+                    this, (txn.hashCode() and 0x7FFFFFFF),
+                    Intent(DELIVERED).setPackage(packageName).putExtra("txn", txn).putExtra("address", addresses[0]),
+                    PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                )
+            })
+            sms.sendMultipartTextMessage(addresses[0], null, pieces, intents, delivered)
             if (!latch.await(90, TimeUnit.SECONDS)) error = "no answer from the phone's radio in 90 seconds"
         } finally {
             unregisterReceiver(receiver)
@@ -410,7 +474,127 @@ class PhoneSmsService : Service() {
             "${Telephony.Sms._ID} DESC",
         )?.use { if (it.moveToFirst()) it.getLong(0) else null }
         worker.postDelayed({ sending.remove(body) }, 30_000)
-        return JSONObject().put("ok", true).put("message_id", rowId?.let { "sms:$it" } ?: "")
+        val id = rowId?.let { "sms:$it" } ?: ""
+        if (id.isNotEmpty()) noteSent(item.getString("txn_id"), id)
+        return JSONObject().put("ok", true).put("message_id", id)
+    }
+
+    // --- delivery reports (1:1 SMS) -------------------------------------------
+
+    private val sentIds = java.util.concurrent.ConcurrentHashMap<String, String>()     // txn → message id
+    private val earlyDelivered = java.util.concurrent.ConcurrentHashMap<String, String>() // txn → address
+
+    private val deliveryReceiver = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) {
+            val txn = i.getStringExtra("txn") ?: return
+            val address = i.getStringExtra("address") ?: return
+            val pdu = i.getByteArrayExtra("pdu") ?: return
+            val status = android.telephony.SmsMessage.createFromPdu(pdu, i.getStringExtra("format"))?.status ?: return
+            if (status != 0) return // 0x20+ = still trying, 0x40+ = failed: no checkmark
+            val id = sentIds[txn]
+            if (id == null) earlyDelivered[txn] = address else postDelivered(id, address)
+        }
+    }
+
+    private fun noteSent(txn: String, id: String) {
+        sentIds[txn] = id
+        earlyDelivered.remove(txn)?.let { postDelivered(id, it) }
+    }
+
+    private fun postDelivered(id: String, address: String) = worker.post {
+        try {
+            api("POST", "receipts", JSONObject().put("receipts", JSONArray().put(
+                JSONObject().put("id", id).put("addresses", JSONArray().put(address)).put("delivered", true))))
+        } catch (e: Exception) {
+            fail("delivery report", e)
+        }
+    }
+
+    // --- MMS: pictures, and anything to more than one person -----------------------
+
+    private fun sendMms(item: JSONObject, addresses: List<String>, body: String, parts: JSONArray): JSONObject {
+        val txn = item.getString("txn_id")
+        val sms = if (Build.VERSION.SDK_INT >= 31) getSystemService(SmsManager::class.java)
+        else @Suppress("DEPRECATION") SmsManager.getDefault()
+        @Suppress("DEPRECATION")
+        val maxSize = sms.carrierConfigValues?.getInt(SmsManager.MMS_CONFIG_MAX_MESSAGE_SIZE)?.takeIf { it > 0 } ?: 1_000_000
+        val textBytes = body.toByteArray()
+        val media = (0 until parts.length()).map { parts.getJSONObject(it) }
+        val budget = ((maxSize * 0.85).toInt() - textBytes.size - 2_000) / media.size.coerceAtLeast(1)
+        val pduParts = mutableListOf<MmsPdu.Part>()
+        if (body.isNotEmpty()) pduParts.add(MmsPdu.Part("text/plain", "text_0.txt", textBytes))
+        for ((i, p) in media.withIndex()) {
+            var mime = p.optString("mime", "application/octet-stream")
+            var name = p.optString("name", "").ifEmpty { "file_$i" }
+            var data = Base64.decode(p.getString("data"), Base64.DEFAULT)
+            if (data.size > budget && mime.startsWith("image/") && mime != "image/gif") {
+                data = shrinkImage(data, budget) ?: data
+                mime = "image/jpeg"
+                name = name.substringBeforeLast('.') + ".jpg"
+            }
+            if (data.size > budget) {
+                return JSONObject().put("ok", false).put("error",
+                    "$name is too big to text (${data.size / 1024} KB; your carrier allows about ${maxSize / 1024} KB)")
+            }
+            pduParts.add(MmsPdu.Part(mime, name.replace(Regex("[^A-Za-z0-9._-]"), "_"), data))
+        }
+        val dir = java.io.File(cacheDir, "mms").apply { mkdirs() }
+        val file = java.io.File(dir, "$txn.pdu")
+        file.writeBytes(MmsPdu.sendReq(addresses, pduParts, "T$txn"))
+        val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.mmsfiles", file)
+        for (pkg in listOf("com.android.phone", "com.android.mms.service")) {
+            grantUriPermission(pkg, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        val action = "io.github.ljlongwing.legacychat.MMS_SENT.$txn"
+        val latch = CountDownLatch(1)
+        var error: String? = null
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(c: Context, i: Intent) {
+                if (resultCode != Activity.RESULT_OK) {
+                    val http = i.getIntExtra(SmsManager.EXTRA_MMS_HTTP_STATUS, 0)
+                    error = "the phone couldn't send the picture message (error $resultCode${if (http > 0) ", carrier HTTP $http" else ""})"
+                }
+                latch.countDown()
+            }
+        }
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(receiver, IntentFilter(action), RECEIVER_NOT_EXPORTED)
+        else registerReceiver(receiver, IntentFilter(action))
+        val started = System.currentTimeMillis()
+        try {
+            val pi = PendingIntent.getBroadcast(this, 0, Intent(action).setPackage(packageName), PendingIntent.FLAG_IMMUTABLE)
+            sms.sendMultimediaMessage(this, uri, null, null, pi)
+            if (!latch.await(3, TimeUnit.MINUTES)) error = "no answer from the carrier in 3 minutes"
+        } finally {
+            unregisterReceiver(receiver)
+            file.delete()
+        }
+        if (error != null) return JSONObject().put("ok", false).put("error", error)
+        // Android saves the sent MMS for apps that aren't the default texting app.
+        Thread.sleep(1_000)
+        val rowId = contentResolver.query(
+            Telephony.Mms.CONTENT_URI, arrayOf(Telephony.Mms._ID),
+            "${Telephony.Mms.MESSAGE_BOX} = ? AND ${Telephony.Mms.DATE} >= ?",
+            arrayOf(Telephony.Mms.MESSAGE_BOX_SENT.toString(), (started / 1000 - 5).toString()),
+            "${Telephony.Mms._ID} DESC",
+        )?.use { if (it.moveToFirst()) it.getLong(0) else null }
+        return JSONObject().put("ok", true).put("message_id", rowId?.let { "mms:$it" } ?: "")
+    }
+
+    /** JPEG at most 1600 px on the long side, quality lowered until it fits [budget] bytes. */
+    private fun shrinkImage(data: ByteArray, budget: Int): ByteArray? {
+        val src = android.graphics.BitmapFactory.decodeByteArray(data, 0, data.size) ?: return null
+        var side = 1600
+        while (side >= 320) {
+            val scale = minOf(1f, side.toFloat() / maxOf(src.width, src.height))
+            val bmp = if (scale < 1f) android.graphics.Bitmap.createScaledBitmap(src, (src.width * scale).toInt(), (src.height * scale).toInt(), true) else src
+            for (q in intArrayOf(85, 70, 55)) {
+                val out = ByteArrayOutputStream()
+                bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, q, out)
+                if (out.size() <= budget) return out.toByteArray()
+            }
+            side = side * 3 / 4
+        }
+        return null
     }
 
     // --- helpers -------------------------------------------------------------

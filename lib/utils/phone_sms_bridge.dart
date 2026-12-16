@@ -8,6 +8,7 @@
 
 import 'dart:convert';
 
+import 'package:fluffychat/pages/connect_networks/bridge_api.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -91,7 +92,20 @@ abstract class PhoneSmsBridge {
       }
       if (client.accessToken == null) return;
       final status = await _channel.invokeMapMethod<String, Object?>('status');
-      if (status?['enabled'] != true) return;
+      if (status?['enabled'] != true) {
+        // Self-heal: the bridge still has this phone as the account's texts
+        // phone and texting is allowed, but the phone forgot (app data reset,
+        // sign-out): turn the service back on.
+        if (status?['permissions'] != true) return;
+        final who = await BridgeApi(client, bridgeName).get('whoami');
+        final logins = (who['logins'] as List?) ?? const [];
+        if (!logins.any((l) => l is Map && l['name'] == status?['model'])) {
+          return;
+        }
+        Logs().i('Texts (Android phone): turning the service back on');
+        await _start(client);
+        return;
+      }
       // A new sign-in only if the service has none or it was signed out.
       final error = '${status?['last_error'] ?? ''}';
       await _start(
