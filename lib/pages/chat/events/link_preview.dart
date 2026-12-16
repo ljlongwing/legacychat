@@ -37,6 +37,10 @@ class LinkPreview extends StatefulWidget {
 
   static final Map<String, Future<Map<String, Object?>?>> _fetched = {};
 
+  /// Finished lookups, so a card scrolled back into view is drawn at full
+  /// size in its first frame instead of popping in a frame later.
+  static final Map<String, Map<String, Object?>?> _done = {};
+
   static Future<Map<String, Object?>?> _fetch(Client client, String url) =>
       _fetched[url] ??= client
           .getUrlPreviewAuthed(Uri.parse(url))
@@ -44,14 +48,16 @@ class LinkPreview extends StatefulWidget {
           .catchError((Object e) {
             Logs().v('No link preview for $url', e);
             return null;
-          });
+          })
+          .then((p) => _done[url] = p);
 
   @override
   State<LinkPreview> createState() => _LinkPreviewState();
 }
 
 class _LinkPreviewState extends State<LinkPreview> {
-  late Future<Map<String, Object?>?> _preview = _load();
+  late (Map<String, Object?>?, Future<Map<String, Object?>?>?) _preview =
+      _load();
 
   @override
   void didUpdateWidget(LinkPreview old) {
@@ -62,16 +68,25 @@ class _LinkPreviewState extends State<LinkPreview> {
     }
   }
 
-  Future<Map<String, Object?>?> _load() async {
+  /// The preview now when it is known (bundled or already fetched), else a
+  /// future for it.
+  (Map<String, Object?>?, Future<Map<String, Object?>?>?) _load() {
     final bundled = LinkPreview._bundled(widget.event);
     if (bundled != null) {
       final first = bundled.whereType<Map>().firstOrNull;
-      return first == null ? null : Map<String, Object?>.from(first);
+      return (first == null ? null : Map<String, Object?>.from(first), null);
     }
     final url = LinkPreview.firstUrl(widget.event.body);
-    if (url == null) return null;
-    final p = await LinkPreview._fetch(widget.event.room.client, url);
-    return p == null ? null : {'matched_url': url, ...p};
+    if (url == null) return (null, null);
+    Map<String, Object?>? withUrl(Map<String, Object?>? p) =>
+        p == null ? null : {'matched_url': url, ...p};
+    if (LinkPreview._done.containsKey(url)) {
+      return (withUrl(LinkPreview._done[url]), null);
+    }
+    return (
+      null,
+      LinkPreview._fetch(widget.event.room.client, url).then(withUrl),
+    );
   }
 
   Widget? _image(Map<String, Object?> p) {
@@ -92,7 +107,8 @@ class _LinkPreviewState extends State<LinkPreview> {
         ),
         isThumbnail: false,
         fit: BoxFit.cover,
-        placeholder: (_) => const SizedBox.shrink(),
+        cacheKey: 'linkpreview:${enc['url']}',
+        placeholder: (_) => const SizedBox.expand(),
       );
     }
     final img = p['og:image'];
@@ -101,7 +117,8 @@ class _LinkPreviewState extends State<LinkPreview> {
         uri: Uri.parse(img),
         isThumbnail: false,
         fit: BoxFit.cover,
-        placeholder: (_) => const SizedBox.shrink(),
+        cacheKey: 'linkpreview:$img',
+        placeholder: (_) => const SizedBox.expand(),
       );
     }
     return null;
@@ -110,7 +127,8 @@ class _LinkPreviewState extends State<LinkPreview> {
   @override
   Widget build(BuildContext context) {
     return FutureBuilder(
-      future: _preview,
+      future: _preview.$2,
+      initialData: _preview.$1,
       builder: (context, snap) {
         final p = snap.data;
         String? str(String k) {
@@ -144,11 +162,9 @@ class _LinkPreviewState extends State<LinkPreview> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (image != null)
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxHeight: 160),
-                      child: image,
-                    ),
+                  // Fixed height: the card must not grow when the image
+                  // arrives, or the chat jumps while scrolling.
+                  if (image != null) SizedBox(height: 160, child: image),
                   Padding(
                     padding: const EdgeInsets.all(8),
                     child: Column(
