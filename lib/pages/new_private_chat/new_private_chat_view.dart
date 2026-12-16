@@ -221,7 +221,8 @@ class NewPrivateChatView extends StatelessWidget {
   }
 }
 
-/// All · Matrix · each connected network.
+/// All · Matrix · each connected network, as a dropdown (chips ran off
+/// narrow screens).
 class _NetworkChips extends StatelessWidget {
   final NewPrivateChatController controller;
   const _NetworkChips(this.controller);
@@ -233,23 +234,28 @@ class _NetworkChips extends StatelessWidget {
       builder: (context, snapshot) {
         final networks = snapshot.data ?? const <ChatNetwork>[];
         if (networks.isEmpty) return const SizedBox.shrink();
-        Widget chip(String label, String? value) => Padding(
-          padding: const EdgeInsets.only(right: 8),
-          child: ChoiceChip(
-            label: Text(label),
-            selected: controller.network == value,
-            onSelected: (_) => controller.selectNetwork(value),
-          ),
-        );
-        return SizedBox(
-          height: 48,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
             children: [
-              chip('All', null),
-              chip('Matrix', ''),
-              for (final n in networks) chip(n.label, n.api.name),
+              const Text('Search on'),
+              const SizedBox(width: 12),
+              Expanded(
+                child: DropdownButton<String?>(
+                  isExpanded: true,
+                  value: controller.network,
+                  onChanged: controller.selectNetwork,
+                  items: [
+                    const DropdownMenuItem(
+                      value: null,
+                      child: Text('All networks'),
+                    ),
+                    const DropdownMenuItem(value: '', child: Text('Matrix')),
+                    for (final n in networks)
+                      DropdownMenuItem(value: n.api.name, child: Text(n.label)),
+                  ],
+                ),
+              ),
             ],
           ),
         );
