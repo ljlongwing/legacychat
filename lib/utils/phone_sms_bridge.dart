@@ -6,6 +6,8 @@
 // mautrix-phonesms bridge (PhoneSmsBridge.kt does the work in a foreground
 // service). Dart only grants permissions and hands over the account.
 
+import 'dart:convert';
+
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -36,10 +38,44 @@ abstract class PhoneSmsBridge {
     return true;
   }
 
-  static Future<void> _start(Client client) => _channel.invokeMethod('start', {
-    'homeserver': client.homeserver.toString(),
-    'token': client.accessToken,
-  });
+  /// The service gets its own sign-in ("LegacyChat texts sync"): the app's
+  /// token rotates every few minutes (refresh tokens) and the service runs
+  /// without the app. Minted from this session via MSC3882 login tokens.
+  static Future<void> _start(Client client, {bool newToken = true}) async {
+    String? token;
+    if (newToken) {
+      final get = await client.httpClient.post(
+        client.homeserver!.resolve('/_matrix/client/v1/login/get_token'),
+        headers: {
+          'Authorization': 'Bearer ${client.accessToken}',
+          'Content-Type': 'application/json',
+        },
+        body: '{}',
+      );
+      final loginToken = (jsonDecode(get.body) as Map)['login_token'];
+      if (loginToken is! String) {
+        throw Exception('Server refused a sign-in for texts: ${get.body}');
+      }
+      final login = await client.httpClient.post(
+        client.homeserver!.resolve('/_matrix/client/v3/login'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'type': 'm.login.token',
+          'token': loginToken,
+          'initial_device_display_name': 'LegacyChat texts sync',
+        }),
+      );
+      token = (jsonDecode(login.body) as Map)['access_token'] as String?;
+      if (token == null) {
+        throw Exception('Server refused a sign-in for texts: ${login.body}');
+      }
+    }
+    await _channel.invokeMethod('start', {
+      'homeserver': client.homeserver.toString(),
+      'token': token,
+      'app_token': client.accessToken,
+    });
+  }
 
   static Future<void> disconnect() => _channel.invokeMethod('stop');
 
@@ -48,7 +84,13 @@ abstract class PhoneSmsBridge {
     if (!supported || client.accessToken == null) return;
     try {
       final status = await _channel.invokeMapMethod<String, Object?>('status');
-      if (status?['enabled'] == true) await _start(client);
+      if (status?['enabled'] != true) return;
+      // A new sign-in only if the service has none or it was signed out.
+      final error = '${status?['last_error'] ?? ''}';
+      await _start(
+        client,
+        newToken: status?['has_token'] != true || error.contains('HTTP 401'),
+      );
     } catch (e) {
       Logs().w('Texts (Android phone) refresh failed', e);
     }

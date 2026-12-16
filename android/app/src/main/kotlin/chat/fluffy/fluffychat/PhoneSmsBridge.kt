@@ -50,9 +50,14 @@ object PhoneSms {
                     // Saves the account and (re)starts the service; also called on
                     // every app start while enabled, to refresh the access token.
                     "start" -> {
+                        val token = call.argument<String>("token")
+                        val old = prefs(app).getString("token", null)
+                        // A new sign-in replaces the old one: sign that out.
+                        // (Never the app's own sign-in: early versions stored that here.)
+                        if (token != null && old != null && old != token && old != call.argument<String>("app_token")) signOut(app, old)
                         prefs(app).edit()
                             .putString("homeserver", call.argument<String>("homeserver"))
-                            .putString("token", call.argument<String>("token"))
+                            .apply { if (token != null) putString("token", token).remove("last_error") }
                             .putString("device", call.argument<String>("device") ?: Build.MODEL)
                             .putBoolean("enabled", true)
                             .apply()
@@ -60,7 +65,8 @@ object PhoneSms {
                         result.success(true)
                     }
                     "stop" -> {
-                        prefs(app).edit().putBoolean("enabled", false).apply()
+                        prefs(app).getString("token", null)?.let { signOut(app, it) }
+                        prefs(app).edit().putBoolean("enabled", false).remove("token").apply()
                         app.stopService(Intent(app, PhoneSmsService::class.java))
                         result.success(true)
                     }
@@ -79,6 +85,7 @@ object PhoneSms {
                     }
                     "status" -> result.success(mapOf(
                         "enabled" to prefs(app).getBoolean("enabled", false),
+                        "has_token" to (prefs(app).getString("token", null) != null),
                         "last_error" to prefs(app).getString("last_error", null),
                         "last_sync" to prefs(app).getLong("last_sync", 0),
                     ))
@@ -88,6 +95,22 @@ object PhoneSms {
                 result.error("phonesms", e.message, null)
             }
         }
+    }
+
+    /** Ends the service's own sign-in (best effort, off the main thread). */
+    private fun signOut(c: Context, token: String) {
+        val hs = prefs(c).getString("homeserver", null) ?: return
+        Thread {
+            try {
+                val conn = URL(hs.trimEnd('/') + "/_matrix/client/v3/logout").openConnection() as HttpURLConnection
+                conn.requestMethod = "POST"
+                conn.setRequestProperty("Authorization", "Bearer $token")
+                conn.doOutput = true
+                conn.outputStream.use { it.write("{}".toByteArray()) }
+                conn.responseCode
+                conn.disconnect()
+            } catch (_: Exception) {}
+        }.start()
     }
 
     fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
