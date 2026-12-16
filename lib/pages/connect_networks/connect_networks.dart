@@ -634,6 +634,13 @@ class _LoginFlowPageState extends State<_LoginFlowPage> {
     _run(() => widget.api.post(_stepPath(step), values));
   }
 
+  // Select options: {value, label} from newer bridges, bare strings from
+  // older ones (mautrix-meta/instagram's MFA picker).
+  static String _optionValue(Object? o) =>
+      o is Map ? '${o['value'] ?? ''}' : '${o ?? ''}';
+  static String _optionLabel(Object? o) =>
+      o is Map && o['label'] is String ? o['label'] as String : _optionValue(o);
+
   Widget _fieldsForm(Map<String, dynamic> step, List fields, String button) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -647,14 +654,14 @@ class _LoginFlowPageState extends State<_LoginFlowPage> {
                 f['id'] as String,
                 () =>
                     f['default_value'] as String? ??
-                    '${(f['options'] as List?)?.cast<Map>().firstOrNull?['value'] ?? ''}',
+                    _optionValue((f['options'] as List?)?.firstOrNull),
               ),
               decoration: InputDecoration(labelText: '${f['name']}'),
               items: [
-                for (final o in (f['options'] as List? ?? const []).cast<Map>())
+                for (final o in f['options'] as List? ?? const [])
                   DropdownMenuItem(
-                    value: '${o['value']}',
-                    child: Text('${o['label'] ?? o['value']}'),
+                    value: _optionValue(o),
+                    child: Text(_optionLabel(o)),
                   ),
               ],
               onChanged: (v) => _selects[f['id'] as String] = v ?? '',
