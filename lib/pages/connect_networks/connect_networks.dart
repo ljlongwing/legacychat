@@ -42,6 +42,63 @@ class _Bridge {
       .toList();
 }
 
+/// Sign-in choices per bridge, in the order offered: label, and whether it
+/// needs the built-in browser (Android/Windows app). A null label hides a
+/// developer option (bot tokens, raw cookies, duplicates).
+const Map<String, Map<String, (String?, bool)>> _flowLabels = {
+  'gmessages': {'google': ('Google account (pair with your phone)', false)},
+  'gvoice': {'cookies': ('Sign in with Google', true)},
+  'linkedin': {
+    'password': ('Email and password', false),
+    'cookies': ('Sign in on linkedin.com', true),
+  },
+  'mattermost': {
+    'mm-login-password': ('Email and password', false),
+    'mm-login-webview': ('Sign in on the Mattermost site (SSO)', true),
+    'mm-login-pat': (null, false),
+    'mm-login-cookie': (null, false),
+  },
+  'meta': {
+    'messenger-lite-android': ('Email or phone and password', false),
+    'facebook': ('Sign in on facebook.com', true),
+    'messenger': (null, false),
+    'messenger-lite': (null, false),
+  },
+  'slack': {
+    'email': ('Email (Slack sends you a code)', false),
+    'token': (null, false),
+    'app': (null, false),
+  },
+  'telegram': {
+    'phone': ('Phone number (Telegram sends you a code)', false),
+    'qr': ('QR code (scan with Telegram on another device)', false),
+    'bot': (null, false),
+    'manual': (null, false),
+  },
+  'whatsapp': {
+    'phone': ('Pairing code (enter your phone number)', false),
+    'qr': ('QR code (scan with WhatsApp on another device)', false),
+  },
+  'signal': {'qr': ('QR code (scan with Signal on your phone)', false)},
+  'discord': {
+    'machine': ('Email or phone and password', false),
+    'qr': ('QR code (scan with the Discord app)', false),
+    'token': ('Sign in on discord.com', true),
+  },
+  'twitter': {
+    'password': ('Username and password', false),
+    'cookies': ('Sign in on x.com', true),
+    'google': ('Sign in with Google', true),
+    'apple': ('Sign in with Apple', true),
+  },
+  'bluesky': {'password': ('Username and password', false)},
+  'instagram': {
+    'android': ('Username and password', false),
+    'instagram': ('Sign in on instagram.com', true),
+    'instagram-password': (null, false),
+  },
+};
+
 /// The bridge's network icon (mxc, usually on maunium.net: the homeserver
 /// must federate with it), or the name's first letter.
 class _NetworkIcon extends StatelessWidget {
@@ -102,30 +159,40 @@ class _ConnectNetworksState extends State<ConnectNetworks> {
   void _reload() => setState(() => _bridges = _load());
 
   Future<void> _connect(_Bridge b, {String? loginId}) async {
-    var flows = b.flows;
-    bool isCookie(f) => '${f['description']}'.contains('cookies');
-    // Without a built-in browser (web, Linux) a cookie sign-in means copying
-    // values from developer tools: offer the bridge's other ways instead.
-    if (!CookieLoginPage.supported && flows.any((f) => !isCookie(f))) {
-      flows = flows.where((f) => !isCookie(f)).toList();
+    // Curated per bridge (_flowLabels): plain labels, best first, developer
+    // options hidden; built-in-browser sign-ins only where we have one.
+    final flows = [
+      for (final MapEntry(key: id, value: (label, browser))
+          in (_flowLabels[b.api.name] ?? const {}).entries)
+        if (label != null && (!browser || CookieLoginPage.supported))
+          if (b.flows.cast<Map>().where((f) => f['id'] == id).firstOrNull
+              case final f?)
+            (label: label, flow: f),
+      // Flows a bridge adds later still show, under the bridge's own name.
+      for (final f in b.flows.cast<Map>())
+        if (!(_flowLabels[b.api.name]?.containsKey(f['id']) ?? false))
+          (label: '${f['name']}', flow: f),
+    ];
+    if (flows.isEmpty) {
+      await showOkAlertDialog(
+        context: context,
+        title: 'Connect ${b.displayName}',
+        message:
+            'Signing in to ${b.displayName} needs the LegacyChat app for '
+            'Android or Windows, from github.com/ljlongwing/legacychat/releases. '
+            'Once connected there, your chats show up here too.',
+      );
+      return;
     }
-    if (flows.isEmpty) return;
     final flow = flows.length == 1
-        ? flows.single as Map
+        ? flows.single.flow
         : await showModalActionPopup<Map>(
             context: context,
             title: 'Connect ${b.displayName}',
             cancelLabel: 'Cancel',
             actions: [
               for (final f in flows)
-                AdaptiveModalAction(
-                  label: isCookie(f)
-                      ? 'Sign in on ${f['name']}'
-                      : '${f['description']}'.contains('password')
-                      ? 'Email or phone + password (${f['name']})'
-                      : '${f['name']}',
-                  value: f as Map,
-                ),
+                AdaptiveModalAction(label: f.label, value: f.flow),
             ],
           );
     if (flow == null || !mounted) return;
