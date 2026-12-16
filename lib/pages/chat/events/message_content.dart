@@ -15,6 +15,7 @@ import 'package:matrix/matrix.dart';
 
 import '../../../config/app_config.dart';
 import '../../../utils/event_checkbox_extension.dart';
+import '../../../utils/ios_tapback.dart';
 import '../../../utils/platform_infos.dart';
 import '../../../utils/url_launcher.dart';
 import 'audio_player.dart';
@@ -178,6 +179,29 @@ class MessageContent extends StatelessWidget {
                 buttonTextColor: buttonTextColor,
                 onInfoTab: onInfoTab,
                 fontSize: fontSize,
+              );
+            }
+            // LJ fork: a reaction sent as text whose message isn't loaded
+            // (matched ones are hidden and shown as reactions instead).
+            final tb = event.messageType == MessageTypes.Text
+                ? parseIosTapback(event.body)
+                : null;
+            if (tb != null) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                child: Text(
+                  tapbackLine(tb),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: textColor.withAlpha(200),
+                    fontStyle: FontStyle.italic,
+                    fontSize: AppConfig.messageFontSize * 0.9,
+                  ),
+                ),
               );
             }
             var html = AppSettings.renderHtml.value && event.isRichMessage

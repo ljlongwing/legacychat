@@ -1,5 +1,6 @@
 // LJ fork: iPhone "tapback" reactions arrive over SMS as plain text, e.g.
-// `Laughed at an image` or `Loved “see you at 6”`. Match each to the message
+// `Laughed at an image` or `Loved “see you at 6”`; Google Messages sends
+// `😆 to “see you at 6”`. Match each to the message
 // it reacts to so the timeline can show it as a reaction instead of a line.
 // Display-only: the underlying events are not changed.
 
@@ -31,6 +32,12 @@ final _verbRe = RegExp(
   dotAll: true,
 );
 final _reactedRe = RegExp(r'^Reacted (\S+) to (.+)$', dotAll: true);
+// Google Messages: an emoji (no letters or digits) then ` to `.
+final _googleRe = RegExp(
+  r'^([^\p{L}\p{N}\s"“]{1,16}) to (.+)$',
+  unicode: true,
+  dotAll: true,
+);
 final _quoteRe = RegExp(r'^[“"](.*)[”"]$', dotAll: true);
 final _mediaRe = RegExp(
   r'^an? (image|photo|picture|video|movie|gif|attachment|audio message|sticker)$',
@@ -46,7 +53,7 @@ IosTapback? parseIosTapback(String body) {
     emoji = _verbs[v.group(1)]!;
     target = v.group(2)!;
   } else {
-    final r = _reactedRe.firstMatch(text);
+    final r = _reactedRe.firstMatch(text) ?? _googleRe.firstMatch(text);
     if (r == null) return null;
     emoji = r.group(1)!;
     target = r.group(2)!;
@@ -86,7 +93,8 @@ bool _quoteMatches(String quote, String body) {
     final prefix = q.replaceFirst(RegExp(r'(…|\.\.\.)$'), '').trimRight();
     return prefix.isNotEmpty && b.startsWith(prefix);
   }
-  return b == q;
+  // Google quotes only the link of a "text + link" message.
+  return b == q || (q.length >= 12 && b.contains(q));
 }
 
 class TapbackIndex {
@@ -158,3 +166,7 @@ TapbackIndex tapbackIndex(List<Event> events) {
   _cache[events] = (sig.$1, sig.$2, index);
   return index;
 }
+
+/// One line for a tapback shown on its own, e.g. `Reacted 😆 to “As the…”`.
+String tapbackLine(IosTapback tb) =>
+    'Reacted ${tb.emoji} to ${tb.quote != null ? '“${tb.quote}”' : 'a ${tb.media}'}';

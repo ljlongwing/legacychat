@@ -14,6 +14,7 @@ import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/call_kit_params.dart';
 import 'package:fluffychat/utils/client_manager.dart';
+import 'package:fluffychat/utils/ios_tapback.dart';
 import 'package:fluffychat/utils/matrix_live_kit_calls/matrix_live_kit_call.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/network_sounds.dart';
@@ -224,9 +225,16 @@ Future<void> _tryPushHelper(
 
   final matrixLocals = MatrixLocals(l10n);
 
-  // Calculate the body
+  // Calculate the body (LJ fork: a reaction sent as text reads as one,
+  // not as the whole quoted message again).
+  final tapback =
+      event.type == EventTypes.Message && event.messageType == MessageTypes.Text
+      ? parseIosTapback(event.body)
+      : null;
   final body = event.type == EventTypes.Encrypted
       ? l10n.newMessageInFluffyChat
+      : tapback != null
+      ? tapbackLine(tapback)
       : event.calcLocalizedBody(
           matrixLocals,
           plaintextBody: true,

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 
+import '../../../utils/ios_tapback.dart';
 import '../../../utils/url_launcher.dart';
 import '../../../widgets/mxc_image.dart';
 
@@ -30,6 +31,8 @@ class LinkPreview extends StatefulWidget {
       ?.replaceFirst(RegExp(r'[.,;:!?)\]]+$'), '');
 
   static bool has(Event e) {
+    // A reaction sent as text quoting a link isn't a new link.
+    if (parseIosTapback(e.body) != null) return false;
     final bundled = _bundled(e);
     if (bundled != null) return bundled.whereType<Map>().isNotEmpty;
     return firstUrl(e.body) != null;

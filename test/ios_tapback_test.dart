@@ -14,5 +14,11 @@ void main() {
     expect(parseIosTapback('Liked a video')!.media, 'video');
     expect(parseIosTapback('I loved that movie'), isNull);
     expect(parseIosTapback('Laughed at the dog'), isNull);
+    final g = parseIosTapback('😆 to “https://example.com/r/1/”')!;
+    expect(g.emoji, '😆');
+    expect(g.quote, 'https://example.com/r/1/');
+    expect(parseIosTapback('❤️ to "Me too LJ"')!.emoji, '❤️');
+    expect(parseIosTapback('😀 to you too'), isNull);
+    expect(parseIosTapback('Talk to “Bob”'), isNull);
   });
 }
