@@ -53,7 +53,8 @@ class BridgeApi {
     try {
       json = jsonDecode(utf8.decode(resp.bodyBytes));
     } catch (_) {}
-    if (resp.statusCode != 200 || json is! Map<String, dynamic>) {
+    // create_dm answers 201 when it made the chat.
+    if (resp.statusCode ~/ 100 != 2 || json is! Map<String, dynamic>) {
       throw BridgeException(
         json is Map ? '${json['error'] ?? json['errcode']}' : 'Server error',
         resp.statusCode,
