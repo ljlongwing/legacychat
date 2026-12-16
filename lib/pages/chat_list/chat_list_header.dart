@@ -7,7 +7,6 @@ import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat_list/chat_list.dart';
-import 'package:fluffychat/pages/chat_list/client_chooser_button.dart';
 import 'package:fluffychat/utils/show_scaffold_dialog.dart';
 import 'package:fluffychat/utils/sync_status_localization.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_text_input_dialog.dart';
@@ -34,12 +33,6 @@ class ChatListHeader extends StatelessWidget implements PreferredSizeWidget {
     final theme = Theme.of(context);
     final client = Matrix.of(context).client;
     final isColumnMode = FluffyThemes.isColumnMode(context);
-    // The account menu lives in the side rail; if the rail can't be opened
-    // here, keep it in the search bar so Settings stays reachable.
-    final railReachable =
-        isColumnMode ||
-        controller.spaces.isNotEmpty ||
-        AppSettings.displayNavigationRail.value;
 
     return SliverAppBar(
       floating: true,
@@ -104,17 +97,8 @@ class ChatListHeader extends StatelessWidget implements PreferredSizeWidget {
                             onPressed: controller.cancelSearch,
                             color: theme.colorScheme.onPrimaryContainer,
                           )
-                        : !railReachable
-                        ? IconButton(
-                            tooltip: L10n.of(context).search,
-                            onPressed: controller.startSearch,
-                            iconSize: 20,
-                            visualDensity: VisualDensity.compact,
-                            icon: Icon(
-                              Icons.search_outlined,
-                              color: theme.colorScheme.onPrimaryContainer,
-                            ),
-                          )
+                        // LJ fork: the rail (and the account picture in it) is
+                        // always there, with this button to show or hide it.
                         : IconButton(
                             tooltip: L10n.of(context).displayNavigationRail,
                             onPressed: controller.openNavrail,
@@ -181,9 +165,7 @@ class ChatListHeader extends StatelessWidget implements PreferredSizeWidget {
                               maxLines: 2,
                             ),
                           )
-                  : railReachable
-                  ? null
-                  : ClientChooserButton(controller),
+                  : null,
             ),
           );
           // Same tree in and out of search mode, or the field is rebuilt and

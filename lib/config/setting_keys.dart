@@ -74,7 +74,7 @@ enum AppSettings<T> {
   sendPublicReadReceipts<bool>('chat.fluffy.send_public_read_receipts', true),
   swipeRightToLeftToReply<bool>('chat.fluffy.swipeRightToLeftToReply', true),
   sendOnEnter<bool>('chat.fluffy.send_on_enter', false),
-  displayNavigationRail<bool>('chat.fluffy.display_navigation_rail', false),
+  displayNavigationRail<bool>('chat.fluffy.display_navigation_rail', true),
   hideDesktopNavigationRail<bool>('tech.mylegacy.hide_desktop_rail', false),
   // LJ fork: last /_lj/status answer, so Settings shows Networks before the first sync.
   bridgesAvailable<bool>('tech.mylegacy.bridges_available', false),
