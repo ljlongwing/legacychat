@@ -5,7 +5,9 @@
 
 import 'package:collection/collection.dart' show IterableExtension;
 import 'package:fluffychat/config/app_config.dart';
+import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/ios_tapback.dart';
+import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/reaction_usage.dart';
 import 'package:fluffychat/widgets/avatar.dart';
 import 'package:fluffychat/widgets/future_loading_dialog.dart';
@@ -76,6 +78,13 @@ class MessageReactions extends StatelessWidget {
             reactionKey: r.key,
             count: r.count,
             reacted: r.reacted,
+            reactors: r.reactors
+                ?.map(
+                  (u) => u.id == client.userID
+                      ? L10n.of(context).you
+                      : u.calcDisplayname(),
+                )
+                .join(', '),
             onTap: () {
               if (r.reacted) {
                 final evt = allReactionEvents.firstWhereOrNull(
@@ -110,6 +119,9 @@ class _Reaction extends StatelessWidget {
   final String reactionKey;
   final int count;
   final bool? reacted;
+
+  /// Who reacted, shown on hover (desktop; long-press lists them on touch).
+  final String? reactors;
   final void Function()? onTap;
   final void Function()? onLongPress;
 
@@ -117,6 +129,7 @@ class _Reaction extends StatelessWidget {
     required this.reactionKey,
     required this.count,
     required this.reacted,
+    this.reactors,
     required this.onTap,
     required this.onLongPress,
   });
@@ -141,7 +154,7 @@ class _Reaction extends StatelessWidget {
       }
       content = Text(renderKey.toString(), style: TextStyle(fontSize: 14));
     }
-    return Badge(
+    final chip = Badge(
       isLabelVisible: count > 1,
       label: Text(count.toString()),
       textStyle: TextStyle(fontSize: 10),
@@ -168,6 +181,11 @@ class _Reaction extends StatelessWidget {
         ),
       ),
     );
+    final names = reactors;
+    if (names == null || names.isEmpty || !PlatformInfos.isDesktop) {
+      return chip;
+    }
+    return Tooltip(message: '$names: $reactionKey', child: chip);
   }
 }
 
