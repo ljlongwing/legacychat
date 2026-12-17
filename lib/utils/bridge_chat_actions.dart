@@ -24,6 +24,15 @@ extension BridgeChatActions on Room {
   bool get canReportSpam => _features['report_spam'] == true;
   bool get canDeleteChatOnNetwork => _features['delete_chat'] == true;
 
+  /// Whether the bridge refuses a caption on this kind of file (level < 1:
+  /// rejected, dropped or unsupported).
+  bool rejectsCaption(String msgType) {
+    final file = _features['file'];
+    final type = file is Map ? file[msgType] : null;
+    final level = type is Map ? type['caption'] : null;
+    return level is int && level < 1;
+  }
+
   /// Whether this app blocked the chat (the bridge doesn't report it).
   bool get blockedHere =>
       roomAccountData[_blockedKey]?.content['blocked'] == true;

@@ -26,6 +26,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart' hide Result;
 import 'package:mime/mime.dart';
 
+import '../../utils/bridge_chat_actions.dart';
 import '../../utils/resize_video.dart';
 
 class SendFileDialog extends StatefulWidget {
@@ -101,6 +102,7 @@ class SendFileDialogState extends State<SendFileDialog> {
         l10n.sendingFilesDoNotExit(widget.files.length),
       );
     }
+    String? splitCaption;
     try {
       if (!widget.room.otherPartyCanReceiveMessages) {
         throw OtherPartyCanNotReceiveMessages();
@@ -155,7 +157,13 @@ class SendFileDialogState extends State<SendFileDialog> {
           throw FileTooBigMatrixException(file.bytes.length, maxUploadSize);
         }
 
-        final label = _labelTextController.text.trim();
+        var label = _labelTextController.text.trim();
+        // LJ fork: some bridges (Google Messages RCS) refuse captions; send
+        // the text on its own after the files, the way the phone app does.
+        if (label.isNotEmpty && widget.room.rejectsCaption(file.msgType)) {
+          splitCaption = label;
+          label = '';
+        }
 
         try {
           await widget.room.sendFileEvent(
@@ -186,6 +194,9 @@ class SendFileDialogState extends State<SendFileDialog> {
             extraContent: label.isEmpty ? null : {'body': label},
           );
         }
+      }
+      if (splitCaption != null) {
+        await widget.room.sendTextEvent(splitCaption);
       }
     } finally {
       if (ForegroundServices.platformSupported) {
