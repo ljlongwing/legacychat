@@ -96,8 +96,8 @@ const Map<String, Map<String, (String?, bool)>> _flowLabels = {
   'gmessages': {'google': ('Google account (pair with your phone)', false)},
   'gvoice': {'cookies': ('Sign in with Google', true)},
   'linkedin': {
-    'password': ('Email and password', false),
-    'cookies': ('Sign in on linkedin.com', true),
+    'cookies': ('Sign in on linkedin.com (also with Google or Apple)', true),
+    'password': ('LinkedIn password (not if you use Google or Apple)', false),
   },
   'mattermost': {
     'mm-login-password': ('Email and password', false),
