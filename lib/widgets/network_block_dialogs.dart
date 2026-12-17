@@ -10,6 +10,7 @@ import 'package:fluffychat/utils/bridge_chat_actions.dart';
 import 'package:fluffychat/utils/room_bridge_extension.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:fluffychat/widgets/future_loading_dialog.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 
@@ -37,10 +38,12 @@ Future<void> confirmNetworkBlock(
     isDestructive: block,
   );
   if (confirmed != OkCancelResult.ok || !context.mounted) return;
-  await showFutureLoadingDialog(
+  final result = await showFutureLoadingDialog(
     context: context,
     future: () => room.setBlockedOnNetwork(block, reportSpam: report),
   );
+  // Blocked chats leave the list; don't leave this one open.
+  if (block && result.error == null && context.mounted) context.go('/rooms');
 }
 
 /// True once the conversation was deleted on the network.

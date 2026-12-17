@@ -6,6 +6,8 @@
 import 'package:fluffychat/pages/connect_networks/bridge_api.dart';
 import 'package:matrix/matrix.dart';
 
+import 'room_hide_extension.dart';
+
 const blockUserEventType = 'com.beeper.block_user';
 const deleteChatEventType = 'com.beeper.delete_chat';
 
@@ -48,6 +50,8 @@ extension BridgeChatActions on Room {
     await client.setAccountDataPerRoom(client.userID!, id, _blockedKey, {
       'blocked': block,
     });
+    // Also into LegacyChat's own Blocked list: hidden and muted.
+    await setBlocked(block);
   }
 
   /// Deletes the conversation on the network (e.g. from Google Messages).
