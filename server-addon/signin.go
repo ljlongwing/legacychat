@@ -171,7 +171,10 @@ func (a *app) signinRoutes(mux *http.ServeMux, c *authCache) bool {
 			pr.Out.URL = &u
 			pr.Out.Host = m.view.Host
 		}, ModifyResponse: func(resp *http.Response) error {
-			resp.Header.Del("X-Frame-Options") // shown inside LegacyChat
+			// Shown inside LegacyChat (another origin); Selkies sends
+			// frame-ancestors 'self'.
+			resp.Header.Del("X-Frame-Options")
+			resp.Header.Del("Content-Security-Policy")
 			return nil
 		}}
 		proxy.ServeHTTP(w, r)
@@ -231,22 +234,6 @@ func (m *signinManager) start(user id.UserID, p signinParams) (*signinSession, e
 		return fail(err)
 	}
 	s.target = t.TargetID
-	// Pages left over from an earlier sign-in. Only after ours exists:
-	// Chromium quits when its last window closes.
-	var targets struct {
-		TargetInfos []struct {
-			TargetID         string `json:"targetId"`
-			Type             string `json:"type"`
-			BrowserContextID string `json:"browserContextId"`
-		} `json:"targetInfos"`
-	}
-	if err := cdp.call("", "Target.getTargets", nil, &targets); err == nil {
-		for _, t := range targets.TargetInfos {
-			if t.Type == "page" && t.TargetID != s.target {
-				_ = cdp.call("", "Target.closeTarget", map[string]any{"targetId": t.TargetID}, nil)
-			}
-		}
-	}
 	var att struct{ SessionID string }
 	if err := cdp.call("", "Target.attachToTarget", map[string]any{"targetId": s.target, "flatten": true}, &att); err != nil {
 		return fail(err)
@@ -278,8 +265,9 @@ func (m *signinManager) end(s *signinSession) {
 	}
 	m.mu.Unlock()
 	s.cancel()
-	// A blank window first, so closing the sign-in's doesn't quit Chromium.
-	_ = s.cdp.call("", "Target.createTarget", map[string]any{"url": "about:blank", "newWindow": true}, nil)
+	// Disposing the context closes its windows. Chromium's own start-up
+	// window (default context) is never closed, so Chromium doesn't quit;
+	// the container's autostart also relaunches it if it ever does.
 	_ = s.cdp.call("", "Target.disposeBrowserContext", map[string]any{"browserContextId": s.context}, nil)
 	s.cdp.close()
 }
