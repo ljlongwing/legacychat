@@ -416,6 +416,7 @@ class PhoneSmsService : Service() {
         while (running) {
             try {
                 val items = api("GET", "outbox?wait=40", null, readTimeoutMs = 55_000).optJSONArray("items") ?: JSONArray()
+                serverReached()
                 for (i in 0 until items.length()) {
                     val item = items.getJSONObject(i)
                     // Held until the bridge knows the sent row's ID, so a sync can't
@@ -434,6 +435,7 @@ class PhoneSmsService : Service() {
                 return
             } catch (e: Exception) {
                 fail("outbox", e)
+                serverUnreachable()
                 try { Thread.sleep(15_000) } catch (_: InterruptedException) { return }
             }
         }
@@ -630,6 +632,35 @@ class PhoneSmsService : Service() {
         val da = a.filter { it.isDigit() }.takeLast(10)
         val db = b.filter { it.isDigit() }.takeLast(10)
         return da.length >= 7 && da == db
+    }
+
+    // --- "texts aren't syncing" warning ---------------------------------------
+    // Only when the phone has internet: without it the phone's own icon says so.
+
+    private var lastReached = System.currentTimeMillis()
+    private var warned = false
+
+    private fun serverReached() {
+        lastReached = System.currentTimeMillis()
+        if (warned) {
+            warned = false
+            getSystemService(NotificationManager::class.java).cancel(42)
+        }
+    }
+
+    private fun serverUnreachable() {
+        if (warned || System.currentTimeMillis() - lastReached < 5 * 60_000 || !LocalSms.isOnline(this)) return
+        warned = true
+        val nm = getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(NotificationChannel("phonesms_alert", "Texts not syncing", NotificationManager.IMPORTANCE_DEFAULT))
+        val open = PendingIntent.getActivity(this, 0, packageManager.getLaunchIntentForPackage(packageName), PendingIntent.FLAG_IMMUTABLE)
+        nm.notify(42, NotificationCompat.Builder(this, "phonesms_alert")
+            .setSmallIcon(R.drawable.notifications_icon)
+            .setContentTitle("Texts aren't syncing to LegacyChat")
+            .setContentText("This phone has internet but can't reach your LegacyChat server. Texts still arrive here.")
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .build())
     }
 
     private fun fail(where: String, e: Exception) {
