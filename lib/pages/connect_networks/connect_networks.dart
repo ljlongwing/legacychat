@@ -78,7 +78,12 @@ const Map<String, String> _networkHelp = {
 };
 
 const Map<String, Map<String, (String?, bool)>> _flowLabels = {
-  'gmessages': {'google': ('Google account (pair with your phone)', false)},
+  'gmessages': {
+    'google': ('Google account (pair with your phone)', false),
+    // When Google refuses account pairing ("extra security check"):
+    // scan from another screen with Google Messages → Device pairing.
+    'qr': ('QR code (scan with Google Messages on your phone)', false),
+  },
   'gvoice': {'cookies': ('Sign in with Google', true)},
   'linkedin': {
     'password': ('Email and password', false),
