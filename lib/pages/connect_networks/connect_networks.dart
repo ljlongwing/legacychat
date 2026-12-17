@@ -20,6 +20,18 @@ import 'package:pretty_qr_code/pretty_qr_code.dart';
 /// LJ fork: "Networks": the homeserver's bridges (via the server add-on),
 /// what each user has connected, and connect/reconnect/disconnect, all
 /// driven by the bridges' own login steps instead of chatting with a bot.
+/// "(719) 555-0100" → "+17195550100". Telegram rejects anything but +digits.
+// shortcut: a bare 10-digit number is assumed to be US/Canada (+1); all our
+// users are in the US.
+String normalizePhone(String input) {
+  final digits = input.replaceAll(RegExp(r'[^0-9]'), '');
+  if (digits.isEmpty) return input;
+  if (input.trim().startsWith('+')) return '+$digits';
+  if (digits.length == 10) return '+1$digits';
+  if (digits.length == 11 && digits.startsWith('1')) return '+$digits';
+  return '+$digits';
+}
+
 class ConnectNetworks extends StatefulWidget {
   const ConnectNetworks({super.key});
 
@@ -727,6 +739,11 @@ class _LoginFlowPageState extends State<_LoginFlowPage> {
         f['id'] as String:
             _selects[f['id']] ?? _inputs[f['id']]?.text.trim() ?? '',
     };
+    for (final f in fields) {
+      if (f['type'] == 'phone_number') {
+        values[f['id']] = normalizePhone(values[f['id']]!);
+      }
+    }
     _run(() => widget.api.post(_stepPath(step), values));
   }
 
