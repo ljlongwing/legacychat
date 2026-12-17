@@ -60,9 +60,10 @@ type signinParams struct {
 		Required bool   `json:"required"`
 		Pattern  string `json:"pattern"`
 		Sources  []struct {
-			Type         string `json:"type"`
-			Name         string `json:"name"`
-			CookieDomain string `json:"cookie_domain"`
+			Type            string `json:"type"`
+			Name            string `json:"name"`
+			CookieDomain    string `json:"cookie_domain"`
+			RequestURLRegex string `json:"request_url_regex"`
 		} `json:"sources"`
 	} `json:"fields"`
 }
@@ -86,11 +87,13 @@ type signinSession struct {
 	target  string
 	cancel  context.CancelFunc
 
-	mu      sync.Mutex
-	special map[string]string
-	values  map[string]string
-	done    bool
-	lastURL string
+	mu       sync.Mutex
+	special  map[string]string
+	reqURL   map[string]string // DevTools request id → URL
+	requests []signinRequest   // newest last, for request_header fields
+	values   map[string]string
+	done     bool
+	lastURL  string
 }
 
 type signinManager struct {
@@ -208,6 +211,71 @@ func (a *app) signinRoutes(mux *http.ServeMux, c *authCache) bool {
 	return true
 }
 
+type signinRequest struct {
+	url     string
+	headers map[string]string // lower-case names
+}
+
+// onNetwork keeps the headers of the page's recent requests: LinkedIn's
+// bridge wants the Cookie/X-LI-* headers its own page sends.
+func (s *signinSession) onNetwork(method string, raw json.RawMessage) {
+	var p struct {
+		RequestID string `json:"requestId"`
+		Request   struct {
+			URL     string            `json:"url"`
+			Headers map[string]string `json:"headers"`
+		} `json:"request"`
+		Headers map[string]string `json:"headers"`
+	}
+	if method != "Network.requestWillBeSent" && method != "Network.requestWillBeSentExtraInfo" {
+		return
+	}
+	if json.Unmarshal(raw, &p) != nil {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	u, h := p.Request.URL, p.Request.Headers
+	if method == "Network.requestWillBeSent" {
+		if len(s.reqURL) > 2000 {
+			s.reqURL = map[string]string{}
+		}
+		s.reqURL[p.RequestID] = u
+	} else {
+		u, h = s.reqURL[p.RequestID], p.Headers // the full set, Cookie included
+	}
+	if u == "" || len(h) == 0 {
+		return
+	}
+	lower := make(map[string]string, len(h))
+	for k, v := range h {
+		lower[strings.ToLower(k)] = v
+	}
+	s.requests = append(s.requests, signinRequest{u, lower})
+	if len(s.requests) > 500 {
+		s.requests = s.requests[len(s.requests)-400:]
+	}
+}
+
+// requestHeader: values of a header, newest request first, from requests
+// whose URL matches urlRegex.
+func (s *signinSession) requestHeader(name, urlRegex string) []string {
+	re, err := regexp.Compile(urlRegex)
+	if err != nil {
+		return nil
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var out []string
+	for i := len(s.requests) - 1; i >= 0; i-- {
+		r := s.requests[i]
+		if v, ok := r.headers[strings.ToLower(name)]; ok && v != "" && re.MatchString(r.url) {
+			out = append(out, v)
+		}
+	}
+	return out
+}
+
 func (m *signinManager) get(sid string) *signinSession {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -232,7 +300,8 @@ func (m *signinManager) start(user id.UserID, p signinParams) (*signinSession, e
 	b := make([]byte, 16)
 	_, _ = rand.Read(b)
 	ctx, cancel := context.WithTimeout(context.Background(), signinMaxAge)
-	s := &signinSession{id: hex.EncodeToString(b), user: user, params: p, cdp: cdp, cancel: cancel, special: map[string]string{}}
+	s := &signinSession{id: hex.EncodeToString(b), user: user, params: p, cdp: cdp, cancel: cancel, special: map[string]string{}, reqURL: map[string]string{}}
+	cdp.onEvent = s.onNetwork
 	fail := func(err error) (*signinSession, error) {
 		cancel()
 		cdp.close()
@@ -270,6 +339,7 @@ func (m *signinManager) start(user id.UserID, p signinParams) (*signinSession, e
 	if cdp.call("", "Browser.getWindowForTarget", map[string]any{"targetId": s.target}, &win) == nil {
 		_ = cdp.call("", "Browser.setWindowBounds", map[string]any{"windowId": win.WindowID, "bounds": map[string]any{"windowState": "maximized"}}, nil)
 	}
+	_ = cdp.call(sess, "Network.enable", map[string]any{}, nil)
 	if p.UserAgent != "" {
 		_ = cdp.call(sess, "Emulation.setUserAgentOverride", map[string]any{"userAgent": p.UserAgent}, nil)
 	}
@@ -369,7 +439,7 @@ func (s *signinSession) collect(sess string) map[string]string {
 	s.mu.Lock()
 	special := maps.Clone(s.special)
 	s.mu.Unlock()
-	return s.params.pick(cs.Cookies, special, func(key string) string {
+	return s.params.pick(cs.Cookies, special, s.requestHeader, func(key string) string {
 		var res struct {
 			Result struct{ Value any } `json:"result"`
 		}
@@ -384,11 +454,19 @@ func (s *signinSession) collect(sess string) map[string]string {
 
 // pick: each field's first source with a (pattern-matching) value; nil until
 // every required field has one.
-func (p *signinParams) pick(cookies []signinCookieVal, special map[string]string, localStorage func(string) string) map[string]string {
+func (p *signinParams) pick(cookies []signinCookieVal, special map[string]string, header func(name, urlRegex string) []string, localStorage func(string) string) map[string]string {
 	out := map[string]string{}
 	for _, f := range p.Fields {
 		for _, src := range f.Sources {
 			var v string
+			if src.Type == "request_header" {
+				for _, h := range header(src.Name, src.RequestURLRegex) {
+					if f.Pattern == "" || regexpMatch(f.Pattern, h) {
+						v = h
+						break
+					}
+				}
+			}
 			switch src.Type {
 			case "cookie":
 				want := strings.TrimPrefix(src.CookieDomain, ".")
@@ -455,6 +533,11 @@ func (s *signinSession) input(text, key string) error {
 	return nil
 }
 
+func regexpMatch(pattern, v string) bool {
+	re, err := regexp.Compile(pattern)
+	return err == nil && re.MatchString(v)
+}
+
 func cmpOr(a, b string) string {
 	if a != "" {
 		return a
@@ -473,6 +556,7 @@ type cdpConn struct {
 	next    atomic.Int64
 	mu      sync.Mutex
 	pending map[int64]chan cdpReply
+	onEvent func(method string, params json.RawMessage)
 }
 
 type cdpReply struct {
@@ -526,7 +610,9 @@ func dialCDP(addr string) (*cdpConn, error) {
 func (c *cdpConn) read() {
 	for {
 		var msg struct {
-			ID int64 `json:"id"`
+			ID     int64           `json:"id"`
+			Method string          `json:"method"`
+			Params json.RawMessage `json:"params"`
 			cdpReply
 		}
 		if err := websocket.JSON.Receive(c.ws, &msg); err != nil {
@@ -540,7 +626,10 @@ func (c *cdpConn) read() {
 			return
 		}
 		if msg.ID == 0 {
-			continue // an event
+			if h := c.onEvent; h != nil && msg.Method != "" {
+				h(msg.Method, msg.Params)
+			}
+			continue
 		}
 		c.mu.Lock()
 		ch := c.pending[msg.ID]
