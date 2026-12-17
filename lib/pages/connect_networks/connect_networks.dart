@@ -847,25 +847,24 @@ class _LoginFlowPageState extends State<_LoginFlowPage> {
             child: const Text('Open sign-in page'),
           );
         }
-        // Web, Linux, or values only a browser's network log shows.
+        // Web, Linux, or values only a browser's network log shows. Never
+        // ask people to copy cookies out of developer tools (LJ, 12-16).
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'This sign-in needs the LegacyChat app for Android or Windows. '
-              'Or sign in at ${params['url']} in a browser, then copy these '
-              'values from its developer tools:',
+              '${widget.title} wants you to finish signing in on its own page '
+              'in a browser window, which this version of LegacyChat can\'t '
+              'open.\n\n'
+              'Do this once in the LegacyChat app for Android or Windows: '
+              'Settings → Networks → ${widget.title} → Connect. After that, '
+              '${widget.title} works here too.',
             ),
-            const SizedBox(height: 12),
-            _fieldsForm(step, [
-              for (final f in (params['fields'] as List).cast<Map>())
-                {
-                  'id': f['id'],
-                  'name':
-                      '${(f['sources'] as List).firstOrNull?['name'] ?? f['id']}'
-                      '${f['required'] == true ? '' : ' (optional)'}',
-                },
-            ], 'Continue'),
+            const SizedBox(height: 24),
+            OutlinedButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Close'),
+            ),
           ],
         );
       default:
