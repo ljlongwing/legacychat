@@ -5,6 +5,7 @@
 //	transcribe      /_lj/transcribe   if WHISPER_ADDR is set, see transcribe.go
 //	GIF search      /_lj/gifs/*       if KLIPY_API_KEY is set, see gifs.go
 //	networks        /_lj/bridge(s)/*  if BRIDGES is set, see bridges.go
+//	sign-in browser /_lj/signin/*     if SIGNIN_VIEW and SIGNIN_CDP are set, see signin.go
 //
 // Every request carries the user's own Matrix access token, checked with the
 // homeserver; any user of the homeserver may use the add-on. Put it behind
@@ -125,6 +126,7 @@ func main() {
 	mux := http.NewServeMux()
 	a.bindexRoutes(mux, cache)
 	hasBridges := a.bridgeRoutes(mux, cache)
+	hasSignin := a.signinRoutes(mux, cache)
 	mux.HandleFunc("GET /_lj/status", func(w http.ResponseWriter, r *http.Request) {
 		if _, ok := a.userOf(r, cache); !ok {
 			jsonErr(w, http.StatusUnauthorized, "unauthorized")
@@ -139,6 +141,9 @@ func main() {
 		}
 		if hasBridges {
 			features = append(features, "bridges")
+		}
+		if hasSignin {
+			features = append(features, "signin")
 		}
 		jsonOut(w, map[string]any{"features": features})
 	})

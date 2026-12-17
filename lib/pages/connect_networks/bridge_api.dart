@@ -28,11 +28,19 @@ class BridgeApi {
     Duration timeout = const Duration(seconds: 45),
   ]) => _send(client, 'POST', '/_lj/bridge/$name/v3/$path', body, timeout);
 
+  /// Any other add-on call (e.g. the sign-in browser, /_lj/signin/*).
+  static Future<Map<String, dynamic>> addon(
+    Client client,
+    String method,
+    String path, [
+    Object? body,
+  ]) => _send(client, method, path, body);
+
   static Future<Map<String, dynamic>> _send(
     Client client,
     String method,
     String path, [
-    Map<String, String>? body,
+    Object? body,
     Duration timeout = const Duration(seconds: 45),
   ]) async {
     final uri = client.homeserver!.resolve(path);

@@ -45,6 +45,7 @@ Future<void> probeTranscribe(Client client) async {
     transcribeAvailable = features.contains('transcribe');
     _bindex = features.contains('bindex');
     bridgesAvailable.value = features.contains('bridges');
+    signinAvailable = features.contains('signin');
     AppSettings.bridgesAvailable.setItem(bridgesAvailable.value);
     if (_bindex) unawaited(PrivateSearch.of(client).start());
   } catch (_) {
@@ -53,6 +54,10 @@ Future<void> probeTranscribe(Client client) async {
 }
 
 bool _bindex = false;
+
+/// The add-on runs a sign-in browser: the web version can sign in to networks
+/// that only accept their own web page (see server-addon/signin.go).
+bool signinAvailable = false;
 
 /// The add-on relays this server's bridges: Settings shows "Networks".
 final bridgesAvailable = ValueNotifier(AppSettings.bridgesAvailable.value);

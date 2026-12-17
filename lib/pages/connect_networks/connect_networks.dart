@@ -7,13 +7,16 @@ import 'dart:async';
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/pages/connect_networks/bridge_api.dart';
 import 'package:fluffychat/pages/connect_networks/cookie_login_page.dart';
+import 'package:fluffychat/pages/connect_networks/remote_signin_page.dart';
 import 'package:fluffychat/utils/phone_sms_bridge.dart';
+import 'package:fluffychat/utils/transcribe.dart' show signinAvailable;
 import 'package:fluffychat/widgets/adaptive_dialogs/show_modal_action_popup.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:fluffychat/widgets/future_loading_dialog.dart';
 import 'package:fluffychat/widgets/layouts/max_width_body.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 import 'package:fluffychat/widgets/mxc_image.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:pretty_qr_code/pretty_qr_code.dart';
 
@@ -716,6 +719,20 @@ class _LoginFlowPageState extends State<_LoginFlowPage> {
     }
   }
 
+  Future<void> _openRemote(Map<String, dynamic> step) async {
+    final values = await Navigator.of(context).push<Map<String, String>>(
+      MaterialPageRoute(
+        builder: (_) => RemoteSignInPage(
+          client: widget.api.client,
+          title: widget.title,
+          params: step['cookies'] as Map<String, dynamic>,
+        ),
+      ),
+    );
+    if (values == null || !mounted) return;
+    await _run(() => widget.api.post(_stepPath(step), values));
+  }
+
   Future<void> _openBrowser(Map<String, dynamic> step) async {
     final values = await Navigator.of(context).push<Map<String, String>>(
       MaterialPageRoute(
@@ -868,7 +885,20 @@ class _LoginFlowPageState extends State<_LoginFlowPage> {
             child: const Text('Open sign-in page'),
           );
         }
-        // Web, Linux, or values only a browser's network log shows. Never
+        // Web: the sign-in page runs on the server, shown in a window here.
+        if (kIsWeb && signinAvailable) {
+          if (params['hidden'] == true && _autoOpened != step['step_id']) {
+            _autoOpened = step['step_id'] as String?;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _openRemote(step);
+            });
+          }
+          return FilledButton(
+            onPressed: () => _openRemote(step),
+            child: const Text('Open sign-in page'),
+          );
+        }
+        // Linux, or values only a browser's network log shows. Never
         // ask people to copy cookies out of developer tools (LJ, 12-16).
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
