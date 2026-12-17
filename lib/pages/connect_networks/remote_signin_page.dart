@@ -34,6 +34,8 @@ class _RemoteSignInPageState extends State<RemoteSignInPage> {
   String? _error;
   Timer? _poll;
   bool _done = false;
+  final _typed = TextEditingController();
+  bool _hideTyped = false;
 
   @override
   void initState() {
@@ -92,8 +94,31 @@ class _RemoteSignInPageState extends State<RemoteSignInPage> {
     }
   }
 
+  /// Types into the sign-in page's focused field (phones can't open a
+  /// keyboard inside the streamed view).
+  Future<void> _input({String? text, String? key}) async {
+    final session = _session;
+    if (session == null) return;
+    try {
+      await BridgeApi.addon(
+        widget.client,
+        'POST',
+        '/_lj/signin/$session/input',
+        {'text': ?text, 'key': ?key},
+      );
+      if (text != null) _typed.clear();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('$e')));
+      }
+    }
+  }
+
   @override
   void dispose() {
+    _typed.dispose();
     _poll?.cancel();
     final session = _session;
     if (session != null && !_done) {
@@ -127,6 +152,66 @@ class _RemoteSignInPageState extends State<RemoteSignInPage> {
                     'your LegacyChat server and closes by itself when you\'re '
                     'signed in.',
                     style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      TextField(
+                        controller: _typed,
+                        obscureText: _hideTyped,
+                        autocorrect: false,
+                        enableSuggestions: false,
+                        textInputAction: TextInputAction.send,
+                        onSubmitted: (v) => _input(text: v),
+                        decoration: InputDecoration(
+                          isDense: true,
+                          hintText:
+                              'Type here, then Send (goes into the box '
+                              'that\'s selected below)',
+                          suffixIcon: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                tooltip: _hideTyped
+                                    ? 'Show'
+                                    : 'Hide (passwords)',
+                                icon: Icon(
+                                  _hideTyped
+                                      ? Icons.visibility_outlined
+                                      : Icons.visibility_off_outlined,
+                                ),
+                                onPressed: () =>
+                                    setState(() => _hideTyped = !_hideTyped),
+                              ),
+                              IconButton(
+                                tooltip: 'Send',
+                                icon: const Icon(Icons.send_outlined),
+                                onPressed: () => _input(text: _typed.text),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          for (final (key, label) in const [
+                            ('Tab', 'Next box (Tab)'),
+                            ('Enter', 'Enter'),
+                            ('Backspace', 'Delete ⌫'),
+                            ('Escape', 'Close popup (Esc)'),
+                          ])
+                            ActionChip(
+                              label: Text(label),
+                              onPressed: () => _input(key: key),
+                            ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
                 Expanded(

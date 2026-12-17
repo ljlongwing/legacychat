@@ -34,6 +34,7 @@ import (
 //	POST /_lj/signin/start            cookies-step params → {session, viewer}
 //	GET  /_lj/signin/{sid}/result     {status: pending|done|gone, values}
 //	POST /_lj/signin/{sid}/cancel
+//	POST /_lj/signin/{sid}/input      {text} or {key: Tab|Enter|Escape|Backspace}
 //	ANY  /_lj/signin/{sid}/view/...   the streamed browser (sid is the secret)
 //
 // Each sign-in gets a fresh browser context (own cookies, nothing shared) that
@@ -81,6 +82,7 @@ type signinSession struct {
 	params  signinParams
 	cdp     *cdpConn
 	context string // browser context id
+	page    string // DevTools session attached to the sign-in page
 	target  string
 	cancel  context.CancelFunc
 
@@ -145,6 +147,30 @@ func (a *app) signinRoutes(mux *http.ServeMux, c *authCache) bool {
 		}
 		m.end(s)
 		jsonOut(w, map[string]any{"status": "done", "values": values})
+	})
+	// Phones can't bring up a keyboard inside the streamed view, so LegacyChat
+	// has its own text box; this types into the page's focused field.
+	mux.HandleFunc("POST /_lj/signin/{sid}/input", func(w http.ResponseWriter, r *http.Request) {
+		user, ok := a.userOf(r, c)
+		if !ok {
+			jsonErr(w, http.StatusUnauthorized, "unauthorized")
+			return
+		}
+		s := m.get(r.PathValue("sid"))
+		if s == nil || s.user != user {
+			jsonErr(w, http.StatusNotFound, "not found")
+			return
+		}
+		var in struct{ Text, Key string }
+		if json.NewDecoder(io.LimitReader(r.Body, 64<<10)).Decode(&in) != nil {
+			jsonErr(w, http.StatusBadRequest, "bad input")
+			return
+		}
+		if err := s.input(in.Text, in.Key); err != nil {
+			jsonErr(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		jsonOut(w, map[string]any{})
 	})
 	mux.HandleFunc("POST /_lj/signin/{sid}/cancel", func(w http.ResponseWriter, r *http.Request) {
 		user, ok := a.userOf(r, c)
@@ -239,6 +265,7 @@ func (m *signinManager) start(user id.UserID, p signinParams) (*signinSession, e
 		return fail(err)
 	}
 	sess := att.SessionID
+	s.page = sess
 	var win struct{ WindowID int }
 	if cdp.call("", "Browser.getWindowForTarget", map[string]any{"targetId": s.target}, &win) == nil {
 		_ = cdp.call("", "Browser.setWindowBounds", map[string]any{"windowId": win.WindowID, "bounds": map[string]any{"windowState": "maximized"}}, nil)
@@ -392,6 +419,40 @@ func (p *signinParams) pick(cookies []signinCookieVal, special map[string]string
 		}
 	}
 	return out
+}
+
+const signinFocusJS = `(() => {
+  const a = document.activeElement;
+  if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable)) return;
+  const f = [...document.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=submit]), textarea')]
+    .find(i => i.offsetParent !== null && !i.disabled && !i.value);
+  if (f) f.focus();
+})()`
+
+var signinKeys = map[string]int{"Tab": 9, "Enter": 13, "Escape": 27, "Backspace": 8}
+
+func (s *signinSession) input(text, key string) error {
+	_ = s.cdp.call(s.page, "Page.bringToFront", nil, nil)
+	if text != "" {
+		// Nothing selected (a tap on a phone may not reach the page): use the
+		// first empty visible text box.
+		_ = s.cdp.call(s.page, "Runtime.evaluate", map[string]any{"expression": signinFocusJS}, nil)
+		return s.cdp.call(s.page, "Input.insertText", map[string]any{"text": text}, nil)
+	}
+	code, ok := signinKeys[key]
+	if !ok {
+		return errors.New("unknown key")
+	}
+	for _, typ := range []string{"keyDown", "keyUp"} {
+		ev := map[string]any{"type": typ, "key": key, "code": key, "windowsVirtualKeyCode": code, "nativeVirtualKeyCode": code}
+		if key == "Enter" && typ == "keyDown" {
+			ev["text"] = "\r" // makes forms submit
+		}
+		if err := s.cdp.call(s.page, "Input.dispatchKeyEvent", ev, nil); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func cmpOr(a, b string) string {
