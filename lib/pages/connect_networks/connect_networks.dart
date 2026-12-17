@@ -90,12 +90,7 @@ const Map<String, String> _networkHelp = {
 };
 
 const Map<String, Map<String, (String?, bool)>> _flowLabels = {
-  'gmessages': {
-    'google': ('Google account (pair with your phone)', false),
-    // When Google refuses account pairing ("extra security check"):
-    // scan from another screen with Google Messages → Device pairing.
-    'qr': ('QR code (scan with Google Messages on your phone)', false),
-  },
+  'gmessages': {'google': ('Google account (pair with your phone)', false)},
   'gvoice': {'cookies': ('Sign in with Google', true)},
   'linkedin': {
     'password': ('Email and password', false),
@@ -618,6 +613,7 @@ class _LoginFlowPage extends StatefulWidget {
 }
 
 class _LoginFlowPageState extends State<_LoginFlowPage> {
+  String? _autoOpened;
   Map<String, dynamic>? _step;
   String? _loginId;
   String? _error;
@@ -859,6 +855,14 @@ class _LoginFlowPageState extends State<_LoginFlowPage> {
       case 'cookies':
         final params = step['cookies'] as Map<String, dynamic>;
         if (CookieLoginPage.supported && CookieLoginPage.canAutomate(params)) {
+          // A hidden step (Google Messages' security check) needs no typing:
+          // open it once without waiting for a tap.
+          if (params['hidden'] == true && _autoOpened != step['step_id']) {
+            _autoOpened = step['step_id'] as String?;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _openBrowser(step);
+            });
+          }
           return FilledButton(
             onPressed: () => _openBrowser(step),
             child: const Text('Open sign-in page'),

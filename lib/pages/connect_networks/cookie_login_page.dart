@@ -55,6 +55,23 @@ class _CookieLoginPageState extends State<CookieLoginPage> {
   Future<String?> _pickUserAgent() async {
     // A fresh sign-in: old cookies would be sent straight back (and may be dead).
     await CookieManager.instance().deleteAllCookies();
+    // The bridge's own session (e.g. Google Messages' security check runs as
+    // the account it just signed in with).
+    for (final c in (widget.params['initial_cookies'] as List? ?? const [])) {
+      final domain = (c['domain'] as String? ?? '').replaceFirst(
+        RegExp(r'^\.'),
+        '',
+      );
+      await CookieManager.instance().setCookie(
+        url: WebUri('https://$domain${c['path'] ?? '/'}'),
+        name: c['name'] as String,
+        value: c['value'] as String,
+        domain: c['domain'] as String?,
+        path: c['path'] as String? ?? '/',
+        isSecure: c['secure'] == true,
+        isHttpOnly: c['http_only'] == true,
+      );
+    }
     final given = widget.params['user_agent'] as String?;
     if (given != null && given.isNotEmpty) return given;
     // The Google Voice bridge talks to Google as Linux Chrome; sign in as the
