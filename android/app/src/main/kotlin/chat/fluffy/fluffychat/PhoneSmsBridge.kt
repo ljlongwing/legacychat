@@ -63,6 +63,7 @@ object PhoneSms {
                             .putBoolean("enabled", true)
                             .apply()
                         start(app)
+                        askBatteryExemption(app)
                         result.success(true)
                     }
                     "stop" -> {
@@ -125,6 +126,23 @@ object PhoneSms {
 }
 
 /** Restarts the bridge service after a reboot or app update. */
+/** Android won't let an app restart its background service after an update
+ *  (MY_PACKAGE_REPLACED) unless it's exempt from battery optimization; without
+ *  it, texts stop syncing after every LegacyChat update until the app is opened. */
+fun askBatteryExemption(context: Context) {
+    val pm = context.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+    if (pm.isIgnoringBatteryOptimizations(context.packageName)) return
+    val activity = LocalSms.activity ?: return
+    try {
+        activity.startActivity(
+            Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+                .setData(android.net.Uri.parse("package:" + context.packageName))
+        )
+    } catch (e: Exception) {
+        android.util.Log.w("PhoneSms", "battery exemption prompt failed", e)
+    }
+}
+
 class PhoneSmsBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (!PhoneSms.prefs(context).getBoolean("enabled", false)) return
