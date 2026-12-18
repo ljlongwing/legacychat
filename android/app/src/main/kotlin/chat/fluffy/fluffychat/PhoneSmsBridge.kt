@@ -68,7 +68,9 @@ object PhoneSms {
                     }
                     "stop" -> {
                         if (prefs(app).getBoolean("own_token", false)) prefs(app).getString("token", null)?.let { signOut(app, it) }
-                        prefs(app).edit().putBoolean("enabled", false).remove("token").apply()
+                        // Reconnecting re-sends the last 30 days (the bridge skips what it has).
+                        prefs(app).edit().putBoolean("enabled", false).remove("token")
+                            .remove("sms_max").remove("mms_max").remove("since").apply()
                         app.stopService(Intent(app, PhoneSmsService::class.java))
                         result.success(true)
                     }
@@ -254,58 +256,77 @@ class PhoneSmsService : Service() {
                     .putLong("last_sync", System.currentTimeMillis()).remove("last_error").apply()
                 while (batch.length() > 0) batch.remove(0)
             }
-            // SMS, then MMS, each oldest first by row id.
-            contentResolver.query(
+            // SMS and MMS merged by date, oldest first: the bridge posts in
+            // arrival order, so a backlog sent SMS-then-MMS came out jumbled.
+            val smsCur = contentResolver.query(
                 Telephony.Sms.CONTENT_URI,
                 arrayOf(Telephony.Sms._ID, Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE, Telephony.Sms.TYPE),
                 "${Telephony.Sms._ID} > ? AND ${Telephony.Sms.DATE} > ?",
                 arrayOf(smsMax.toString(), since.toString()), "${Telephony.Sms._ID} ASC",
-            )?.use { cur ->
-                while (cur.moveToNext()) {
-                    val id = cur.getLong(0)
-                    val type = cur.getInt(4)
-                    val address = cur.getString(1) ?: ""
-                    val body = cur.getString(2) ?: ""
-                    if (type == Telephony.Sms.MESSAGE_TYPE_OUTBOX || type == Telephony.Sms.MESSAGE_TYPE_QUEUED) break // not final yet
-                    smsMax = id
-                    if (type != Telephony.Sms.MESSAGE_TYPE_INBOX && type != Telephony.Sms.MESSAGE_TYPE_SENT) continue
-                    if (type == Telephony.Sms.MESSAGE_TYPE_SENT && sending.contains(body)) continue
-                    batch.put(JSONObject()
-                        .put("id", "sms:$id").put("ts", cur.getLong(3))
-                        .put("addresses", JSONArray().put(address))
-                        .put("from", if (type == Telephony.Sms.MESSAGE_TYPE_INBOX) address else "")
-                        .put("body", body))
-                    if (batch.length() >= 50) flush()
-                }
-            }
-            flush()
-            contentResolver.query(
+            )
+            val mmsCur = contentResolver.query(
                 Telephony.Mms.CONTENT_URI,
                 arrayOf(Telephony.Mms._ID, Telephony.Mms.DATE, Telephony.Mms.MESSAGE_BOX),
                 "${Telephony.Mms._ID} > ? AND ${Telephony.Mms.DATE} > ?",
                 arrayOf(mmsMax.toString(), (since / 1000).toString()), "${Telephony.Mms._ID} ASC",
-            )?.use { cur ->
-                while (cur.moveToNext()) {
-                    val id = cur.getLong(0)
-                    val box = cur.getInt(2)
-                    if (box == Telephony.Mms.MESSAGE_BOX_OUTBOX) break
-                    mmsMax = id
-                    if (box != Telephony.Mms.MESSAGE_BOX_INBOX && box != Telephony.Mms.MESSAGE_BOX_SENT) continue
-                    val addrs = LocalSms.mmsAddresses(this, id)
-                    val from = addrs.firstOrNull { it.second == 137 }?.first ?: ""
-                    val others = addrs.map { it.first }.filter { a -> own.none { sameNumber(it, a) } }.distinct()
-                    if (others.isEmpty()) continue
-                    val (body, parts) = mmsContent(id)
-                    if (box == Telephony.Mms.MESSAGE_BOX_SENT && parts.length() == 0 && sending.contains(body)) continue
-                    batch.put(JSONObject()
-                        .put("id", "mms:$id").put("ts", cur.getLong(1) * 1000)
-                        .put("addresses", JSONArray(others))
-                        .put("from", if (box == Telephony.Mms.MESSAGE_BOX_INBOX && own.none { sameNumber(it, from) }) from else "")
-                        .put("body", body).put("parts", parts))
+            )
+            smsCur.use { sc -> mmsCur.use { mc ->
+                var smsLeft = sc?.moveToNext() == true
+                var mmsLeft = mc?.moveToNext() == true
+                var mmsInBatch = 0
+                while (smsLeft || mmsLeft) {
+                    if (smsLeft && (!mmsLeft || sc!!.getLong(3) <= mc!!.getLong(1) * 1000)) {
+                        val cur = sc!!
+                        val id = cur.getLong(0)
+                        val type = cur.getInt(4)
+                        val address = cur.getString(1) ?: ""
+                        val body = cur.getString(2) ?: ""
+                        if (type == Telephony.Sms.MESSAGE_TYPE_OUTBOX || type == Telephony.Sms.MESSAGE_TYPE_QUEUED) {
+                            smsLeft = false // not final yet: the rest waits for the next sync
+                            continue
+                        }
+                        smsMax = id
+                        if ((type == Telephony.Sms.MESSAGE_TYPE_INBOX || type == Telephony.Sms.MESSAGE_TYPE_SENT) &&
+                            !(type == Telephony.Sms.MESSAGE_TYPE_SENT && sending.contains(body))) {
+                            batch.put(JSONObject()
+                                .put("id", "sms:$id").put("ts", cur.getLong(3))
+                                .put("addresses", JSONArray().put(address))
+                                .put("from", if (type == Telephony.Sms.MESSAGE_TYPE_INBOX) address else "")
+                                .put("body", body))
+                        }
+                        smsLeft = cur.moveToNext()
+                    } else {
+                        val cur = mc!!
+                        val id = cur.getLong(0)
+                        val box = cur.getInt(2)
+                        val ts = cur.getLong(1) * 1000
+                        if (box == Telephony.Mms.MESSAGE_BOX_OUTBOX) {
+                            mmsLeft = false
+                            continue
+                        }
+                        mmsMax = id
+                        mmsLeft = cur.moveToNext()
+                        if (box != Telephony.Mms.MESSAGE_BOX_INBOX && box != Telephony.Mms.MESSAGE_BOX_SENT) continue
+                        val addrs = LocalSms.mmsAddresses(this, id)
+                        val from = addrs.firstOrNull { it.second == 137 }?.first ?: ""
+                        val others = addrs.map { it.first }.filter { a -> own.none { sameNumber(it, a) } }.distinct()
+                        if (others.isEmpty()) continue
+                        val (body, parts) = mmsContent(id)
+                        if (box == Telephony.Mms.MESSAGE_BOX_SENT && parts.length() == 0 && sending.contains(body)) continue
+                        batch.put(JSONObject()
+                            .put("id", "mms:$id").put("ts", ts)
+                            .put("addresses", JSONArray(others))
+                            .put("from", if (box == Telephony.Mms.MESSAGE_BOX_INBOX && own.none { sameNumber(it, from) }) from else "")
+                            .put("body", body).put("parts", parts))
+                        mmsInBatch++
+                    }
                     // MMS carry pictures: smaller batches.
-                    if (batch.length() >= 5) flush()
+                    if (batch.length() >= 50 || mmsInBatch >= 5) {
+                        flush()
+                        mmsInBatch = 0
+                    }
                 }
-            }
+            } }
             flush()
             syncReads(since, own)
         } catch (e: Exception) {
