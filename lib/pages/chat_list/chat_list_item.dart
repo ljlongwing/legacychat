@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'package:fluffychat/config/app_config.dart';
+import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat_list/active_call_indicator.dart';
 import 'package:fluffychat/pages/chat_list/unread_bubble.dart';
@@ -23,8 +24,9 @@ import '../../config/themes.dart';
 import '../../utils/date_time_extension.dart';
 import '../../widgets/avatar.dart';
 
-// LJ fork: denser rows, closer to Beeper (was 48 px avatar, 16 px padding).
-const double _avatarSize = 34;
+// LJ fork: denser rows, closer to Beeper (was 48 px avatar, 16 px padding);
+// Settings > Style > Profile picture size scales it.
+const double _baseAvatarSize = 34;
 
 class ChatListItem extends StatelessWidget {
   final Room room;
@@ -48,6 +50,8 @@ class ChatListItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final avatarSize = (_baseAvatarSize * AppSettings.avatarSizeFactor.value)
+        .roundToDouble();
     // Grows with the text size (pinch zoom), still whole pixels.
     final lineHeight = MediaQuery.textScalerOf(
       context,
@@ -95,7 +99,7 @@ class ChatListItem extends StatelessWidget {
                 dense: true,
                 visualDensity: const VisualDensity(vertical: -4),
                 horizontalTitleGap: 10,
-                minLeadingWidth: _avatarSize,
+                minLeadingWidth: avatarSize,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 8),
                 onLongPress: () => onLongPress?.call(context),
                 leading: HoverBuilder(
@@ -104,8 +108,8 @@ class ChatListItem extends StatelessWidget {
                     curve: FluffyThemes.animationCurve,
                     scale: hovered ? 1.1 : 1.0,
                     child: SizedBox(
-                      width: _avatarSize,
-                      height: _avatarSize,
+                      width: avatarSize,
+                      height: avatarSize,
                       child: Stack(
                         // Avatar is a bit larger than the box; don't shave its top.
                         clipBehavior: Clip.none,
@@ -132,7 +136,7 @@ class ChatListItem extends StatelessWidget {
                                   : null,
                               icon: room.isDirectChat ? null : Icons.group,
                               mxContent: room.displayAvatar,
-                              size: _avatarSize,
+                              size: avatarSize,
                               name: displayname,
                               presenceUserId: directChatMatrixId,
                               presenceBackgroundColor: backgroundColor,

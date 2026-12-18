@@ -37,6 +37,8 @@ enum AppSettings<T> {
   ),
   renderHtml<bool>('chat.fluffy.renderHtml', true),
   fontSizeFactor<double>('chat.fluffy.font_size_factor', 1.0),
+  // LJ fork: chat list profile picture size, × the 34 px default.
+  avatarSizeFactor<double>('lj.avatar_size_factor', 1.0),
   // LJ fork: user-dragged width of the chat list column.
   chatListWidth<double>('lj.chat_list_width', 380.0),
   // LJ fork: user's own KLIPY key for GIF search; empty = built-in key.

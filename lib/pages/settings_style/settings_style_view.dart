@@ -353,6 +353,18 @@ class SettingsStyleView extends StatelessWidget {
               semanticFormatterCallback: (d) => d.toString(),
               onChanged: controller.changeFontSizeFactor,
             ),
+            ListTile(
+              title: const Text('Profile picture size'),
+              trailing: Text('× ${AppSettings.avatarSizeFactor.value}'),
+            ),
+            Slider.adaptive(
+              min: 0.8,
+              max: 2.0,
+              divisions: 12,
+              value: AppSettings.avatarSizeFactor.value,
+              semanticFormatterCallback: (d) => 'Profile picture size × $d',
+              onChanged: controller.changeAvatarSizeFactor,
+            ),
           ],
         ),
       ),

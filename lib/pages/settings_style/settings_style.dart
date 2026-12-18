@@ -158,6 +158,11 @@ class SettingsStyleController extends State<SettingsStyle> {
     setState(() {});
   }
 
+  Future<void> changeAvatarSizeFactor(double d) async {
+    await AppSettings.avatarSizeFactor.setItem(d);
+    setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) => SettingsStyleView(this);
 }
