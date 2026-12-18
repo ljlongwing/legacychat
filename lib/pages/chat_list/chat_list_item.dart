@@ -48,6 +48,10 @@ class ChatListItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Grows with the text size (pinch zoom), still whole pixels.
+    final lineHeight = MediaQuery.textScalerOf(
+      context,
+    ).scale(20).ceilToDouble();
     final theme = Theme.of(context);
 
     final isMuted = room.pushRuleState != PushRuleState.notify;
@@ -185,7 +189,7 @@ class ChatListItem extends StatelessWidget {
                 // shifting every row below off the pixel grid: icons and chips,
                 // which snap to pixels, visibly jumped 1 px while text didn't.
                 title: SizedBox(
-                  height: 20,
+                  height: lineHeight,
                   child: Row(
                     children: <Widget>[
                       Expanded(
@@ -256,7 +260,7 @@ class ChatListItem extends StatelessWidget {
                   ),
                 ),
                 subtitle: SizedBox(
-                  height: 20,
+                  height: lineHeight,
                   child: Row(
                     children: [
                       if (room.hasActiveMatrixRtcCall)
