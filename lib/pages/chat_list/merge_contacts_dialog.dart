@@ -6,6 +6,7 @@ import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/new_private_chat/network_search.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/merged_contacts.dart';
+import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/room_bridge_extension.dart';
 import 'package:fluffychat/widgets/future_loading_dialog.dart';
 import 'package:material_ui/material_ui.dart';
@@ -132,12 +133,18 @@ class _MergeContactsDialogState extends State<_MergeContactsDialog> {
       title: Text('Merge ${_name(widget.room)} with…'),
       content: SizedBox(
         width: 420,
-        height: 460,
+        // Fits above the phone keyboard, so the list and buttons stay visible.
+        height:
+            (MediaQuery.sizeOf(context).height -
+                    MediaQuery.viewInsetsOf(context).bottom -
+                    260)
+                .clamp(160.0, 460.0),
         child: Column(
           children: [
             TextField(
               controller: search,
-              autofocus: true,
+              // Phones: no keyboard until the search box is tapped.
+              autofocus: !PlatformInfos.isMobile,
               decoration: const InputDecoration(
                 prefixIcon: Icon(Icons.search),
                 hintText: 'Search chats',
