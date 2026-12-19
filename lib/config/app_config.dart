@@ -47,7 +47,7 @@ abstract class AppConfig {
   static const String latestReleaseApiUrl =
       'https://api.github.com/repos/ljlongwing/legacychat/releases/latest';
   static const String helpUrl =
-      'https://ko-fi.com/post/How-can-I-support-FluffyChat-J2G325WE6I';
+      'https://github.com/ljlongwing/legacychat/blob/main/docs/HELP.md';
 
   static const Set<String> defaultReactions = {'👍', '❤️', '😂', '😮', '😢'};
 

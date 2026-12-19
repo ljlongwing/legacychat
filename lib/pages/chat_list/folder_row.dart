@@ -2,45 +2,52 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// LJ fork: one "Security codes" row for all verification-code senders. Tap
-// for the list; the copy button copies the newest code.
+// LJ fork: one row standing for several chats: the "Security codes" folder
+// (tag == null) or a tag the user folded. Tap for the list. The codes folder
+// also has a copy button for the newest code.
 
 import 'package:fluffychat/pages/chat_list/chat_list.dart';
 import 'package:fluffychat/pages/chat_list/chat_list_item.dart';
 import 'package:fluffychat/utils/code_senders.dart';
 import 'package:fluffychat/utils/date_time_extension.dart';
+import 'package:fluffychat/utils/folded_tags.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_modal_action_popup.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 
-class CodesFolderRow extends StatelessWidget {
+class FolderRow extends StatelessWidget {
   final List<Room> rooms; // newest first
+  final String? tag; // null = the security codes folder
   final ChatListController controller;
 
-  const CodesFolderRow({
+  const FolderRow({
     super.key,
     required this.rooms,
+    required this.tag,
     required this.controller,
   });
+
+  bool get _codes => tag == null;
+  String get _title => tag?.replaceFirst('u.', '') ?? 'Security codes';
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final newest = rooms.first;
     final body = newest.lastEvent?.body ?? '';
-    final code = extractCode(body);
-    final unread = rooms.any((r) => r.isUnreadOrInvited);
-    final weight = unread ? FontWeight.bold : FontWeight.normal;
+    final code = _codes ? extractCode(body) : null;
+    final unread = rooms.where((r) => r.isUnreadOrInvited).length;
+    final weight = unread > 0 ? FontWeight.bold : FontWeight.normal;
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
       leading: CircleAvatar(
         backgroundColor: theme.colorScheme.tertiaryContainer,
         foregroundColor: theme.colorScheme.onTertiaryContainer,
-        child: const Icon(Icons.password_outlined),
+        child: Icon(_codes ? Icons.password_outlined : Icons.folder_outlined),
       ),
       title: Text(
-        'Security codes (${rooms.length})',
+        '$_title (${rooms.length})',
         maxLines: 1,
         style: TextStyle(fontWeight: weight),
       ),
@@ -57,11 +64,32 @@ class CodesFolderRow extends StatelessWidget {
             newest.latestEventReceivedTime.localizedTimeShort(context),
             style: TextStyle(fontSize: 12, fontWeight: weight),
           ),
+          if (unread > 0) ...[
+            const SizedBox(width: 8),
+            Badge(label: Text('$unread')),
+          ],
           if (code != null) _CopyButton(code),
         ],
       ),
       onTap: () => _showList(context),
+      onLongPress: _codes ? null : () => _unfold(context),
     );
+  }
+
+  Future<void> _unfold(BuildContext context) async {
+    final action = await showModalActionPopup<String>(
+      context: context,
+      title: _title,
+      cancelLabel: 'Cancel',
+      actions: [
+        AdaptiveModalAction(
+          label: 'Show these chats in All chats',
+          value: 'unfold',
+        ),
+      ],
+    );
+    if (action != 'unfold') return;
+    await rooms.first.client.setTagFolded(tag!, false);
   }
 
   void _showList(BuildContext context) => showModalBottomSheet(
@@ -74,11 +102,11 @@ class CodesFolderRow extends StatelessWidget {
       builder: (sheet, scroll) => ListView(
         controller: scroll,
         children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: Text(
-              'Security codes',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              _title,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
           ),
           for (final r in rooms)
@@ -91,11 +119,14 @@ class CodesFolderRow extends StatelessWidget {
                       Navigator.of(sheet).pop();
                       controller.onChatTap(r);
                     },
-                    onLongPress: (c) => _notACodeSender(c, sheet, r),
+                    onLongPress: (c) => _codes
+                        ? _notACodeSender(c, sheet, r)
+                        : controller.chatContextAction(r, c),
                   ),
                 ),
-                if (extractCode(r.lastEvent?.body ?? '') case final c?)
-                  _CopyButton(c),
+                if (_codes)
+                  if (extractCode(r.lastEvent?.body ?? '') case final c?)
+                    _CopyButton(c),
                 const SizedBox(width: 8),
               ],
             ),

@@ -23,6 +23,8 @@ Christian Kußowski and contributors, and is licensed under the same
 [GNU AGPL-3.0](LICENSE). It is not affiliated with or endorsed by the FluffyChat
 project.
 
+**Using LegacyChat:** see the [help page](docs/HELP.md) (also in the app: Settings → Help).
+
 ## What's different from FluffyChat
 
 **Bridged networks**
@@ -40,6 +42,8 @@ project.
   (preset times or any date and time)
 - "Waiting on me" filter: chats where the other person spoke last
 - Pinned chats as an avatar grid, drag to reorder, custom pictures
+- Folders: security-code texts fold into one row, and any tag can fold into one row
+- Swipe a chat for Call, Mute, Read, Pin and Archive
 - Denser chat list, one filter dropdown, search across inbox and archive
 - Optional private search of message contents, encrypted chats included; the server can't
   read your messages (needs the [server add-on](server-addon/README.md))

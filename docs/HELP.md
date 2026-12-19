@@ -1,0 +1,219 @@
+<!--
+SPDX-FileCopyrightText: 2026-Present LJ Longwing
+
+SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+
+# LegacyChat help
+
+LegacyChat puts all your chats in one inbox: texts, WhatsApp, Messenger, Signal,
+Telegram, Slack and more. This page explains what each feature does and where to
+find it. In the app, it opens from **Settings → Help**.
+
+Found a problem or have an idea? Use **Settings → Report a problem or idea**, or
+[open an issue](https://github.com/ljlongwing/legacychat/issues/new).
+
+- [The chat list](#the-chat-list)
+- [Folders: security codes and your own tags](#folders-security-codes-and-your-own-tags)
+- [Inside a chat](#inside-a-chat)
+- [Merged contacts](#merged-contacts)
+- [Networks](#networks)
+- [Texts (SMS) on Android](#texts-sms-on-android)
+- [Notifications](#notifications)
+- [Settings, page by page](#settings-page-by-page)
+- [Windows](#windows)
+- [Troubleshooting](#troubleshooting)
+
+## The chat list
+
+**Filter menu.** The pill at the top (it says *All chats*) switches between All
+chats, Unread, Waiting on me (chats where the other person spoke last), Groups and
+Messages (one-to-one). Your own tags appear here too.
+
+**Search.** Searches chat names in your inbox and archive. With private message
+search turned on (Settings → Chat), it also finds words inside messages.
+
+**Pinned chats** show as a row of pictures at the top. Drag to reorder.
+
+**Swipe a chat** (on phones):
+- Swipe right: **Call** (when the contact has a phone number), **Mute/Unmute**,
+  **Read/Unread**.
+- Swipe left: **Pin/Unpin**, **Archive/Unarchive**.
+
+**Long-press a chat** (right-click on a computer) for everything else:
+- **Pin**, **Mark as unread**, **Mute**, **Set low priority**
+- **Archive**: hides the chat until a new message arrives
+- **Snooze…**: archives it until a time you pick, then brings it back as unread
+- **Remind me…**: keeps the chat where it is and notifies you at a time you pick
+- **Add tag / Remove tag**: your own labels, e.g. "Banks" or "Family"
+- **Add to space**: Matrix spaces, shown on the left rail
+- **Merge with…** and **Contact card…**: see [Merged contacts](#merged-contacts)
+- **Choose image… / Reset image**: your own picture for that chat
+- **Block** (just this chat, or on the network), **Delete on <network>**, **Leave**
+- On Android: **Read aloud**, and read new messages in this chat aloud automatically
+
+**Archived and Blocked chats** are on the left rail, just under Chats.
+
+**Profile picture menu** (top left): Incognito, Saved messages, your accounts.
+- **Incognito**: opening chats no longer marks them read or sends read receipts.
+- **Saved messages**: messages you saved, searchable.
+
+**Message several chats**: from the new-chat (pencil) button, write once and send to
+several chats.
+
+**Left rail**: Chats, Archived, Blocked, your spaces, and **+** to connect a network.
+
+**Zoom**: pinch the chat list (or Ctrl + mouse wheel) to make text bigger or
+smaller. Profile picture size is in Settings → Appearance.
+
+## Folders: security codes and your own tags
+
+Folders fold several chats into one row, so the main list stays short. Each folder
+sits where its newest message would. It shows how many chats it holds and how many
+are unread. Tap it to see its chats.
+
+**Security codes.** Texts with a login or verification code from short-code
+numbers (like 72975) go into one *Security codes* row. The copy button copies the
+newest code.
+- Something in there that isn't a code sender? Open the folder, long-press it and
+  choose **Not a code sender**.
+- Turn the folder off in Settings → Chat → **Security codes folder**.
+
+**Your own tags.** Any tag can become a folder:
+1. Long-press each chat → **Add tag** → e.g. "Banks".
+2. Open the filter menu at the top and tap the folder icon next to "Banks".
+   The tagged chats now show as one *Banks* row in All chats.
+3. To undo, tap the folder icon again, or long-press the *Banks* row →
+   **Show these chats in All chats**.
+
+Folders are saved to your account, so all your devices show the same ones.
+
+## Inside a chat
+
+- **Reply / react**: hover a message (or swipe it) for the reply and reaction bar.
+  Double-tap reacts, if turned on in Settings → Chat.
+- **Right-click or long-press a message**: copy, copy with timestamp, copy link,
+  forward (to several chats at once), save, **Hide for me** (hidden on all your
+  devices; bring them back from the chat menu).
+- **Send later**: long-press the send button and pick a time. Your server sends it,
+  even if your devices are off.
+- **Drafts** follow you between devices.
+- **Offline**: messages typed without a connection are sent when you're back.
+- **Voice messages**: hold the mic to record. Tap **Transcribe** to read one.
+- **GIFs**: the GIF tab in the emoji panel.
+- **Links** are recognized even without "http", and show a preview card.
+- **Ticks**: sent, delivered and read, for networks that report it. Tap for who read it.
+- **Call**: in a one-to-one chat with a phone number, the phone icon (or the network
+  menu on a phone screen) calls them with your phone's normal dialer.
+- **Network pill**: in a merged chat, the pill at the top shows which network your
+  reply goes out on. Tap to choose another.
+
+## Merged contacts
+
+One person often reaches you on several networks. Merging shows them as one chat.
+
+- Long-press a chat → **Merge with…** and pick their other chats.
+- Messages from all of them appear in one timeline. Replies go out on the network in
+  the pill at the top of the chat.
+- **Contact card…** shows their networks, phone number, last message and a note
+  that syncs between your devices. Edit the merge from there (add, remove, rename).
+- Only merge chats with the same person. To group different people (banks,
+  stores…), use a [tag folder](#folders-security-codes-and-your-own-tags).
+
+## Networks
+
+**Settings → Networks** connects your other accounts: WhatsApp, Google Messages,
+Messenger, Instagram, Signal, Telegram, Discord, Slack, LinkedIn, X, Bluesky and more
+(whatever your server has bridges for).
+
+- Tap a network → **Connect**, then follow the steps: scan a QR code, type a code,
+  or sign in on the network's own page.
+- Tap a connected network to see its status, sign it out, or open its help.
+- Connection problems show as a warning on the chat list.
+- When a network first connects, it copies in recent history. Old messages don't
+  notify you or jump chats to the top.
+
+## Texts (SMS) on Android
+
+**Texts** (in Settings → Networks) relays the texts on your Android phone into
+LegacyChat, so you can read and answer them on your computer too.
+- Give it permission for SMS, contacts and phone when asked.
+- Names come from your phone's contacts.
+- **Blocked numbers** shows and edits your phone's block list.
+
+**Make LegacyChat this phone's texting app** (optional, in the Texts network's
+menu). LegacyChat then receives and sends texts and picture messages itself,
+instead of another texting app.
+- RCS (chat features from Google Messages) is off while LegacyChat is the texting app.
+- To switch back, choose **Choose another texting app** in the same menu. Your
+  texts stay on the phone.
+
+**Offline texts** (Settings → Chat): with no data connection, shows and sends texts
+straight from the phone.
+
+## Notifications
+
+- Android push works without installing anything else.
+- **Reply** and **Mark as read** right from the notification. Login codes get a
+  **Copy code** button.
+- **Quick-reply popup**: new messages pop up over other apps.
+- **Read new messages aloud** (Android).
+- **Sound per network**: a different sound for WhatsApp, texts, Slack, and so on.
+- **Keyword alerts**: be notified when a word appears in any chat.
+- **Quiet hours on this device**.
+- **Notifications on this device**: turn them off here without affecting your
+  other devices.
+
+## Settings, page by page
+
+**Appearance**: light/dark/system theme, color of your messages, font size, wallpaper,
+**Profile picture size**, **App icon** color (Android).
+
+**Chat**:
+- **Security codes folder** (see above)
+- **Show unread message counts**: off shows a bold dot instead
+- **Link previews**, **autoplay images**, **thumbnails**, **formatted messages**
+- **Send on Enter**, **double-tap to react**, **swipe to reply**
+- **Hide deleted messages**, **hide unknown message formats**
+- **Offline texts** (Android)
+- **Notifications for old messages**: how old a message can be and still notify.
+  Bridges copy in history as new messages; this keeps them quiet.
+- **Private message search**: your devices build a search index; the server only
+  stores scrambled tokens and can't read your messages.
+- **Trust bridge bots automatically**: skips the key check for your server's bridge bots
+- **GIF search key (KLIPY)**: only needed if your server doesn't provide GIF search
+- **Custom emojis and stickers**
+- Windows: **Start with Windows**, **Start minimized**, **Close button hides to tray**,
+  **AI assistant access (MCP)**
+
+**Notifications**: see [Notifications](#notifications).
+
+**Networks**: see [Networks](#networks).
+
+**Devices**: your signed-in devices; sign out ones you don't use.
+
+**Security**: app lock (PIN or fingerprint), blocked users, encryption keys.
+
+**Chat backup**: keeps your encrypted messages readable on new devices. Keep the
+recovery key somewhere safe.
+
+**Clear cache and resync**: fixes stale chat previews. You stay signed in.
+
+**Check for updates**: the app also tells you when a new version is out.
+
+## Windows
+
+- Lives in the tray; closing the window keeps it running (if set).
+- **Ctrl+K** searches, **Alt+Up / Alt+Down** jumps to the next unread chat.
+- Spell check with suggestions (right-click the misspelled word).
+
+## Troubleshooting
+
+- **A chat shows an old preview or a missing message**: Settings → Clear cache and
+  resync.
+- **"Unable to decrypt"**: make sure Chat backup is set up; messages usually fix
+  themselves once your other device shares keys.
+- **A network stopped working**: Settings → Networks shows its status; reconnect it.
+- **Texts aren't coming in**: check the Texts network is connected and the app's SMS
+  permission is still allowed in Android settings.
+- Still stuck? **Settings → Report a problem or idea**.

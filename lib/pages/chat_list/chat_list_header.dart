@@ -7,6 +7,7 @@ import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat_list/chat_list.dart';
+import 'package:fluffychat/utils/folded_tags.dart';
 import 'package:fluffychat/utils/show_scaffold_dialog.dart';
 import 'package:fluffychat/utils/sync_status_localization.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_text_input_dialog.dart';
@@ -275,7 +276,28 @@ class _ChatFilterPill extends StatelessWidget {
             checked:
                 controller.activeFilter == ActiveFilter.tag &&
                 controller.activeTag == tag,
-            child: Text(tag.replaceFirst('u.', '')),
+            child: Row(
+              children: [
+                Expanded(child: Text(tag.replaceFirst('u.', ''))),
+                // LJ fork: fold this tag into one row in All chats.
+                Builder(
+                  builder: (context) {
+                    final client = Matrix.of(context).client;
+                    final folded = client.foldedTags.contains(tag);
+                    return IconButton(
+                      tooltip: folded
+                          ? 'Show these chats in All chats'
+                          : 'Collapse into one row in All chats',
+                      icon: Icon(folded ? Icons.folder : Icons.folder_outlined),
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                        client.setTagFolded(tag, !folded);
+                      },
+                    );
+                  },
+                ),
+              ],
+            ),
           ),
       ],
       child: Container(

@@ -10,13 +10,14 @@ import 'package:fluffychat/pages/chat/chat_text_zoom.dart';
 import 'package:fluffychat/pages/chat_list/chat_list.dart';
 import 'package:fluffychat/pages/chat_list/chat_list_item.dart';
 import 'package:fluffychat/pages/chat_list/chat_list_swipe.dart';
-import 'package:fluffychat/pages/chat_list/codes_folder.dart';
 import 'package:fluffychat/pages/chat_list/dummy_chat_list_item.dart';
+import 'package:fluffychat/pages/chat_list/folder_row.dart';
 import 'package:fluffychat/pages/chat_list/message_search_results.dart';
 import 'package:fluffychat/pages/chat_list/pinned_chats_row.dart';
 import 'package:fluffychat/pages/chat_list/search_title.dart';
 import 'package:fluffychat/pages/chat_list/space_view.dart';
 import 'package:fluffychat/utils/code_senders.dart';
+import 'package:fluffychat/utils/folded_tags.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/merged_contacts.dart';
 import 'package:fluffychat/utils/stream_extension.dart';
@@ -107,13 +108,30 @@ class ChatListViewBody extends StatelessWidget {
             ? rooms.where((r) => r.isCodeSender).toList()
             : <Room>[];
         if (codeRooms.isNotEmpty) rooms.removeWhere(codeRooms.contains);
-        var codesAt = -1;
-        if (codeRooms.isNotEmpty) {
-          final newest = codeRooms.first.latestEventReceivedTime;
-          codesAt = rooms.indexWhere(
-            (r) => r.latestEventReceivedTime.isBefore(newest),
-          );
-          if (codesAt < 0) codesAt = rooms.length;
+        // LJ fork: folded tags too, each one row (a chat in two goes to the first).
+        final folders = <({String? tag, List<Room> rooms})>[
+          if (codeRooms.isNotEmpty) (tag: null, rooms: codeRooms),
+        ];
+        if (showPinned) {
+          for (final tag in client.foldedTags) {
+            final tagged = rooms.where((r) => r.tags.containsKey(tag)).toList();
+            if (tagged.isEmpty) continue;
+            rooms.removeWhere(tagged.contains);
+            folders.add((tag: tag, rooms: tagged));
+          }
+        }
+        // Each folder sits where its newest chat would.
+        DateTime newestOf(Object o) => o is Room
+            ? o.latestEventReceivedTime
+            : (o as ({String? tag, List<Room> rooms}))
+                  .rooms
+                  .first
+                  .latestEventReceivedTime;
+        final items = <Object>[...rooms];
+        for (final f in folders) {
+          final newest = newestOf(f);
+          final at = items.indexWhere((o) => newestOf(o).isBefore(newest));
+          items.insert(at < 0 ? items.length : at, f);
         }
 
         return ChatTextZoom(
@@ -244,17 +262,19 @@ class ChatListViewBody extends StatelessWidget {
                   SliverSafeArea(
                     top: false,
                     sliver: SliverList.builder(
-                      itemCount: rooms.length + (codesAt < 0 ? 0 : 1),
+                      itemCount: items.length,
                       itemBuilder: (BuildContext context, int i) {
-                        if (i == codesAt) {
-                          return CodesFolderRow(
-                            key: const Key('chat_list_codes_folder'),
-                            rooms: codeRooms,
+                        final item = items[i];
+                        if (item is! Room) {
+                          final f = item as ({String? tag, List<Room> rooms});
+                          return FolderRow(
+                            key: Key('chat_list_folder_${f.tag}'),
+                            rooms: f.rooms,
+                            tag: f.tag,
                             controller: controller,
                           );
                         }
-                        if (codesAt >= 0 && i > codesAt) i--;
-                        final room = rooms[i];
+                        final room = item;
                         final space = spaceDelegateCandidates[room.id];
                         return ChatListSwipe(
                           key: Key('chat_list_swipe_${room.id}'),

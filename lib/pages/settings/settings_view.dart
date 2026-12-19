@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'package:async/async.dart';
+import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/fluffy_share.dart';
@@ -280,6 +281,17 @@ class SettingsView extends StatelessWidget {
                 context: context,
                 future: Matrix.of(context).client.clearCache,
               ),
+            ),
+            // LJ fork: help page and issue tracker.
+            ListTile(
+              leading: const Icon(Icons.help_outline),
+              title: const Text('Help'),
+              onTap: () => launchUrlString(AppConfig.helpUrl),
+            ),
+            ListTile(
+              leading: const Icon(Icons.bug_report_outlined),
+              title: const Text('Report a problem or idea'),
+              onTap: () => launchUrl(AppConfig.newIssueUrl),
             ),
             ListTile(
               leading: const Icon(Icons.privacy_tip_outlined),
