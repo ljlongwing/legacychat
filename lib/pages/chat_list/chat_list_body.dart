@@ -9,6 +9,7 @@ import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat/chat_text_zoom.dart';
 import 'package:fluffychat/pages/chat_list/chat_list.dart';
 import 'package:fluffychat/pages/chat_list/chat_list_item.dart';
+import 'package:fluffychat/pages/chat_list/chat_list_swipe.dart';
 import 'package:fluffychat/pages/chat_list/dummy_chat_list_item.dart';
 import 'package:fluffychat/pages/chat_list/message_search_results.dart';
 import 'package:fluffychat/pages/chat_list/pinned_chats_row.dart';
@@ -231,19 +232,25 @@ class ChatListViewBody extends StatelessWidget {
                       itemBuilder: (BuildContext context, int i) {
                         final room = rooms[i];
                         final space = spaceDelegateCandidates[room.id];
-                        return ChatListItem(
-                          room,
+                        return ChatListSwipe(
+                          key: Key('chat_list_swipe_${room.id}'),
+                          room: room,
                           space: space,
-                          key: Key('chat_list_item_${room.id}'),
-                          filter: filter,
-                          onTap: () => controller.onChatTap(room),
-                          onLongPress: (context) => controller
-                              .chatContextAction(room, context, space),
-                          activeChat:
-                              controller.activeChat == room.id ||
-                              room.client
-                                  .mergedWith(room.id)
-                                  .any((r) => r.id == controller.activeChat),
+                          controller: controller,
+                          child: ChatListItem(
+                            room,
+                            space: space,
+                            key: Key('chat_list_item_${room.id}'),
+                            filter: filter,
+                            onTap: () => controller.onChatTap(room),
+                            onLongPress: (context) => controller
+                                .chatContextAction(room, context, space),
+                            activeChat:
+                                controller.activeChat == room.id ||
+                                room.client
+                                    .mergedWith(room.id)
+                                    .any((r) => r.id == controller.activeChat),
+                          ),
                         );
                       },
                     ),

@@ -7,7 +7,7 @@ name: fluffychat
 description: Chat with your friends.
 publish_to: none
 # On version bump please also increase the build number (for F-Droid)
-version: 2026.12.8+3589
+version: 2026.12.9+3590
 
 environment:
   sdk: ">=3.11.1 <4.0.0"
@@ -100,6 +100,7 @@ dependencies:
   crypto: ^3.0.8
   timezone: ^0.11.2
   flutter_inappwebview: 6.2.0-beta.3
+  flutter_slidable: ^5.2.0
 
 dev_dependencies:
   dart_code_linter: ^4.4.4

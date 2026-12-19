@@ -1123,7 +1123,15 @@ class ChatListController extends State<ChatList>
 
     if (action == null) return;
     if (!mounted) return;
+    return runChatAction(room, action, space);
+  }
 
+  /// LJ fork: one chat-list action, from the long-press menu or a swipe button.
+  Future<void> runChatAction(
+    Room room,
+    ChatContextAction action, [
+    Room? space,
+  ]) async {
     // LJ fork: a merged contact is one row; list actions apply to every room
     // in it, or a sibling network's room just takes the row's place.
     final group = [room, ...room.client.mergedWith(room.id)];
@@ -1254,6 +1262,12 @@ class ChatListController extends State<ChatList>
         if (result.error == null) _closeIfOpen(room);
         return;
       case ChatContextAction.addToSpace:
+        final spacesWithPowerLevels = room.client.rooms.where(
+          (space) =>
+              space.isSpace &&
+              space.canChangeStateEvent(EventTypes.SpaceChild) &&
+              !space.spaceChildren.any((c) => c.roomId == room.id),
+        );
         final space = await showModalActionPopup(
           context: context,
           title: L10n.of(context).space,
