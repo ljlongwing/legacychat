@@ -96,6 +96,8 @@ object DefaultSms {
         to.forEach { addr(it, 151) }
         cc.forEach { addr(it, 130) }
         for ((i, p) in parts.withIndex()) {
+            // The store keeps text and the SMIL layout in its text column; media in a file.
+            val asText = p.mime.startsWith("text/") || p.mime == "application/smil"
             val pv = ContentValues().apply {
                 put(Telephony.Mms.Part.MSG_ID, id)
                 put(Telephony.Mms.Part.SEQ, i)
@@ -103,14 +105,16 @@ object DefaultSms {
                 put(Telephony.Mms.Part.NAME, p.name)
                 put(Telephony.Mms.Part.CONTENT_LOCATION, p.name)
                 put(Telephony.Mms.Part.CONTENT_ID, "<${p.name}>")
-                if (p.mime.startsWith("text/")) {
+                if (asText) {
                     put(Telephony.Mms.Part.CHARSET, 106)
                     put(Telephony.Mms.Part.TEXT, String(p.data, Charsets.UTF_8))
                 }
             }
             val partUri = c.contentResolver.insert(Uri.parse("content://mms/$id/part"), pv) ?: continue
-            if (!p.mime.startsWith("text/")) {
+            if (!asText) try {
                 c.contentResolver.openOutputStream(partUri)?.use { it.write(p.data) }
+            } catch (e: Exception) {
+                Log.e(TAG, "MMS part ${p.mime}", e)
             }
         }
         return id
