@@ -507,6 +507,7 @@ class PhoneSmsService : Service() {
             return JSONObject().put("ok", false).put("error", error)
         }
         // Android saves sent texts for other apps; the default texting app saves its own.
+        android.util.Log.i("DefaultSms", "sent SMS; texting app: ${DefaultSms.isDefault(this)}")
         if (DefaultSms.isDefault(this)) {
             DefaultSms.saveSms(this, Telephony.Sms.MESSAGE_TYPE_SENT, addresses[0], body, started, started, -1)
         }
@@ -615,6 +616,7 @@ class PhoneSmsService : Service() {
         }
         if (error != null) return JSONObject().put("ok", false).put("error", error)
         // Android saves the sent MMS for apps that aren't the default texting app.
+        android.util.Log.i("DefaultSms", "sent MMS; texting app: ${DefaultSms.isDefault(this)}")
         if (DefaultSms.isDefault(this)) {
             DefaultSms.saveMms(this, Telephony.Mms.MESSAGE_BOX_SENT, null, addresses, emptyList(), pduParts,
                 started / 1000, null, null, -1)

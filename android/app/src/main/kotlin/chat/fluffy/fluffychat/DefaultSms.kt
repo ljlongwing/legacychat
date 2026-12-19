@@ -27,7 +27,9 @@ import java.io.File
 object DefaultSms {
     private const val TAG = "DefaultSms"
 
-    fun isDefault(c: Context) = Telephony.Sms.getDefaultSmsPackage(c) == c.packageName
+    fun isDefault(c: Context): Boolean =
+        if (Build.VERSION.SDK_INT >= 29) c.getSystemService(RoleManager::class.java)?.isRoleHeld(RoleManager.ROLE_SMS) == true
+        else Telephony.Sms.getDefaultSmsPackage(c) == c.packageName
 
     /** The system prompt to become the texting app, or null if not offered. */
     fun requestIntent(c: Context): Intent? =
