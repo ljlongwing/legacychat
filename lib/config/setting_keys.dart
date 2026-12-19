@@ -44,6 +44,9 @@ enum AppSettings<T> {
   // LJ fork: user's own KLIPY key for GIF search; empty = built-in key.
   klipyApiKey<String>('io.github.ljlongwing.klipy_api_key', ''),
   showUnreadCounts<bool>('io.github.ljlongwing.show_unread_counts', false),
+  // LJ fork: verification-code texts from short codes go in one folder row.
+  codesFolder<bool>('io.github.ljlongwing.codes_folder', true),
+  notCodeSenders<String>('io.github.ljlongwing.not_code_senders', ''),
   // LJ fork: per-device notification switch (local only; push rules stay account-wide).
   deviceNotifications<bool>('io.github.ljlongwing.device_notifications', true),
   // LJ fork: per-device quiet hours, minutes after midnight, -1 = off.

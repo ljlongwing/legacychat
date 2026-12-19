@@ -139,12 +139,13 @@ class SpacesNavigationRail extends StatelessWidget {
                         if (i == allSpaces.length) {
                           return NaviRailItem(
                             isSelected: false,
-                            onTap: () => context.go('/rooms/newspace'),
+                            // LJ fork: the rail lists networks, so + adds one.
+                            onTap: () => context.go('/rooms/settings/networks'),
                             icon: const Padding(
                               padding: EdgeInsets.all(6.0),
                               child: Icon(Icons.add),
                             ),
-                            toolTip: L10n.of(context).createNewSpace,
+                            toolTip: 'Connect a network',
                           );
                         }
                         final space = allSpaces[i];

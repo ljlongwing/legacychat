@@ -137,6 +137,12 @@ class SettingsChatView extends StatelessWidget {
                     'Off: unread chats are bold with a dot; mentions still show a red count',
                 setting: AppSettings.showUnreadCounts,
               ),
+              SettingsSwitchListTile.adaptive(
+                title: 'Security codes folder',
+                subtitle:
+                    'Verification-code texts (bank, PayPal…) share one row in the chat list',
+                setting: AppSettings.codesFolder,
+              ),
               // LJ fork options (lib/utils/legacy_options.dart).
               ListTile(
                 title: Text(
