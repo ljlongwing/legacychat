@@ -208,14 +208,15 @@ class MmsDownloadedReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
         val file = File(i.getStringExtra("file") ?: return)
         val sub = i.getIntExtra("sub", -1)
+        val result = resultCode // after goAsync() it always reads 0
         val pending = goAsync()
         Thread {
             try {
-                if (resultCode == Activity.RESULT_OK && file.exists() &&
+                if (result == Activity.RESULT_OK && file.exists() &&
                     DefaultSms.saveRetrieved(c, file.readBytes(), sub)) {
                     i.getStringExtra("txn")?.let { DefaultSms.notifyResp(c, it, sub) }
                 } else {
-                    Log.w("DefaultSms", "MMS download failed: result $resultCode")
+                    Log.w("DefaultSms", "MMS download failed: result $result, file ${file.exists()}")
                 }
             } catch (e: Exception) {
                 Log.e("DefaultSms", "save MMS", e)
