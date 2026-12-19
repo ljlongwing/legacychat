@@ -47,6 +47,9 @@ enum AppSettings<T> {
   // LJ fork: verification-code texts from short codes go in one folder row.
   codesFolder<bool>('io.github.ljlongwing.codes_folder', true),
   notCodeSenders<String>('io.github.ljlongwing.not_code_senders', ''),
+  // LJ fork: chat list row separation: a thin line, and/or every other row shaded.
+  rowDividers<bool>('io.github.ljlongwing.row_dividers', true),
+  rowShading<bool>('io.github.ljlongwing.row_shading', false),
   // LJ fork: per-device notification switch (local only; push rules stay account-wide).
   deviceNotifications<bool>('io.github.ljlongwing.device_notifications', true),
   // LJ fork: per-device quiet hours, minutes after midnight, -1 = off.

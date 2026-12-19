@@ -21,8 +21,10 @@ class FolderRow extends StatelessWidget {
   final List<Room> rooms; // newest first
   final String? tag; // null = the security codes folder
   final ChatListController controller;
+  final bool shaded;
 
   const FolderRow({
+    this.shaded = false,
     super.key,
     required this.rooms,
     required this.tag,
@@ -41,6 +43,7 @@ class FolderRow extends StatelessWidget {
     final unread = rooms.where((r) => r.isUnreadOrInvited).length;
     final weight = unread > 0 ? FontWeight.bold : FontWeight.normal;
     return ListTile(
+      tileColor: shaded ? theme.colorScheme.surfaceContainerHigh : null,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
       leading: CircleAvatar(
         // Same size as chat pictures (34 × the profile picture size setting).

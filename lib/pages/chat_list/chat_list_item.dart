@@ -31,6 +31,7 @@ const double _baseAvatarSize = 34;
 class ChatListItem extends StatelessWidget {
   final Room room;
   final Room? space;
+  final bool shaded; // LJ fork: every-other-row shading
   final bool activeChat;
   final void Function(BuildContext context)? onLongPress;
   final void Function()? onForget;
@@ -45,6 +46,7 @@ class ChatListItem extends StatelessWidget {
     this.onForget,
     this.filter,
     this.space,
+    this.shaded = false,
     super.key,
   });
 
@@ -84,7 +86,9 @@ class ChatListItem extends StatelessWidget {
       child: Material(
         borderRadius: BorderRadius.circular(AppConfig.borderRadius),
         clipBehavior: Clip.hardEdge,
-        color: backgroundColor,
+        color:
+            backgroundColor ??
+            (shaded ? theme.colorScheme.surfaceContainerHigh : null),
         child: FutureBuilder(
           future: room.name.isEmpty ? room.loadHeroUsers() : null,
           // Right-click anywhere on the row opens the same menu as long-press.

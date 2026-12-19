@@ -167,7 +167,11 @@ straight from the phone.
 ## Settings, page by page
 
 **Appearance**: light/dark/system theme, color of your messages, font size, wallpaper,
-**Profile picture size**, **App icon** color (Android).
+**App icon** color (Android), and:
+- **Line between chats**: a thin line between rows in the chat list (on by default)
+- **Shade every other chat**: alternate row backgrounds (off by default)
+- **Profile picture size**: makes the pictures bigger or smaller everywhere in the
+  chat list: rows, pinned chats, folders and the network icons on the left rail
 
 **Chat**:
 - **Security codes folder** (see above)

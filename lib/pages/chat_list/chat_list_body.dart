@@ -261,10 +261,16 @@ class ChatListViewBody extends StatelessWidget {
                 if (client.prevBatch != null)
                   SliverSafeArea(
                     top: false,
-                    sliver: SliverList.builder(
+                    sliver: SliverList.separated(
                       itemCount: items.length,
+                      // LJ fork: thin line between rows (Settings → Appearance).
+                      separatorBuilder: (context, _) =>
+                          AppSettings.rowDividers.value
+                          ? const Divider(height: 1, indent: 16, endIndent: 16)
+                          : const SizedBox.shrink(),
                       itemBuilder: (BuildContext context, int i) {
                         final item = items[i];
+                        final shaded = AppSettings.rowShading.value && i.isOdd;
                         if (item is! Room) {
                           final f = item as ({String? tag, List<Room> rooms});
                           return FolderRow(
@@ -272,6 +278,7 @@ class ChatListViewBody extends StatelessWidget {
                             rooms: f.rooms,
                             tag: f.tag,
                             controller: controller,
+                            shaded: shaded,
                           );
                         }
                         final room = item;
@@ -283,6 +290,7 @@ class ChatListViewBody extends StatelessWidget {
                           controller: controller,
                           child: ChatListItem(
                             room,
+                            shaded: shaded,
                             space: space,
                             key: Key('chat_list_item_${room.id}'),
                             filter: filter,

@@ -18,6 +18,7 @@ import 'package:fluffychat/widgets/chat_color_dialog.dart';
 import 'package:fluffychat/widgets/layouts/max_width_body.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 import 'package:fluffychat/widgets/mxc_image.dart';
+import 'package:fluffychat/widgets/settings_switch_list_tile.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 
@@ -352,6 +353,16 @@ class SettingsStyleView extends StatelessWidget {
               value: AppSettings.fontSizeFactor.value,
               semanticFormatterCallback: (d) => d.toString(),
               onChanged: controller.changeFontSizeFactor,
+            ),
+            SettingsSwitchListTile.adaptive(
+              title: 'Line between chats',
+              subtitle: 'A thin line between rows in the chat list',
+              setting: AppSettings.rowDividers,
+            ),
+            SettingsSwitchListTile.adaptive(
+              title: 'Shade every other chat',
+              subtitle: 'Alternate row backgrounds in the chat list',
+              setting: AppSettings.rowShading,
             ),
             ListTile(
               title: const Text('Profile picture size'),
