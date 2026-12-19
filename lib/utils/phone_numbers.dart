@@ -17,4 +17,16 @@ extension PhoneNumbers on Client {
     final phone = accountData[phoneNumbersType]?.content[userId];
     return phone is String ? formatPhoneNumber(phone) : null;
   }
+
+  /// A number to dial for [userId]: the published one, or the number a
+  /// bridge ghost carries in its ID (texts, WhatsApp, Google Voice).
+  String? dialableNumberFor(String? userId) {
+    if (userId == null) return null;
+    final phone = accountData[phoneNumbersType]?.content[userId];
+    if (phone is String) return phone;
+    final m = RegExp(
+      r'^@(?:phonesms_|whatsapp_|gvoice_\d+\.)\+?(\d{7,15}):',
+    ).firstMatch(userId);
+    return m == null ? null : '+${m[1]}';
+  }
 }

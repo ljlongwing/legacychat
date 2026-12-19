@@ -18,6 +18,8 @@ import 'package:fluffychat/pages/chat/reply_display.dart';
 import 'package:fluffychat/pages/chat_list/edit_merged_contact_dialog.dart';
 import 'package:fluffychat/utils/account_config.dart';
 import 'package:fluffychat/utils/matrix_live_kit_calls/matrix_live_kit_call.dart';
+import 'package:fluffychat/utils/merged_contacts.dart';
+import 'package:fluffychat/utils/phone_numbers.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/room_bridge_extension.dart';
 import 'package:fluffychat/utils/saved_messages.dart';
@@ -30,6 +32,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../utils/stream_extension.dart';
 import 'chat_emoji_picker.dart';
@@ -337,6 +340,28 @@ class ChatView extends StatelessWidget {
                           IconButton(
                             icon: Icon(Icons.call_outlined),
                             onPressed: controller.startOrJoinVideoCall,
+                          ),
+                        // LJ fork: phone call to the contact, from any of
+                        // its merged chats that knows the number.
+                        if ([
+                                  controller.room,
+                                  ...controller.room.client.mergedWith(
+                                    controller.room.id,
+                                  ),
+                                ]
+                                .map(
+                                  (r) => r.client.dialableNumberFor(
+                                    r.directChatMatrixID,
+                                  ),
+                                )
+                                .nonNulls
+                                .firstOrNull
+                            case final number?)
+                          IconButton(
+                            tooltip: 'Call ${formatPhoneNumber(number)}',
+                            icon: const Icon(Icons.phone_outlined),
+                            onPressed: () =>
+                                launchUrl(Uri(scheme: 'tel', path: number)),
                           ),
                         // LJ fork: merged chat, pick the network replies go out on.
                         if (controller.mergedTimelines.isNotEmpty)
