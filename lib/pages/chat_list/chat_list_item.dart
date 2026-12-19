@@ -95,6 +95,9 @@ class ChatListItem extends StatelessWidget {
                 // 5 (was 3): with 3 the row was shorter than the avatar
                 // and the rounded row clip cut off the top of the circle.
                 minVerticalPadding: 5,
+                // Row grows with the profile picture size setting, or a big
+                // picture is clipped at the top.
+                minTileHeight: avatarSize + 10,
                 titleAlignment: ListTileTitleAlignment.center,
                 dense: true,
                 visualDensity: const VisualDensity(vertical: -4),
@@ -102,88 +105,97 @@ class ChatListItem extends StatelessWidget {
                 minLeadingWidth: avatarSize,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 8),
                 onLongPress: () => onLongPress?.call(context),
-                leading: HoverBuilder(
-                  builder: (context, hovered) => AnimatedScale(
-                    duration: FluffyThemes.animationDuration,
-                    curve: FluffyThemes.animationCurve,
-                    scale: hovered ? 1.1 : 1.0,
-                    child: SizedBox(
-                      width: avatarSize,
-                      height: avatarSize,
-                      child: Stack(
-                        // Avatar is a bit larger than the box; don't shave its top.
-                        clipBehavior: Clip.none,
-                        children: [
-                          Positioned(
-                            bottom: 0,
-                            right: 0,
-                            child: Avatar(
-                              shapeBorder: room.isSpace
-                                  ? RoundedSuperellipseBorder(
-                                      side: BorderSide(
-                                        width: 1,
-                                        color: theme.dividerColor,
-                                      ),
-                                      borderRadius: BorderRadius.circular(
-                                        AppConfig.spaceBorderRadius,
-                                      ),
-                                    )
-                                  : null,
-                              borderRadius: room.isSpace
-                                  ? BorderRadius.circular(
-                                      AppConfig.spaceBorderRadius,
-                                    )
-                                  : null,
-                              icon: room.isDirectChat ? null : Icons.group,
-                              mxContent: room.displayAvatar,
-                              size: avatarSize,
-                              name: displayname,
-                              presenceUserId: directChatMatrixId,
-                              presenceBackgroundColor: backgroundColor,
-                              onTap: () => onLongPress?.call(context),
-                            ),
-                          ),
-                          // Small network logo in front, bottom-right (Beeper style).
-                          if (space != null && space.avatar != null)
-                            Positioned(
-                              bottom: -2,
-                              right: -2,
-                              child: Container(
-                                padding: const EdgeInsets.all(1),
-                                decoration: BoxDecoration(
-                                  color:
-                                      backgroundColor ??
-                                      theme.colorScheme.surface,
-                                  shape: BoxShape.circle,
-                                ),
+                // ListTile caps the leading slot at 32 px tall; let the picture
+                // keep its full size, centered on the row.
+                leading: SizedBox(
+                  width: avatarSize,
+                  child: OverflowBox(
+                    minHeight: avatarSize,
+                    maxHeight: avatarSize,
+                    child: HoverBuilder(
+                      builder: (context, hovered) => AnimatedScale(
+                        duration: FluffyThemes.animationDuration,
+                        curve: FluffyThemes.animationCurve,
+                        scale: hovered ? 1.1 : 1.0,
+                        child: SizedBox(
+                          width: avatarSize,
+                          height: avatarSize,
+                          child: Stack(
+                            // Avatar is a bit larger than the box; don't shave its top.
+                            clipBehavior: Clip.none,
+                            children: [
+                              Positioned(
+                                bottom: 0,
+                                right: 0,
                                 child: Avatar(
-                                  mxContent: space.avatar,
-                                  name: space.getLocalizedDisplayname(),
-                                  size: 14,
+                                  shapeBorder: room.isSpace
+                                      ? RoundedSuperellipseBorder(
+                                          side: BorderSide(
+                                            width: 1,
+                                            color: theme.dividerColor,
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            AppConfig.spaceBorderRadius,
+                                          ),
+                                        )
+                                      : null,
+                                  borderRadius: room.isSpace
+                                      ? BorderRadius.circular(
+                                          AppConfig.spaceBorderRadius,
+                                        )
+                                      : null,
+                                  icon: room.isDirectChat ? null : Icons.group,
+                                  mxContent: room.displayAvatar,
+                                  size: avatarSize,
+                                  name: displayname,
+                                  presenceUserId: directChatMatrixId,
+                                  presenceBackgroundColor: backgroundColor,
+                                  onTap: () => onLongPress?.call(context),
                                 ),
                               ),
-                            ),
-                          Positioned(
-                            top: 0,
-                            right: 0,
-                            child: GestureDetector(
-                              onTap: () => onLongPress?.call(context),
-                              child: AnimatedScale(
-                                duration: FluffyThemes.animationDuration,
-                                curve: FluffyThemes.animationCurve,
-                                scale: listTileHovered ? 1.0 : 0.0,
-                                child: Material(
-                                  color: backgroundColor,
-                                  borderRadius: BorderRadius.circular(16),
-                                  child: const Icon(
-                                    Icons.arrow_drop_down_circle_outlined,
-                                    size: 18,
+                              // Small network logo in front, bottom-right (Beeper style).
+                              if (space != null && space.avatar != null)
+                                Positioned(
+                                  bottom: -2,
+                                  right: -2,
+                                  child: Container(
+                                    padding: const EdgeInsets.all(1),
+                                    decoration: BoxDecoration(
+                                      color:
+                                          backgroundColor ??
+                                          theme.colorScheme.surface,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Avatar(
+                                      mxContent: space.avatar,
+                                      name: space.getLocalizedDisplayname(),
+                                      size: 14,
+                                    ),
+                                  ),
+                                ),
+                              Positioned(
+                                top: 0,
+                                right: 0,
+                                child: GestureDetector(
+                                  onTap: () => onLongPress?.call(context),
+                                  child: AnimatedScale(
+                                    duration: FluffyThemes.animationDuration,
+                                    curve: FluffyThemes.animationCurve,
+                                    scale: listTileHovered ? 1.0 : 0.0,
+                                    child: Material(
+                                      color: backgroundColor,
+                                      borderRadius: BorderRadius.circular(16),
+                                      child: const Icon(
+                                        Icons.arrow_drop_down_circle_outlined,
+                                        size: 18,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
                     ),
                   ),

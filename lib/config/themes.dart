@@ -15,6 +15,9 @@ abstract class FluffyThemes {
   static const double maxTimelineWidth = double.infinity;
 
   static const double navRailWidth = 56.0; // LJ fork: compact rail (was 80)
+  // LJ fork: the rail grows with Settings → Appearance → Profile picture size.
+  static double get railScale => AppSettings.avatarSizeFactor.value;
+  static double get railWidth => navRailWidth * railScale;
 
   static bool isColumnModeByWidth(double width) =>
       width > columnWidth * 2 + navRailWidth;

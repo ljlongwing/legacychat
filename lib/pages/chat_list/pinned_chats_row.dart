@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'dart:math' as math;
+
 import 'package:collection/collection.dart';
 import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/l10n/l10n.dart';
@@ -143,6 +145,8 @@ class _PinnedChat extends StatelessWidget {
               .replaceAll(RegExp(r'\s*\n\s*'), ' ')
         : null;
 
+    final avatarSize = (44 * AppSettings.avatarSizeFactor.value)
+        .roundToDouble();
     return Builder(
       builder: (context) => InkWell(
         borderRadius: BorderRadius.circular(12),
@@ -150,7 +154,8 @@ class _PinnedChat extends StatelessWidget {
         onLongPress: () => controller.chatContextAction(room, context),
         onSecondaryTap: () => controller.chatContextAction(room, context),
         child: Container(
-          width: 72,
+          // Grows with the profile picture size setting, like the chat rows.
+          width: math.max(72, avatarSize + 12),
           padding: const EdgeInsets.symmetric(vertical: 6),
           decoration: BoxDecoration(
             color: active ? theme.colorScheme.secondaryContainer : null,
@@ -167,7 +172,7 @@ class _PinnedChat extends StatelessWidget {
                   Avatar(
                     mxContent: room.displayAvatar,
                     name: name,
-                    size: 44,
+                    size: avatarSize,
                     presenceUserId: room.directChatMatrixID,
                   ),
                   if (preview != null && preview.isNotEmpty)

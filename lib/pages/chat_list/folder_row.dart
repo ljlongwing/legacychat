@@ -6,6 +6,7 @@
 // (tag == null) or a tag the user folded. Tap for the list. The codes folder
 // also has a copy button for the newest code.
 
+import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/pages/chat_list/chat_list.dart';
 import 'package:fluffychat/pages/chat_list/chat_list_item.dart';
 import 'package:fluffychat/utils/code_senders.dart';
@@ -42,6 +43,8 @@ class FolderRow extends StatelessWidget {
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
       leading: CircleAvatar(
+        // Same size as chat pictures (34 × the profile picture size setting).
+        radius: 17 * AppSettings.avatarSizeFactor.value,
         backgroundColor: theme.colorScheme.tertiaryContainer,
         foregroundColor: theme.colorScheme.onTertiaryContainer,
         child: Icon(_codes ? Icons.password_outlined : Icons.folder_outlined),

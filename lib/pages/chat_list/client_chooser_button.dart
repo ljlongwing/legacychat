@@ -205,7 +205,7 @@ class ClientChooserButton extends StatelessWidget {
             child: Avatar(
               mxContent: snapshot.data?.avatarUrl,
               name: snapshot.data?.displayName ?? client?.userID?.localpart,
-              size: 34,
+              size: 34 * AppSettings.avatarSizeFactor.value,
             ),
           ),
         ),

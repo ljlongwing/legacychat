@@ -37,7 +37,7 @@ class TwoColumnLayout extends StatelessWidget {
               final maxWidth =
                   (constraints.maxWidth -
                           400 -
-                          (hasNavigationRail ? FluffyThemes.navRailWidth : 0))
+                          (hasNavigationRail ? FluffyThemes.railWidth : 0))
                       .clamp(260.0, double.infinity);
               final width = listWidth.clamp(260.0, maxWidth);
               return Row(
@@ -47,7 +47,7 @@ class TwoColumnLayout extends StatelessWidget {
                     decoration: const BoxDecoration(),
                     width:
                         width +
-                        (hasNavigationRail ? FluffyThemes.navRailWidth : 0),
+                        (hasNavigationRail ? FluffyThemes.railWidth : 0),
                     child: mainView,
                   ),
                   MouseRegion(

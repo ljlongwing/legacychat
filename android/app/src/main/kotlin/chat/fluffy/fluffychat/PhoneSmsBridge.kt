@@ -18,6 +18,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.database.ContentObserver
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
@@ -375,6 +376,19 @@ class PhoneSmsService : Service() {
         prefs.edit().putString("read_marks", marks.toString()).apply()
     }
 
+    private fun partDurationMs(partId: Long): Long? = try {
+        MediaMetadataRetriever().run {
+            try {
+                setDataSource(this@PhoneSmsService, Uri.parse("content://mms/part/$partId"))
+                extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()
+            } finally {
+                release()
+            }
+        }
+    } catch (e: Exception) {
+        null
+    }
+
     private fun mmsContent(id: Long): Pair<String, JSONArray> {
         val text = StringBuilder()
         val parts = JSONArray()
@@ -388,10 +402,15 @@ class PhoneSmsService : Service() {
                     ct == "application/smil" -> {}
                     ct.startsWith("image/") || ct.startsWith("video/") || ct.startsWith("audio/") || ct == "text/x-vcard" -> {
                         val bytes = readPart(cur.getLong(0)) ?: continue
-                        parts.put(JSONObject()
+                        val part = JSONObject()
                             .put("mime", ct)
                             .put("name", cur.getString(3) ?: cur.getString(4) ?: "")
-                            .put("data", Base64.encodeToString(bytes, Base64.NO_WRAP)))
+                            .put("data", Base64.encodeToString(bytes, Base64.NO_WRAP))
+                        // Length for voice memos and videos, so the player shows it before download.
+                        if (ct.startsWith("audio/") || ct.startsWith("video/")) {
+                            partDurationMs(cur.getLong(0))?.let { part.put("duration", it) }
+                        }
+                        parts.put(part)
                     }
                 }
             }

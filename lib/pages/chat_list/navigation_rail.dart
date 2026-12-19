@@ -79,113 +79,120 @@ class SpacesNavigationRail extends StatelessWidget {
 
             return SizedBox(
               width: FluffyThemes.isColumnMode(context)
-                  ? FluffyThemes.navRailWidth
-                  : FluffyThemes.navRailWidth - 8,
+                  ? FluffyThemes.railWidth
+                  : FluffyThemes.railWidth - 8,
               child: Column(
                 children: [
                   Expanded(
-                    child: ListView.builder(
-                      padding: EdgeInsets.symmetric(vertical: 4),
-                      scrollDirection: Axis.vertical,
-                      itemCount: allSpaces.length + 4,
-                      itemBuilder: (context, i) {
-                        final hiddenListOpen =
-                            activeFilter == ActiveFilter.archived ||
-                            activeFilter == ActiveFilter.blocked;
-                        if (i == 0) {
-                          return NaviRailItem(
-                            isSelected:
-                                activeSpaceId == null && !hiddenListOpen,
-                            onTap: onGoToChats,
-                            icon: const Padding(
-                              padding: EdgeInsets.all(6.0),
-                              child: Icon(Icons.forum_outlined),
-                            ),
-                            selectedIcon: const Padding(
-                              padding: EdgeInsets.all(6.0),
-                              child: Icon(Icons.forum),
-                            ),
-                            toolTip: L10n.of(context).chats,
-                            // Same rooms as the Unread filter: not archived/blocked, no spaces.
-                            unreadBadgeFilter: (room) =>
-                                !room.isHiddenFromInbox && !room.isSpace,
-                          );
-                        }
-                        // LJ fork: Archived and Blocked lists under Chats.
-                        if (i == 1 || i == 2) {
-                          final filter = i == 1
-                              ? ActiveFilter.archived
-                              : ActiveFilter.blocked;
-                          return NaviRailItem(
-                            isSelected:
-                                activeSpaceId == null && activeFilter == filter,
-                            onTap: () => onGoToFilter(filter),
-                            icon: Padding(
-                              padding: const EdgeInsets.all(6.0),
-                              child: Icon(
-                                i == 1
-                                    ? Icons.archive_outlined
-                                    : Icons.block_outlined,
+                    child: IconTheme.merge(
+                      data: IconThemeData(size: 24 * FluffyThemes.railScale),
+                      child: ListView.builder(
+                        padding: EdgeInsets.symmetric(vertical: 4),
+                        scrollDirection: Axis.vertical,
+                        itemCount: allSpaces.length + 4,
+                        itemBuilder: (context, i) {
+                          final hiddenListOpen =
+                              activeFilter == ActiveFilter.archived ||
+                              activeFilter == ActiveFilter.blocked;
+                          if (i == 0) {
+                            return NaviRailItem(
+                              isSelected:
+                                  activeSpaceId == null && !hiddenListOpen,
+                              onTap: onGoToChats,
+                              icon: const Padding(
+                                padding: EdgeInsets.all(6.0),
+                                child: Icon(Icons.forum_outlined),
                               ),
-                            ),
-                            selectedIcon: Padding(
-                              padding: const EdgeInsets.all(6.0),
-                              child: Icon(i == 1 ? Icons.archive : Icons.block),
-                            ),
-                            toolTip: filter.toLocalizedString(context),
-                          );
-                        }
-                        i -= 3;
-                        if (i == allSpaces.length) {
-                          return NaviRailItem(
-                            isSelected: false,
-                            // LJ fork: the rail lists networks, so + adds one.
-                            onTap: () => context.go('/rooms/settings/networks'),
-                            icon: const Padding(
-                              padding: EdgeInsets.all(6.0),
-                              child: Icon(Icons.add),
-                            ),
-                            toolTip: 'Connect a network',
-                          );
-                        }
-                        final space = allSpaces[i];
-                        final displayname = allSpaces[i]
-                            .getLocalizedDisplayname(
-                              MatrixLocals(L10n.of(context)),
+                              selectedIcon: const Padding(
+                                padding: EdgeInsets.all(6.0),
+                                child: Icon(Icons.forum),
+                              ),
+                              toolTip: L10n.of(context).chats,
+                              // Same rooms as the Unread filter: not archived/blocked, no spaces.
+                              unreadBadgeFilter: (room) =>
+                                  !room.isHiddenFromInbox && !room.isSpace,
                             );
-                        final spaceChildrenIds = space.spaceChildren
-                            .map((c) => c.roomId)
-                            .toSet();
-                        final problem = hasProblem(space);
-                        return NaviRailItem(
-                          toolTip: problem
-                              ? '$displayname: signed out, see Settings > Networks'
-                              : displayname,
-                          problem: problem,
-                          isSelected: activeSpaceId == space.id,
-                          onTap: () => onGoToSpaceId(allSpaces[i].id),
-                          unreadBadgeFilter: (room) =>
-                              spaceChildrenIds.contains(room.id) &&
-                              !room.isHiddenFromInbox,
-                          icon: Avatar(
-                            mxContent: allSpaces[i].avatar,
-                            name: displayname,
-                            size: 34,
-                            shapeBorder: RoundedSuperellipseBorder(
-                              side: BorderSide(
-                                width: 1,
-                                color: Theme.of(context).dividerColor,
+                          }
+                          // LJ fork: Archived and Blocked lists under Chats.
+                          if (i == 1 || i == 2) {
+                            final filter = i == 1
+                                ? ActiveFilter.archived
+                                : ActiveFilter.blocked;
+                            return NaviRailItem(
+                              isSelected:
+                                  activeSpaceId == null &&
+                                  activeFilter == filter,
+                              onTap: () => onGoToFilter(filter),
+                              icon: Padding(
+                                padding: const EdgeInsets.all(6.0),
+                                child: Icon(
+                                  i == 1
+                                      ? Icons.archive_outlined
+                                      : Icons.block_outlined,
+                                ),
+                              ),
+                              selectedIcon: Padding(
+                                padding: const EdgeInsets.all(6.0),
+                                child: Icon(
+                                  i == 1 ? Icons.archive : Icons.block,
+                                ),
+                              ),
+                              toolTip: filter.toLocalizedString(context),
+                            );
+                          }
+                          i -= 3;
+                          if (i == allSpaces.length) {
+                            return NaviRailItem(
+                              isSelected: false,
+                              // LJ fork: the rail lists networks, so + adds one.
+                              onTap: () =>
+                                  context.go('/rooms/settings/networks'),
+                              icon: const Padding(
+                                padding: EdgeInsets.all(6.0),
+                                child: Icon(Icons.add),
+                              ),
+                              toolTip: 'Connect a network',
+                            );
+                          }
+                          final space = allSpaces[i];
+                          final displayname = allSpaces[i]
+                              .getLocalizedDisplayname(
+                                MatrixLocals(L10n.of(context)),
+                              );
+                          final spaceChildrenIds = space.spaceChildren
+                              .map((c) => c.roomId)
+                              .toSet();
+                          final problem = hasProblem(space);
+                          return NaviRailItem(
+                            toolTip: problem
+                                ? '$displayname: signed out, see Settings > Networks'
+                                : displayname,
+                            problem: problem,
+                            isSelected: activeSpaceId == space.id,
+                            onTap: () => onGoToSpaceId(allSpaces[i].id),
+                            unreadBadgeFilter: (room) =>
+                                spaceChildrenIds.contains(room.id) &&
+                                !room.isHiddenFromInbox,
+                            icon: Avatar(
+                              mxContent: allSpaces[i].avatar,
+                              name: displayname,
+                              size: 34 * FluffyThemes.railScale,
+                              shapeBorder: RoundedSuperellipseBorder(
+                                side: BorderSide(
+                                  width: 1,
+                                  color: Theme.of(context).dividerColor,
+                                ),
+                                borderRadius: BorderRadius.circular(
+                                  AppConfig.spaceBorderRadius,
+                                ),
                               ),
                               borderRadius: BorderRadius.circular(
                                 AppConfig.spaceBorderRadius,
                               ),
                             ),
-                            borderRadius: BorderRadius.circular(
-                              AppConfig.spaceBorderRadius,
-                            ),
-                          ),
-                        );
-                      },
+                          );
+                        },
+                      ),
                     ),
                   ),
                   if (footer != null)
