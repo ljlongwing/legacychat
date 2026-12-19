@@ -3,9 +3,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/pages/new_private_chat/network_search.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/merged_contacts.dart';
 import 'package:fluffychat/utils/room_bridge_extension.dart';
+import 'package:fluffychat/widgets/future_loading_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 
@@ -35,6 +37,11 @@ class _MergeContactsDialogState extends State<_MergeContactsDialog> {
   late final TextEditingController search;
   final selected = <String>{};
 
+  /// Network contacts with no chat yet (e.g. a phone contact never texted):
+  /// picking one starts the chat, then merges it.
+  List<NetworkHit> contacts = const [];
+  final pickedContacts = <NetworkHit>{};
+
   String _name(Room r) =>
       r.getLocalizedDisplayname(MatrixLocals(L10n.of(context)));
 
@@ -47,7 +54,23 @@ class _MergeContactsDialogState extends State<_MergeContactsDialog> {
     // Selected, so typing replaces the suggestion.
     search = TextEditingController(text: name)
       ..selection = TextSelection(baseOffset: 0, extentOffset: name.length);
+    if (widget.room.isDirectChat) _loadContacts();
   }
+
+  Future<void> _loadContacts() async {
+    final found = <NetworkHit>[];
+    for (final n in await ChatNetwork.load(widget.room.client)) {
+      try {
+        found.addAll(await n.search('')); // contact-list networks only
+      } catch (_) {}
+    }
+    if (mounted) setState(() => contacts = found);
+  }
+
+  void _toggleContact(NetworkHit h) =>
+      setState(() => pickedContacts.remove(h) || pickedContacts.add(h));
+
+  int get _picked => selected.length + pickedContacts.length;
 
   @override
   void dispose() {
@@ -91,6 +114,19 @@ class _MergeContactsDialogState extends State<_MergeContactsDialog> {
               a.latestEventReceivedTime,
             );
           });
+    final hits = contacts
+        .where(
+          (h) =>
+              h.dmRoomId == null ||
+              client.getRoomById(h.dmRoomId!)?.membership != Membership.join,
+        )
+        .where(
+          (h) =>
+              pickedContacts.contains(h) ||
+              words.any(h.name.toLowerCase().contains),
+        )
+        .take(30)
+        .toList();
 
     return AlertDialog(
       title: Text('Merge ${_name(widget.room)} with…'),
@@ -117,7 +153,7 @@ class _MergeContactsDialogState extends State<_MergeContactsDialog> {
             ),
             const SizedBox(height: 8),
             Expanded(
-              child: rooms.isEmpty
+              child: rooms.isEmpty && hits.isEmpty
                   ? const Center(child: Text('No matching chats'))
                   : ListView(
                       children: [
@@ -128,6 +164,16 @@ class _MergeContactsDialogState extends State<_MergeContactsDialog> {
                             onChanged: (_) => _toggle(r.id),
                             title: Text(_name(r)),
                             subtitle: Text(r.bridgeProtocolName ?? 'Matrix'),
+                          ),
+                        for (final h in hits)
+                          CheckboxListTile(
+                            dense: true,
+                            value: pickedContacts.contains(h),
+                            onChanged: (_) => _toggleContact(h),
+                            title: Text(h.name),
+                            subtitle: Text(
+                              '${h.network.label} contact · no chat yet',
+                            ),
                           ),
                       ],
                     ),
@@ -141,12 +187,24 @@ class _MergeContactsDialogState extends State<_MergeContactsDialog> {
           child: Text(L10n.of(context).cancel),
         ),
         FilledButton(
-          onPressed: selected.isEmpty
+          onPressed: _picked == 0
               ? null
-              : () => Navigator.of(context).pop(selected.toList()),
-          child: Text(
-            selected.isEmpty ? 'Merge' : 'Merge ${selected.length + 1} chats',
-          ),
+              : () async {
+                  final ids = selected.toList();
+                  if (pickedContacts.isNotEmpty) {
+                    final made = await showFutureLoadingDialog(
+                      context: context,
+                      future: () => Future.wait(
+                        pickedContacts.map((h) => h.openDm(client)),
+                      ),
+                    );
+                    final dms = made.result;
+                    if (dms == null) return;
+                    ids.addAll(dms);
+                  }
+                  if (context.mounted) Navigator.of(context).pop(ids);
+                },
+          child: Text(_picked == 0 ? 'Merge' : 'Merge ${_picked + 1} chats'),
         ),
       ],
     );

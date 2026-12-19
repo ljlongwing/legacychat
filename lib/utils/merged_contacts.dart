@@ -63,9 +63,13 @@ extension MergedContacts on Client {
       mergedGroups.firstWhereOrNull((g) => g.rooms.contains(roomId));
 
   /// The joined rooms merged with [roomId], not including that room.
+  /// Only rooms still joined: a left or deleted room stays in the saved group,
+  /// and acting on it (pin, mark unread) fails with "No permission".
   List<Room> mergedWith(String roomId) => [
     for (final id in mergedGroupOf(roomId)?.rooms ?? const <String>[])
-      if (id != roomId) ?getRoomById(id),
+      if (id != roomId)
+        if (getRoomById(id) case final r? when r.membership == Membership.join)
+          r,
   ];
 
   /// The name the user gave the merged contact [roomId] belongs to.
