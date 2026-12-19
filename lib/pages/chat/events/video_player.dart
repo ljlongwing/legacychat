@@ -146,7 +146,11 @@ class EventVideoPlayer extends StatelessWidget {
                   color: textColor,
                   fontSize: AppConfig.messageFontSize,
                 ),
-                options: const LinkifyOptions(humanize: false),
+                options: const LinkifyOptions(
+                  humanize: false,
+                  looseUrl: true,
+                  defaultToHttps: true,
+                ),
                 linkStyle: TextStyle(
                   color: linkColor,
                   fontSize: AppConfig.messageFontSize,

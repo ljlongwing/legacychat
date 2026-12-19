@@ -41,7 +41,11 @@ class ChatAppBarListTile extends StatelessWidget {
                 child: Linkify(
                   text: title,
                   textScaleFactor: MediaQuery.textScalerOf(context).scale(1),
-                  options: const LinkifyOptions(humanize: false),
+                  options: const LinkifyOptions(
+                    humanize: false,
+                    looseUrl: true,
+                    defaultToHttps: true,
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(

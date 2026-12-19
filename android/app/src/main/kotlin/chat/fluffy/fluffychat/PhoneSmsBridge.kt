@@ -506,6 +506,10 @@ class PhoneSmsService : Service() {
             sending.remove(body)
             return JSONObject().put("ok", false).put("error", error)
         }
+        // Android saves sent texts for other apps; the default texting app saves its own.
+        if (DefaultSms.isDefault(this)) {
+            DefaultSms.saveSms(this, Telephony.Sms.MESSAGE_TYPE_SENT, addresses[0], body, started, started, -1)
+        }
         // The row Android wrote for it, so the bridge recognizes it later.
         Thread.sleep(500)
         val rowId = contentResolver.query(
@@ -611,6 +615,10 @@ class PhoneSmsService : Service() {
         }
         if (error != null) return JSONObject().put("ok", false).put("error", error)
         // Android saves the sent MMS for apps that aren't the default texting app.
+        if (DefaultSms.isDefault(this)) {
+            DefaultSms.saveMms(this, Telephony.Mms.MESSAGE_BOX_SENT, null, addresses, emptyList(), pduParts,
+                started / 1000, null, null, -1)
+        }
         Thread.sleep(1_000)
         val rowId = contentResolver.query(
             Telephony.Mms.CONTENT_URI, arrayOf(Telephony.Mms._ID),

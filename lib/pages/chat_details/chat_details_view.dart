@@ -340,7 +340,7 @@ class ChatDetailsView extends StatelessWidget {
                               textScaleFactor: MediaQuery.textScalerOf(
                                 context,
                               ).scale(1),
-                              options: const LinkifyOptions(humanize: false),
+                              options: const LinkifyOptions(humanize: false, looseUrl: true, defaultToHttps: true),
                               linkStyle: const TextStyle(
                                 color: Colors.blueAccent,
                                 decorationColor: Colors.blueAccent,

@@ -172,7 +172,11 @@ class HtmlMessage extends StatelessWidget {
     final spans = <InlineSpan>[];
     for (final element in linkify(
       text,
-      options: const LinkifyOptions(humanize: false),
+      options: const LinkifyOptions(
+        humanize: false,
+        looseUrl: true,
+        defaultToHttps: true,
+      ),
     )) {
       final link = element is LinkableElement ? element : null;
       final recognizer = link == null
@@ -234,7 +238,11 @@ class HtmlMessage extends StatelessWidget {
       if (highlightTerms.isNotEmpty) return _highlightedText(text);
       return LinkifySpan(
         text: text,
-        options: const LinkifyOptions(humanize: false),
+        options: const LinkifyOptions(
+          humanize: false,
+          looseUrl: true,
+          defaultToHttps: true,
+        ),
         linkStyle: linkStyle,
         onOpen: onOpen,
       );

@@ -343,20 +343,10 @@ class ChatView extends StatelessWidget {
                           ),
                         // LJ fork: phone call to the contact, from any of
                         // its merged chats that knows the number.
-                        if ([
-                                  controller.room,
-                                  ...controller.room.client.mergedWith(
-                                    controller.room.id,
-                                  ),
-                                ]
-                                .map(
-                                  (r) => r.client.dialableNumberFor(
-                                    r.directChatMatrixID,
-                                  ),
-                                )
-                                .nonNulls
-                                .firstOrNull
-                            case final number?)
+                        // On phones a merged chat's "Reply via" pill needs the
+                        // room: Call moves into its menu there.
+                        if (_callNumber(controller) case final number?
+                            when !_callInPill(context, controller))
                           IconButton(
                             tooltip: 'Call ${formatPhoneNumber(number)}',
                             icon: const Icon(Icons.phone_outlined),
@@ -374,6 +364,11 @@ class ChatView extends StatelessWidget {
                                   controller.room,
                                 )) {
                                   controller.reloadMergedTimelines();
+                                }
+                              } else if (roomId == 'tel') {
+                                final number = _callNumber(controller);
+                                if (number != null) {
+                                  launchUrl(Uri(scheme: 'tel', path: number));
                                 }
                               } else if (roomId != controller.room.id) {
                                 context.go('/rooms/$roomId');
@@ -395,6 +390,20 @@ class ChatView extends StatelessWidget {
                                   ),
                                 ),
                               const PopupMenuDivider(),
+                              if (_callInPill(context, controller))
+                                if (_callNumber(controller) case final number?)
+                                  PopupMenuItem(
+                                    value: 'tel',
+                                    child: Row(
+                                      children: [
+                                        const Icon(Icons.phone_outlined),
+                                        const SizedBox(width: 12),
+                                        Text(
+                                          'Call ${formatPhoneNumber(number)}',
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                               // '' = edit, not a room.
                               const PopupMenuItem(
                                 value: '',
@@ -418,9 +427,13 @@ class ChatView extends StatelessWidget {
                                 mainAxisSize: .min,
                                 children: [
                                   Text(
-                                    controller.room.bridgeProtocolName ??
-                                        controller.room
-                                            .getLocalizedDisplayname(),
+                                    FluffyThemes.isColumnMode(context)
+                                        ? controller.room.bridgeProtocolName ??
+                                              controller.room
+                                                  .getLocalizedDisplayname()
+                                        : _shortNetwork(
+                                            controller.room.bridgeProtocolName,
+                                          ),
                                     style: TextStyle(
                                       fontSize: 13,
                                       color: theme.colorScheme.onSurfaceVariant,
@@ -759,4 +772,23 @@ class ChatView extends StatelessWidget {
       ),
     );
   }
+}
+
+/// LJ fork: the contact's phone number, from any of its merged chats.
+String? _callNumber(ChatController controller) =>
+    [controller.room, ...controller.room.client.mergedWith(controller.room.id)]
+        .map((r) => r.client.dialableNumberFor(r.directChatMatrixID))
+        .nonNulls
+        .firstOrNull;
+
+bool _callInPill(BuildContext context, ChatController controller) =>
+    controller.mergedTimelines.isNotEmpty &&
+    !FluffyThemes.isColumnMode(context);
+
+/// LJ fork: a short network name for the phone header: "Google Messages
+/// (SMS)" → "SMS", "Facebook Messenger" → "Facebook".
+String _shortNetwork(String? name) {
+  if (name == null) return 'Chat';
+  final paren = RegExp(r'\(([^)]{1,6})\)').firstMatch(name)?.group(1);
+  return paren ?? name.split(' ').first;
 }

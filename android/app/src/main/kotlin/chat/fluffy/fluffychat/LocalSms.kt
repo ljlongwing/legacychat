@@ -86,8 +86,28 @@ object LocalSms {
                         else @Suppress("DEPRECATION") SmsManager.getDefault()
                         val parts = sms.divideMessage(call.argument<String>("body")!!)
                         sms.sendMultipartTextMessage(call.argument<String>("address")!!, null, parts, null, null)
+                        if (DefaultSms.isDefault(app)) {
+                            val now = System.currentTimeMillis()
+                            DefaultSms.saveSms(app, android.provider.Telephony.Sms.MESSAGE_TYPE_SENT,
+                                call.argument<String>("address")!!, call.argument<String>("body")!!, now, now, -1)
+                        }
                         result.success(true)
                     }
+                    // Default texting app (optional, per phone).
+                    "isDefaultSms" -> result.success(DefaultSms.isDefault(app))
+                    "requestDefaultSms" -> {
+                        val i = DefaultSms.requestIntent(app)
+                        val a = activity
+                        if (i != null && a != null) a.startActivityForResult(i, 4720)
+                        result.success(i != null && a != null)
+                    }
+                    "defaultAppsSettings" -> {
+                        (activity ?: app).startActivity(Intent(android.provider.Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        result.success(true)
+                    }
+                    // A number from an sms: link, waiting for the app to open its chat.
+                    "takeCompose" -> result.success(pendingCompose.also { pendingCompose = null })
                     else -> result.notImplemented()
                 }
             } catch (e: Exception) {
@@ -98,6 +118,13 @@ object LocalSms {
     }
 
     private var channel: MethodChannel? = null
+    @Volatile private var pendingCompose: String? = null
+
+    /** An sms: link asked for [number]'s chat; the app takes it when ready. */
+    fun compose(number: String) {
+        pendingCompose = number
+        main.post { channel?.invokeMethod("compose", null) }
+    }
 
     // Started on the first query, so it also works right after permission is granted.
     private fun ensureObserver(app: Context) {
@@ -208,9 +235,13 @@ object LocalSms {
 class LocalSmsReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
-        if (!prefs.getBoolean("flutter.io.github.ljlongwing.offline_sms", false)) return
+        // As the default texting app nothing else notifies: always when offline,
+        // and always when Texts isn't connected (no Matrix notification then).
+        val asDefault = DefaultSms.isDefault(context)
+        if (!asDefault && !prefs.getBoolean("flutter.io.github.ljlongwing.offline_sms", false)) return
         if (!prefs.getBoolean("flutter.io.github.ljlongwing.device_notifications", true)) return
-        if (LocalSms.isOnline(context)) return
+        val textsOn = PhoneSms.prefs(context).getBoolean("enabled", false)
+        if (LocalSms.isOnline(context) && !(asDefault && !textsOn)) return
         when (intent.action) {
             Telephony.Sms.Intents.SMS_RECEIVED_ACTION -> {
                 val msgs = Telephony.Sms.Intents.getMessagesFromIntent(intent) ?: return

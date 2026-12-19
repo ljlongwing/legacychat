@@ -226,7 +226,11 @@ class PublicRoomDialog extends StatelessWidget {
                               context,
                             ).scale(1),
                             textAlign: .start,
-                            options: const LinkifyOptions(humanize: false),
+                            options: const LinkifyOptions(
+                              humanize: false,
+                              looseUrl: true,
+                              defaultToHttps: true,
+                            ),
                             style: TextStyle(
                               color: theme.colorScheme.onSurface,
                             ),

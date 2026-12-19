@@ -168,7 +168,7 @@ class SettingsHomeserverView extends StatelessWidget {
                           textScaleFactor: MediaQuery.textScalerOf(
                             context,
                           ).scale(1),
-                          options: const LinkifyOptions(humanize: false),
+                          options: const LinkifyOptions(humanize: false, looseUrl: true, defaultToHttps: true),
                           linkStyle: TextStyle(
                             color: theme.colorScheme.primary,
                             decorationColor: theme.colorScheme.primary,
@@ -229,7 +229,7 @@ class SettingsHomeserverView extends StatelessWidget {
                           textScaleFactor: MediaQuery.textScalerOf(
                             context,
                           ).scale(1),
-                          options: const LinkifyOptions(humanize: false),
+                          options: const LinkifyOptions(humanize: false, looseUrl: true, defaultToHttps: true),
                           linkStyle: TextStyle(
                             color: theme.colorScheme.primary,
                             decorationColor: theme.colorScheme.primary,
@@ -248,7 +248,7 @@ class SettingsHomeserverView extends StatelessWidget {
                             textScaleFactor: MediaQuery.textScalerOf(
                               context,
                             ).scale(1),
-                            options: const LinkifyOptions(humanize: false),
+                            options: const LinkifyOptions(humanize: false, looseUrl: true, defaultToHttps: true),
                             linkStyle: TextStyle(
                               color: theme.colorScheme.primary,
                               decorationColor: theme.colorScheme.primary,

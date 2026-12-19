@@ -529,7 +529,11 @@ class AudioPlayerState extends State<AudioPlayerWidget> {
                           color: widget.color,
                           fontSize: widget.fontSize,
                         ),
-                        options: const LinkifyOptions(humanize: false),
+                        options: const LinkifyOptions(
+                          humanize: false,
+                          looseUrl: true,
+                          defaultToHttps: true,
+                        ),
                         linkStyle: TextStyle(
                           color: widget.linkColor,
                           fontSize: widget.fontSize,

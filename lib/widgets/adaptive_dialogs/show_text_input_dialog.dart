@@ -69,7 +69,11 @@ Future<String?> showTextInputDialog({
                     color: Theme.of(context).colorScheme.primary,
                     decorationColor: Theme.of(context).colorScheme.primary,
                   ),
-                  options: const LinkifyOptions(humanize: false),
+                  options: const LinkifyOptions(
+                    humanize: false,
+                    looseUrl: true,
+                    defaultToHttps: true,
+                  ),
                   onOpen: (url) => UrlLauncher(context, url.url).launchUrl(),
                 ),
               const SizedBox(height: 16),

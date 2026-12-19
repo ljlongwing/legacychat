@@ -129,13 +129,35 @@ abstract class LocalSms {
   static bool get supported => PlatformInfos.isAndroid;
   static bool get enabled => supported && AppSettings.offlineSms.value;
 
-  static void _listen() {
-    if (_listening) return;
+  /// Bumped when an sms: link ("Message" in Contacts) wants a chat opened;
+  /// get its number with [takeCompose].
+  static final composeRequests = ValueNotifier<int>(0);
+
+  static void listen() {
+    if (_listening || !supported) return;
     _listening = true;
     _channel.setMethodCallHandler((call) async {
       if (call.method == 'changed') changes.value++;
+      if (call.method == 'compose') composeRequests.value++;
     });
   }
+
+  static void _listen() => listen();
+
+  static Future<String?> takeCompose() async =>
+      supported ? _channel.invokeMethod<String>('takeCompose') : null;
+
+  /// Whether LegacyChat is this phone's default texting app.
+  static Future<bool> isDefaultSms() async =>
+      supported && await _channel.invokeMethod<bool>('isDefaultSms') == true;
+
+  /// Shows Android's prompt to make LegacyChat the texting app.
+  static Future<void> requestDefaultSms() =>
+      _channel.invokeMethod('requestDefaultSms');
+
+  /// Android's Default apps screen (to pick another texting app).
+  static Future<void> defaultAppsSettings() =>
+      _channel.invokeMethod('defaultAppsSettings');
 
   static Future<bool> hasPermissions() async =>
       supported && await _channel.invokeMethod<bool>('hasPermissions') == true;

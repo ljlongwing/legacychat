@@ -8,6 +8,7 @@ import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/pages/connect_networks/bridge_api.dart';
 import 'package:fluffychat/pages/connect_networks/cookie_login_page.dart';
 import 'package:fluffychat/pages/connect_networks/remote_signin_page.dart';
+import 'package:fluffychat/utils/local_sms.dart';
 import 'package:fluffychat/utils/phone_sms_bridge.dart';
 import 'package:fluffychat/utils/transcribe.dart' show signinAvailable;
 import 'package:fluffychat/widgets/adaptive_dialogs/show_modal_action_popup.dart';
@@ -310,12 +311,23 @@ class _ConnectNetworksState extends State<ConnectNetworks> {
   }
 
   Future<void> _manage(_Bridge b, Map login) async {
+    final texts =
+        b.api.name == PhoneSmsBridge.bridgeName && PhoneSmsBridge.supported;
+    final isDefault = texts && await LocalSms.isDefaultSms();
+    if (!mounted) return;
     final action = await showModalActionPopup<String>(
       context: context,
       title: '${b.displayName}: ${login['name']}',
       cancelLabel: 'Cancel',
       actions: [
         AdaptiveModalAction(label: 'Reconnect', value: 'reconnect'),
+        if (texts)
+          AdaptiveModalAction(
+            label: isDefault
+                ? 'Choose another texting app'
+                : "Make LegacyChat this phone's texting app",
+            value: 'default',
+          ),
         if (_networkHelp.containsKey(b.api.name))
           AdaptiveModalAction(label: 'Help', value: 'help'),
         AdaptiveModalAction(
@@ -328,6 +340,25 @@ class _ConnectNetworksState extends State<ConnectNetworks> {
     if (!mounted) return;
     if (action == 'reconnect') return _connect(b, loginId: '${login['id']}');
     if (action == 'help') return _showNetworkHelp(context, b);
+    if (action == 'default') {
+      if (isDefault) return LocalSms.defaultAppsSettings();
+      final sure = await showOkCancelAlertDialog(
+        context: context,
+        title: "Make LegacyChat this phone's texting app?",
+        message:
+            'LegacyChat then receives and sends this phone\'s texts itself, '
+            'and your current texting app (Google Messages, NextSMS…) stops '
+            'getting new ones.\n\nRCS is off on this phone while LegacyChat '
+            'is the texting app: no typing dots or read receipts from RCS, '
+            'and photos go as regular picture messages (smaller).\n\n'
+            'To switch back: open this menu again, or Android Settings → '
+            'Apps → Default apps → SMS app.',
+        okLabel: 'Continue',
+        cancelLabel: 'Cancel',
+      );
+      if (sure == OkCancelResult.ok) await LocalSms.requestDefaultSms();
+      return;
+    }
     if (action != 'logout') return;
     final sure = await showOkCancelAlertDialog(
       context: context,

@@ -17,15 +17,18 @@ import 'package:fluffychat/pages/chat/send_later_dialog.dart';
 import 'package:fluffychat/pages/chat_list/chat_list_view.dart';
 import 'package:fluffychat/pages/chat_list/edit_merged_contact_dialog.dart';
 import 'package:fluffychat/pages/chat_list/merge_contacts_dialog.dart';
+import 'package:fluffychat/pages/new_private_chat/network_search.dart';
 import 'package:fluffychat/utils/bridge_chat_actions.dart';
 import 'package:fluffychat/utils/chat_reminders.dart';
 import 'package:fluffychat/utils/custom_chat_avatar.dart';
 import 'package:fluffychat/utils/error_reporter.dart';
 import 'package:fluffychat/utils/file_selector.dart';
+import 'package:fluffychat/utils/local_sms.dart';
 import 'package:fluffychat/utils/localized_exception_extension.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/merged_contacts.dart';
 import 'package:fluffychat/utils/open_log.dart';
+import 'package:fluffychat/utils/phone_sms_bridge.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/read_aloud.dart';
 import 'package:fluffychat/utils/room_bridge_extension.dart';
@@ -513,6 +516,33 @@ class ChatListController extends State<ChatList>
     );
   }
 
+  /// LJ fork: an sms: link ("Message" in Contacts) opens that number's
+  /// texts chat, creating it on the Texts network if needed.
+  Future<void> _openComposeChat() async {
+    final number = await LocalSms.takeCompose();
+    if (number == null || !mounted) return;
+    final client = Matrix.of(context).client;
+    final result = await showFutureLoadingDialog(
+      context: context,
+      future: () async {
+        final texts = (await ChatNetwork.load(
+          client,
+        )).firstWhereOrNull((n) => n.api.name == PhoneSmsBridge.bridgeName);
+        if (texts == null) {
+          throw Exception('Connect Texts first (Settings → Networks)');
+        }
+        return NetworkHit(
+          texts,
+          name: number,
+          detail: '',
+          id: number,
+        ).openDm(client);
+      },
+    );
+    final roomId = result.result;
+    if (roomId != null && mounted) context.go('/rooms/$roomId');
+  }
+
   void _initReceiveSharingIntent() {
     if (!PlatformInfos.isMobile) return;
 
@@ -559,6 +589,11 @@ class ChatListController extends State<ChatList>
   @override
   void initState() {
     _initReceiveSharingIntent();
+    if (LocalSms.supported) {
+      LocalSms.listen();
+      LocalSms.composeRequests.addListener(_openComposeChat);
+      _openComposeChat();
+    }
     HardwareKeyboard.instance.addHandler(_onShortcut);
 
     scrollController.addListener(_onScroll);
@@ -630,6 +665,7 @@ class ChatListController extends State<ChatList>
 
   @override
   void dispose() {
+    LocalSms.composeRequests.removeListener(_openComposeChat);
     HardwareKeyboard.instance.removeHandler(_onShortcut);
     _intentDataStreamSubscription?.cancel();
     _intentFileStreamSubscription?.cancel();

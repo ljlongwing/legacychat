@@ -184,7 +184,11 @@ class UserDialog extends StatelessWidget {
                           context,
                         ).scale(1),
                         textAlign: TextAlign.start,
-                        options: const LinkifyOptions(humanize: false),
+                        options: const LinkifyOptions(
+                          humanize: false,
+                          looseUrl: true,
+                          defaultToHttps: true,
+                        ),
                         style: TextStyle(color: theme.colorScheme.onSurface),
                         linkStyle: TextStyle(
                           color: theme.colorScheme.primary,
