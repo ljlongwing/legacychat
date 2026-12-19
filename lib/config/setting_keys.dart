@@ -50,6 +50,8 @@ enum AppSettings<T> {
   // LJ fork: chat list row separation: a thin line, and/or every other row shaded.
   rowDividers<bool>('io.github.ljlongwing.row_dividers', true),
   rowShading<bool>('io.github.ljlongwing.row_shading', false),
+  // LJ fork: newest-message bubble over pinned chats; off = bold name + dot only.
+  pinnedPreview<bool>('io.github.ljlongwing.pinned_preview', true),
   // LJ fork: per-device notification switch (local only; push rules stay account-wide).
   deviceNotifications<bool>('io.github.ljlongwing.device_notifications', true),
   // LJ fork: per-device quiet hours, minutes after midnight, -1 = off.

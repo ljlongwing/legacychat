@@ -33,7 +33,8 @@ Messages (one-to-one). Your own tags appear here too.
 **Search.** Searches chat names in your inbox and archive. With private message
 search turned on (Settings → Chat), it also finds words inside messages.
 
-**Pinned chats** show as a row of pictures at the top. Drag to reorder.
+**Pinned chats** show as a row of pictures at the top. Drag to reorder. A new
+message shows as a bubble over the picture (turn that off in Settings → Appearance).
 
 **Swipe a chat** (on phones):
 - Swipe right: **Call** (when the contact has a phone number), **Mute/Unmute**,
@@ -170,6 +171,8 @@ straight from the phone.
 **App icon** color (Android), and:
 - **Line between chats**: a thin line between rows in the chat list (on by default)
 - **Shade every other chat**: alternate row backgrounds (off by default)
+- **Message preview on pinned chats**: the bubble with the newest message over a
+  pinned chat; turn it off to see just a bold name and a dot
 - **Profile picture size**: makes the pictures bigger or smaller everywhere in the
   chat list: rows, pinned chats, folders and the network icons on the left rail
 

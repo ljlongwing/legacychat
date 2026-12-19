@@ -175,7 +175,9 @@ class _PinnedChat extends StatelessWidget {
                     size: avatarSize,
                     presenceUserId: room.directChatMatrixID,
                   ),
-                  if (preview != null && preview.isNotEmpty)
+                  if (AppSettings.pinnedPreview.value &&
+                      preview != null &&
+                      preview.isNotEmpty)
                     Positioned(
                       top: -6,
                       child: Container(

@@ -18,7 +18,22 @@ extension VisibleInGuiExtension on List<Event> {
     // LJ fork: iPhone tapbacks matched to a message show as reactions there.
     final tapbacks = tapbackIndex(this).hidden;
     final hiddenForMe = isEmpty ? const <String>{} : first.room.hiddenForMe;
+    // LJ fork: a bridge's "not bridged" warning goes away once the same
+    // message later reports SUCCESS (networks like Google Messages retry).
+    final latestStatus = <String, Object?>{};
+    for (final e in this) {
+      if (e.type != bridgeSendStatusType) continue;
+      final target = e.relationshipEventId;
+      // Newest first, so the first status seen per message is its latest.
+      if (target != null) {
+        latestStatus.putIfAbsent(target, () => e.content['status']);
+      }
+    }
     return where((event) {
+      if (latestStatus.isNotEmpty &&
+          _isRecoveredBridgeError(event, latestStatus)) {
+        return false;
+      }
       if (tapbacks.contains(event.eventId)) return false;
       if (hiddenForMe.contains(event.eventId)) return false;
       if (threadId != null &&
@@ -34,6 +49,18 @@ extension VisibleInGuiExtension on List<Event> {
       return event.isVisibleInGui || event.eventId == exceptionEventId;
     }).toList();
   }
+}
+
+bool _isRecoveredBridgeError(Event event, Map<String, Object?> latestStatus) {
+  if (event.messageType != MessageTypes.Notice ||
+      !event.body.contains('Your message was not bridged')) {
+    return false;
+  }
+  final target = event.content
+      .tryGetMap<String, Object?>('m.relates_to')
+      ?.tryGetMap<String, Object?>('m.in_reply_to')
+      ?.tryGet<String>('event_id');
+  return target != null && latestStatus[target] == 'SUCCESS';
 }
 
 extension IsStateExtension on Event {

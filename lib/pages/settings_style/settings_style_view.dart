@@ -360,6 +360,11 @@ class SettingsStyleView extends StatelessWidget {
               setting: AppSettings.rowDividers,
             ),
             SettingsSwitchListTile.adaptive(
+              title: 'Message preview on pinned chats',
+              subtitle: 'Off: unread pinned chats show a bold name and a dot',
+              setting: AppSettings.pinnedPreview,
+            ),
+            SettingsSwitchListTile.adaptive(
               title: 'Shade every other chat',
               subtitle: 'Alternate row backgrounds in the chat list',
               setting: AppSettings.rowShading,
