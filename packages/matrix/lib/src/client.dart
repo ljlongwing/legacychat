@@ -3367,6 +3367,28 @@ class Client extends MatrixApi {
           break;
         }
 
+        // LJ fork: a bridge's "not bridged" warning is the preview, and the
+        // network then delivers the message after all (Google Messages
+        // retries): show the message again instead of the stale warning.
+        if (event.type == 'com.beeper.message_send_status') {
+          final last = room.lastEvent;
+          final target = event.relationshipEventId;
+          if (event.content['status'] == 'SUCCESS' &&
+              target != null &&
+              last != null &&
+              last.messageType == MessageTypes.Notice &&
+              last.body.contains('Your message was not bridged') &&
+              last.content
+                      .tryGetMap<String, Object?>('m.relates_to')
+                      ?.tryGetMap<String, Object?>('m.in_reply_to')
+                      ?.tryGet<String>('event_id') ==
+                  target) {
+            room.lastEvent =
+                await database.getEventById(target, room) ?? room.lastEvent;
+          }
+          break;
+        }
+
         // Is this event of an important type for the last event?
         if (!roomPreviewLastEvents.contains(event.type)) break;
 

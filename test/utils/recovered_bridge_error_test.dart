@@ -13,11 +13,12 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
   late Room room;
+  late Client client;
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
     SharedPreferences.setMockInitialValues({});
     await AppSettings.init(loadWebConfigFile: false);
-    final client = Client(
+    client = Client(
       'test',
       database: await MatrixSdkDatabase.init(
         'test',
@@ -72,4 +73,50 @@ void main() {
       contains('n'),
     );
   });
+
+  test(
+    'chat-list preview drops the warning once the message succeeds',
+    () async {
+      Map<String, Object?> raw(
+        String id,
+        String type,
+        Map<String, Object?> c,
+        int ts,
+      ) => {
+        'event_id': id,
+        'type': type,
+        'content': c,
+        'sender': '@gmessagesbot:x',
+        'origin_server_ts': ts,
+      };
+      Future<void> sync(List<Map<String, Object?>> events) => client.handleSync(
+        SyncUpdate.fromJson({
+          'next_batch': 'x',
+          'rooms': {
+            'join': {
+              '!p:x': {
+                'timeline': {'events': events},
+              },
+            },
+          },
+        }),
+      );
+      await sync([
+        raw(r'$video', 'm.room.message', {
+          'msgtype': 'm.text',
+          'body': 'hi',
+        }, 1),
+        raw(r'$n', 'm.room.message', notice, 2),
+      ]);
+      final r = client.getRoomById('!p:x')!;
+      expect(r.lastEvent?.eventId, r'$n');
+      await sync([
+        raw(r'$s', 'com.beeper.message_send_status', {
+          'status': 'SUCCESS',
+          'm.relates_to': {'rel_type': 'm.reference', 'event_id': r'$video'},
+        }, 3),
+      ]);
+      expect(r.lastEvent?.eventId, r'$video');
+    },
+  );
 }
