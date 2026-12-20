@@ -297,6 +297,7 @@ class PrivateSearch {
                 sender: e.senderId,
                 snippet: SearchTokens.snippet(text, words),
                 time: e.originServerTs,
+                hasLink: looksLikeLink(text),
               );
             } catch (_) {
               return null;

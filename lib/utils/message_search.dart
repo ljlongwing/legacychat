@@ -6,20 +6,30 @@ import 'package:matrix/matrix.dart';
 class MessageSearchHit {
   final String roomId, eventId, sender, snippet;
   final DateTime time;
+
+  /// LJ fork: for the "Has link" search filter (the snippet may cut it off).
+  final bool hasLink;
   MessageSearchHit({
     required this.roomId,
     required this.eventId,
     required this.sender,
     required this.snippet,
     required this.time,
+    this.hasLink = false,
   });
 }
+
+final _link = RegExp(
+  r'https?://|www\.|\b[\w-]+\.(com|net|org|io|co|us|me|app|gov|edu|ly)\b',
+  caseSensitive: false,
+);
+bool looksLikeLink(String text) => _link.hasMatch(text);
 
 /// Empty list on any failure: message search is a bonus, never an error.
 Future<List<MessageSearchHit>> searchMessages(
   Client client,
   String query, {
-  int limit = 30,
+  int limit = 60,
 }) => PrivateSearch.of(client).search(query, limit: limit);
 
 /// Matches are marked as [[word]]; turn them into bold spans.

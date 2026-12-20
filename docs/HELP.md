@@ -31,7 +31,9 @@ chats, Unread, Waiting on me (chats where the other person spoke last), Groups a
 Messages (one-to-one). Your own tags appear here too.
 
 **Search.** Searches chat names in your inbox and archive. With private message
-search turned on (Settings → Chat), it also finds words inside messages.
+search turned on (Settings → Chat), it also finds words inside messages. Narrow
+the message results with the chips above them: **Has link**, **When** (past week,
+month or year), **Network** and **From** (who sent it).
 
 **Pinned chats** show as a row of pictures at the top. Drag to reorder. A new
 message shows as a bubble over the picture (turn that off in Settings → Appearance).
