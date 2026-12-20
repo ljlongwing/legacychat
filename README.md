@@ -30,7 +30,7 @@ project.
 **Bridged networks**
 - Merged contacts: one chat per person across networks, with a reply-via picker and
   an editor to add, remove and rename
-- Contact card for any 1:1 chat: networks, phone number, last message, a synced note
+- Edit contact for any 1:1 chat: networks, phone number, last message, a synced note
 - Sent / delivered / read ticks for bridged messages, with who read it
 - Network badges, phone numbers for SMS contacts, iPhone tapbacks as reactions
 - Bridge connection problems shown on the chat list

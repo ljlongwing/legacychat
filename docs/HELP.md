@@ -48,7 +48,7 @@ message shows as a bubble over the picture (turn that off in Settings → Appear
 - **Remind me…**: keeps the chat where it is and notifies you at a time you pick
 - **Add tag / Remove tag**: your own labels, e.g. "Banks" or "Family"
 - **Add to space**: Matrix spaces, shown on the left rail
-- **Merge with…** and **Contact card…**: see [Merged contacts](#merged-contacts)
+- **Merge with…** and **Edit contact…**: see [Merged contacts](#merged-contacts)
 - **Choose image… / Reset image**: your own picture for that chat
 - **Block** (just this chat, or on the network), **Delete on <network>**, **Leave**
 - On Android: **Read aloud**, and read new messages in this chat aloud automatically
@@ -104,8 +104,8 @@ Folders are saved to your account, so all your devices show the same ones.
 - **GIFs**: the GIF tab in the emoji panel.
 - **Links** are recognized even without "http", and show a preview card.
 - **Ticks**: sent, delivered and read, for networks that report it. Tap for who read it.
-- **Call**: in a one-to-one chat with a phone number, the phone icon (or the network
-  menu on a phone screen) calls them with your phone's normal dialer.
+- **Call**: in a one-to-one chat with a phone number, the phone icon at the top
+  calls them with your phone's normal dialer.
 - **Network pill**: in a merged chat, the pill at the top shows which network your
   reply goes out on. Tap to choose another.
 
@@ -116,7 +116,7 @@ One person often reaches you on several networks. Merging shows them as one chat
 - Long-press a chat → **Merge with…** and pick their other chats.
 - Messages from all of them appear in one timeline. Replies go out on the network in
   the pill at the top of the chat.
-- **Contact card…** (long-press the chat, or the ⋮ menu inside it) shows their networks, phone number, last message and a note
+- **Edit contact…** (long-press the chat, or the ⋮ menu inside it) shows their networks, phone number, last message and a note
   that syncs between your devices. Edit the merge from there (add, remove, rename).
 - Only merge chats with the same person. To group different people (banks,
   stores…), use a [tag folder](#folders-security-codes-and-your-own-tags).

@@ -995,7 +995,7 @@ class ChatListController extends State<ChatList>
                 children: [
                   Icon(Icons.contact_page_outlined),
                   SizedBox(width: 12),
-                  Text('Contact card…'),
+                  Text('Edit contact…'),
                 ],
               ),
             ),

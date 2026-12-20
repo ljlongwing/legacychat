@@ -36,7 +36,7 @@ class ChatSettingsPopupMenu extends StatefulWidget {
   final bool displayChatDetails;
   final VoidCallback? onReadUnreadAloud;
 
-  /// LJ fork: opens the merged-contact card (name, add/remove chats).
+  /// LJ fork: opens Edit contact (name, add/remove chats).
   final VoidCallback? onContactCard;
 
   const ChatSettingsPopupMenu(
@@ -162,7 +162,7 @@ class ChatSettingsPopupMenuState extends State<ChatSettingsPopupMenu> {
               _item(
                 ChatPopupMenuActions.contactCard,
                 Icons.contacts_outlined,
-                'Contact card…',
+                'Edit contact…',
               ),
             if (widget.displayChatDetails && widget.room.membership == .join)
               PopupMenuItem<ChatPopupMenuActions>(

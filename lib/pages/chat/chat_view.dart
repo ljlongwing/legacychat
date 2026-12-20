@@ -343,10 +343,7 @@ class ChatView extends StatelessWidget {
                           ),
                         // LJ fork: phone call to the contact, from any of
                         // its merged chats that knows the number.
-                        // On phones a merged chat's "Reply via" pill needs the
-                        // room: Call moves into its menu there.
-                        if (_callNumber(controller) case final number?
-                            when !_callInPill(context, controller))
+                        if (_callNumber(controller) case final number?)
                           IconButton(
                             tooltip: 'Call ${formatPhoneNumber(number)}',
                             icon: const Icon(Icons.phone_outlined),
@@ -357,20 +354,8 @@ class ChatView extends StatelessWidget {
                         if (controller.mergedTimelines.isNotEmpty)
                           PopupMenuButton<String>(
                             tooltip: 'Reply via',
-                            onSelected: (roomId) async {
-                              if (roomId == '') {
-                                if (await showEditMergedContactDialog(
-                                  context,
-                                  controller.room,
-                                )) {
-                                  controller.reloadMergedTimelines();
-                                }
-                              } else if (roomId == 'tel') {
-                                final number = _callNumber(controller);
-                                if (number != null) {
-                                  launchUrl(Uri(scheme: 'tel', path: number));
-                                }
-                              } else if (roomId != controller.room.id) {
+                            onSelected: (roomId) {
+                              if (roomId != controller.room.id) {
                                 context.go('/rooms/$roomId');
                               }
                             },
@@ -389,26 +374,6 @@ class ChatView extends StatelessWidget {
                                         r.getLocalizedDisplayname(),
                                   ),
                                 ),
-                              const PopupMenuDivider(),
-                              if (_callInPill(context, controller))
-                                if (_callNumber(controller) case final number?)
-                                  PopupMenuItem(
-                                    value: 'tel',
-                                    child: Row(
-                                      children: [
-                                        const Icon(Icons.phone_outlined),
-                                        const SizedBox(width: 12),
-                                        Text(
-                                          'Call ${formatPhoneNumber(number)}',
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                              // '' = edit, not a room.
-                              const PopupMenuItem(
-                                value: '',
-                                child: Text('Contact card…'),
-                              ),
                             ],
                             child: Container(
                               height: 30,
@@ -788,10 +753,6 @@ String? _callNumber(ChatController controller) =>
         .map((r) => r.client.dialableNumberFor(r.directChatMatrixID))
         .nonNulls
         .firstOrNull;
-
-bool _callInPill(BuildContext context, ChatController controller) =>
-    controller.mergedTimelines.isNotEmpty &&
-    !FluffyThemes.isColumnMode(context);
 
 /// LJ fork: a short network name for the phone header: "Google Messages
 /// (SMS)" → "SMS", "Facebook Messenger" → "Facebook".
