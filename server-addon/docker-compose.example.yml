@@ -17,6 +17,11 @@ services:
       # Optional: in-app "Connect a network" for your mautrix bridges (each needs
       # provisioning.allow_matrix_auth: true). name=appservice address, comma-separated.
       # BRIDGES: whatsapp=http://whatsapp:29318,telegram=http://telegram:29317
+      # Optional: sign-in browser for networks that sign in with a web page
+      # (LinkedIn, Slack, Google…) from the web version of LegacyChat; needs the
+      # signin-browser and signin-socat services below.
+      # SIGNIN_VIEW: http://signin-browser:3000
+      # SIGNIN_CDP: signin-browser:9223
     ports:
       - "8089:8089"   # or only expose it to your reverse proxy's network
 
@@ -25,3 +30,30 @@ services:
   #   image: rhasspy/wyoming-whisper
   #   command: --model small-int8 --language en
   #   restart: unless-stopped
+
+  # Optional sign-in browser (SIGNIN_VIEW/SIGNIN_CDP above). Streamed to the
+  # user at /_lj/signin/<session>/view/, so your reverse proxy must pass
+  # WebSockets on /_lj/ (Upgrade/Connection headers, long read timeout).
+  # Each sign-in gets a throwaway browser profile; no volume needed.
+  # signin-browser:
+  #   image: lscr.io/linuxserver/chromium:latest
+  #   restart: unless-stopped
+  #   security_opt:
+  #     - seccomp:unconfined
+  #   shm_size: "1gb"
+  #   environment:
+  #     PUID: 1000
+  #     PGID: 1000
+  #     SUBFOLDER: /_lj/signin/view/
+  #     RESTART_APP: "true"   # relaunch Chromium if it ever exits
+  #     CHROME_CLI: --remote-debugging-port=9222 --remote-allow-origins=* --no-first-run about:blank
+  #
+  # Chromium only listens for DevTools on 127.0.0.1; this exposes it as
+  # signin-browser:9223. After restarting signin-browser, also run
+  # docker compose up -d --force-recreate signin-socat
+  # signin-socat:
+  #   image: alpine/socat
+  #   restart: unless-stopped
+  #   network_mode: "service:signin-browser"
+  #   command: -d TCP-LISTEN:9223,fork,reuseaddr TCP:127.0.0.1:9222
+  #   depends_on: [signin-browser]

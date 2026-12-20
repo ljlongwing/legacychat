@@ -10,6 +10,7 @@ everything that isn't there, so the add-on is never required.
 | **Transcribe** | A Transcribe button on voice messages | a [Wyoming faster-whisper](https://github.com/rhasspy/wyoming-faster-whisper) server (`WHISPER_ADDR`) |
 | **GIF search** | The GIFs tab without each user getting a key | a [KLIPY](https://klipy.com/) API key (`KLIPY_API_KEY`) |
 | **Networks** | Settings → Networks: connect WhatsApp, Telegram, Google Messages… with QR codes, codes and a built-in sign-in page instead of chatting with a bridge bot | [mautrix](https://github.com/mautrix) bridges (bridgev2) with `provisioning.allow_matrix_auth: true` (`BRIDGES`) |
+| **Sign-in browser** | Web version only: networks that sign in with a web page (LinkedIn, Slack, Google…) open it in a browser on the server, streamed into LegacyChat (the apps have their own) | the `signin-browser` and `signin-socat` containers (`SIGNIN_VIEW`, `SIGNIN_CDP`); WebSockets through your reverse proxy on `/_lj/` |
 
 Any user of the homeserver can use it: every request carries the user's own
 Matrix access token, which the add-on checks with the homeserver.
