@@ -19,7 +19,7 @@ jobs:
         with:
           ref: ${{ github.event.release.tag_name || github.ref }}
       - name: Install dependencies
-        run: sudo apt-get update && sudo apt-get install -y curl clang cmake ninja-build pkg-config libgtk-3-dev libblkid-dev liblzma-dev libjsoncpp-dev cmake-data libsecret-1-dev libsecret-1-0 librhash1 libssl-dev libwebkit2gtk-4.1-dev
+        run: sudo apt-get update && sudo apt-get install -y curl clang cmake ninja-build pkg-config libgtk-3-dev libblkid-dev liblzma-dev libjsoncpp-dev cmake-data libsecret-1-dev libsecret-1-0 librhash1 libssl-dev libwebkit2gtk-4.1-dev libwpewebkit-2.0-dev libwpe-1.0-dev libwpebackend-fdo-1.0-dev libepoxy-dev
       - name: Install Flutter
         run: git clone --depth 1 --branch "$(jq -r .flutter .fvmrc)" https://github.com/flutter/flutter.git
       - uses: dtolnay/rust-toolchain@stable
