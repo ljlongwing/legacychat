@@ -54,6 +54,7 @@ class MainActivity : FlutterFragmentActivity() {
                 result.error("no_recognizer", "No speech recognizer on this phone", null)
             }
         }
+        HomeWidget.handle(intent)
         // On the decor view, so the FlutterView keeps its own callback.
         ViewCompat.setWindowInsetsAnimationCallback(
             window.decorView,
@@ -68,6 +69,11 @@ class MainActivity : FlutterFragmentActivity() {
                 }
             },
         )
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        HomeWidget.handle(intent)
     }
 
     override fun onResume() {
@@ -118,6 +124,7 @@ class MainActivity : FlutterFragmentActivity() {
                 PhoneSms.register(context, it)
                 Speaker.register(context, it)
                 Clip.register(context, it)
+                HomeWidget.register(context, it)
                 NotifSettings.register(context, it)
                 AppIcon.register(context, it)
                 QuickReplyPopup.register(context, it)

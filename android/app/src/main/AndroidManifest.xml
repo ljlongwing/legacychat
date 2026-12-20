@@ -301,5 +301,17 @@
         <meta-data android:name="android.content.APP_RESTRICTIONS"
             android:resource="@xml/app_restrictions" />
 
+        <!-- LJ fork: home-screen widget with the pinned chats (HomeWidget.kt). -->
+        <receiver
+            android:name=".ChatsWidget"
+            android:label="LegacyChat pinned chats"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/chats_widget_info" />
+        </receiver>
     </application>
 </manifest>

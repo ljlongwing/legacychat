@@ -22,6 +22,8 @@ import 'package:fluffychat/utils/matrix_live_kit_calls/matrix_live_kit_call.dart
 import 'package:fluffychat/utils/merged_contacts.dart';
 import 'package:fluffychat/utils/phone_numbers.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
+import 'package:fluffychat/utils/pop_out_window.dart'
+    if (dart.library.js_interop) 'package:fluffychat/utils/web_stubs.dart';
 import 'package:fluffychat/utils/room_bridge_extension.dart';
 import 'package:fluffychat/utils/saved_messages.dart';
 import 'package:fluffychat/widgets/chat_settings_popup_menu.dart';
@@ -437,6 +439,9 @@ class ChatView extends StatelessWidget {
                               ? controller.readUnreadAloud
                               : null,
                           onCatchUp: aiAvailable ? controller.catchMeUp : null,
+                          onPopOut: PlatformInfos.isWindows
+                              ? togglePopOut
+                              : null,
                           onContactCard: () async {
                             if (await showEditMergedContactDialog(
                               context,

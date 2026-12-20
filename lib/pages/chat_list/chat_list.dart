@@ -23,6 +23,7 @@ import 'package:fluffychat/utils/chat_reminders.dart';
 import 'package:fluffychat/utils/custom_chat_avatar.dart';
 import 'package:fluffychat/utils/error_reporter.dart';
 import 'package:fluffychat/utils/file_selector.dart';
+import 'package:fluffychat/utils/home_widget.dart';
 import 'package:fluffychat/utils/local_sms.dart';
 import 'package:fluffychat/utils/localized_exception_extension.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
@@ -543,6 +544,14 @@ class ChatListController extends State<ChatList>
     if (roomId != null && mounted) context.go('/rooms/$roomId');
   }
 
+  StreamSubscription? _widgetSub;
+
+  /// LJ fork: a chat tapped on the home-screen widget.
+  Future<void> _openWidgetChat() async {
+    final roomId = await HomeWidget.takeRoom();
+    if (roomId != null && mounted) context.go('/rooms/$roomId');
+  }
+
   void _initReceiveSharingIntent() {
     if (!PlatformInfos.isMobile) return;
 
@@ -594,6 +603,9 @@ class ChatListController extends State<ChatList>
       LocalSms.composeRequests.addListener(_openComposeChat);
       _openComposeChat();
     }
+    _widgetSub = HomeWidget.listen(Matrix.of(context).client);
+    HomeWidget.openRequests.addListener(_openWidgetChat);
+    _openWidgetChat();
     HardwareKeyboard.instance.addHandler(_onShortcut);
 
     scrollController.addListener(_onScroll);
@@ -666,6 +678,8 @@ class ChatListController extends State<ChatList>
   @override
   void dispose() {
     LocalSms.composeRequests.removeListener(_openComposeChat);
+    HomeWidget.openRequests.removeListener(_openWidgetChat);
+    _widgetSub?.cancel();
     HardwareKeyboard.instance.removeHandler(_onShortcut);
     _intentDataStreamSubscription?.cancel();
     _intentFileStreamSubscription?.cancel();

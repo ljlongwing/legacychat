@@ -8,6 +8,8 @@ import 'dart:async';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/bridge_chat_actions.dart';
 import 'package:fluffychat/utils/hidden_messages.dart';
+import 'package:fluffychat/utils/pop_out_window.dart'
+    if (dart.library.js_interop) 'package:fluffychat/utils/web_stubs.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:fluffychat/widgets/future_loading_dialog.dart';
 import 'package:go_router/go_router.dart';
@@ -30,6 +32,7 @@ enum ChatPopupMenuActions {
   deleteOnNetwork,
   contactCard,
   catchUp,
+  popOut,
 }
 
 class ChatSettingsPopupMenu extends StatefulWidget {
@@ -43,11 +46,15 @@ class ChatSettingsPopupMenu extends StatefulWidget {
   /// LJ fork: AI summary of the unread (or recent) messages.
   final VoidCallback? onCatchUp;
 
+  /// LJ fork: Windows: small always-on-top window with just this chat.
+  final VoidCallback? onPopOut;
+
   const ChatSettingsPopupMenu(
     this.room,
     this.displayChatDetails, {
     this.onReadUnreadAloud,
     this.onCatchUp,
+    this.onPopOut,
     this.onContactCard,
     super.key,
   });
@@ -121,6 +128,9 @@ class ChatSettingsPopupMenuState extends State<ChatSettingsPopupMenu> {
               case ChatPopupMenuActions.catchUp:
                 widget.onCatchUp?.call();
                 break;
+              case ChatPopupMenuActions.popOut:
+                widget.onPopOut?.call();
+                break;
               case ChatPopupMenuActions.showHidden:
                 await showFutureLoadingDialog(
                   context: context,
@@ -154,6 +164,14 @@ class ChatSettingsPopupMenuState extends State<ChatSettingsPopupMenu> {
                     ),
                   ],
                 ),
+              ),
+            if (widget.onPopOut != null)
+              _item(
+                ChatPopupMenuActions.popOut,
+                poppedOut.value
+                    ? Icons.open_in_full_outlined
+                    : Icons.picture_in_picture_alt_outlined,
+                poppedOut.value ? 'Back to full size' : 'Pop out',
               ),
             if (widget.onCatchUp != null)
               _item(

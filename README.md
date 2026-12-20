@@ -80,6 +80,7 @@ project.
 **Android**
 - Read messages aloud, or have new messages read aloud automatically; tap the mic to dictate
 - Choose the app icon color (classic, crimson, forest, midnight or purple)
+- Home-screen widget with your pinned chats and the unread count
 
 **Windows**
 - Installer with no admin rights needed, or a no-install zip
@@ -90,6 +91,7 @@ project.
 - AI assistant access (MCP, Windows and Linux): Claude and other AI apps on the same
   computer can list, read and search your chats, and send only if you allow it
 - Keyboard shortcuts: Ctrl+K search, Alt+Up/Down for the next unread chat
+- Pop out: a small always-on-top window with just one chat
 
 **All desktops and Android:** the app tells you when an update is out, and Settings has
 Check for updates.

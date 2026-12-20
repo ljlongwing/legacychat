@@ -18,6 +18,7 @@ Found a problem or have an idea? Use **Settings → Report a problem or idea**, 
 - [Inside a chat](#inside-a-chat)
 - [Merged contacts](#merged-contacts)
 - [Networks](#networks)
+- [Android home-screen widget](#android-home-screen-widget)
 - [Texts (SMS) on Android](#texts-sms-on-android)
 - [Notifications](#notifications)
 - [Settings, page by page](#settings-page-by-page)
@@ -162,6 +163,13 @@ Messenger, Instagram, Signal, Telegram, Discord, Slack, LinkedIn, X, Bluesky and
 - When a network first connects, it copies in recent history. Old messages don't
   notify you or jump chats to the top.
 
+## Android home-screen widget
+
+Long-press your home screen → **Widgets** → **LegacyChat pinned chats**. It shows
+your pinned chats (unread ones bold with a dot) and how many chats are unread. Tap
+a chat to open it, or the title to open LegacyChat. It updates whenever LegacyChat
+syncs. If it says "Open LegacyChat once", do that.
+
 ## Texts (SMS) on Android
 
 **Texts** (in Settings → Networks) relays the texts on your Android phone into
@@ -210,7 +218,9 @@ straight from the phone.
   chat list: rows, pinned chats, folders and the network icons on the left rail
 
 **Chat**:
-- **Security codes folder** (see above)
+- **Security codes folder**, **Hide codes after a day** and **Unknown senders
+  folder** (see [Folders](#folders-security-codes-unknown-senders-and-your-own-tags))
+- **Snippets**: your saved replies (see [Inside a chat](#inside-a-chat))
 - **Show unread message counts**: off shows a bold dot instead
 - **Link previews**, **autoplay images**, **thumbnails**, **formatted messages**
 - **Send on Enter**, **double-tap to react**, **swipe to reply**
@@ -246,6 +256,9 @@ recovery key somewhere safe.
 - Lives in the tray; closing the window keeps it running (if set).
 - **Ctrl+K** searches, **Alt+Up / Alt+Down** jumps to the next unread chat.
 - Spell check with suggestions (right-click the misspelled word).
+- **Pop out** (⋮ menu in a chat): LegacyChat shrinks to a small window with just
+  that chat, kept on top of other windows in the corner where it was. **Back to
+  full size** in the same menu puts it back.
 
 ## Troubleshooting
 
