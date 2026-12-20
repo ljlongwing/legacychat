@@ -145,10 +145,14 @@ func main() {
 		if hasSignin {
 			features = append(features, "signin")
 		}
+		if os.Getenv("OLLAMA_URL") != "" {
+			features = append(features, "ai")
+		}
 		jsonOut(w, map[string]any{"features": features})
 	})
 	mux.HandleFunc("GET /_lj/gifs/{kind}", a.gifsHandler(cache))
 	mux.HandleFunc("POST /_lj/transcribe", a.transcribeHandler(cache))
+	mux.HandleFunc("POST /_lj/ai", a.aiHandler(cache))
 
 	addr := os.Getenv("LISTEN")
 	if addr == "" {

@@ -62,6 +62,8 @@ enum AppSettings<T> {
   quietHoursFrom<int>('io.github.ljlongwing.quiet_hours_from', -1),
   quietHoursTo<int>('io.github.ljlongwing.quiet_hours_to', -1),
   // LJ fork: per-device "only pinned chats notify" (mentions still do).
+  // LJ fork: the user OK'd sending text to the server's AI (ai_assist.dart).
+  aiConsent<bool>('io.github.ljlongwing.ai_consent', false),
   favoritesOnly<bool>('io.github.ljlongwing.favorites_only', false),
   // LJ fork options (Settings → Chat → LegacyChat).
   // Minutes; older messages don't notify (bridge backfill). 0 = notify all.

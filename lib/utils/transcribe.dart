@@ -6,6 +6,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:fluffychat/config/setting_keys.dart';
+import 'package:fluffychat/utils/ai_assist.dart';
 import 'package:fluffychat/utils/private_search/private_search.dart';
 import 'package:flutter/foundation.dart';
 import 'package:matrix/matrix.dart';
@@ -43,6 +44,7 @@ Future<void> probeTranscribe(Client client) async {
         (jsonDecode(utf8.decode(resp.bodyBytes))['features'] as List? ??
         const []);
     transcribeAvailable = features.contains('transcribe');
+    aiAvailable = features.contains('ai');
     _bindex = features.contains('bindex');
     bridgesAvailable.value = features.contains('bridges');
     signinAvailable = features.contains('signin');

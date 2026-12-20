@@ -8,6 +8,7 @@ everything that isn't there, so the add-on is never required.
 |---|---|---|
 | **Private message search** | Search the text of all their messages, encrypted chats included | Postgres |
 | **Transcribe** | A Transcribe button on voice messages | a [Wyoming faster-whisper](https://github.com/rhasspy/wyoming-faster-whisper) server (`WHISPER_ADDR`) |
+| **Catch me up, Translate** | A chat summary with suggested replies; translate a message | an [Ollama](https://ollama.com) server (`OLLAMA_URL`, optional `OLLAMA_MODEL`, default `qwen3.5:9b`) |
 | **GIF search** | The GIFs tab without each user getting a key | a [KLIPY](https://klipy.com/) API key (`KLIPY_API_KEY`) |
 | **Networks** | Settings → Networks: connect WhatsApp, Telegram, Google Messages… with QR codes, codes and a built-in sign-in page instead of chatting with a bridge bot | [mautrix](https://github.com/mautrix) bridges (bridgev2) with `provisioning.allow_matrix_auth: true` (`BRIDGES`) |
 | **Sign-in browser** | Web version only: networks that sign in with a web page (LinkedIn, Slack, Google…) open it in a browser on the server, streamed into LegacyChat (the apps have their own) | the `signin-browser` and `signin-socat` containers (`SIGNIN_VIEW`, `SIGNIN_CDP`); WebSockets through your reverse proxy on `/_lj/` |
@@ -42,6 +43,8 @@ LegacyChat tells users this in Settings.
 
 **Transcribe is not private in the same way:** the voice message's audio is
 sent to the add-on and the Whisper server, so the operator could listen to it.
+The same goes for **Catch me up** and **Translate**: the messages go to the
+Ollama server. Nothing is stored, and LegacyChat asks before the first use.
 
 **Building the index:** desktop apps (Windows, Linux) work through each chat's
 history, newest chats first, and share their position through the add-on, so
@@ -66,7 +69,7 @@ Storage is about 6 KB per indexed message.
    ```
 
    then use [docker-compose.example.yml](docker-compose.example.yml), setting
-   `HOMESERVER_URL`, `DATABASE_URL` and, if wanted, `WHISPER_ADDR`,
+   `HOMESERVER_URL`, `DATABASE_URL` and, if wanted, `WHISPER_ADDR`, `OLLAMA_URL`,
    `KLIPY_API_KEY` and `BRIDGES` (`name=http://bridge:port`, comma-separated:
    each bridge's appservice address as the add-on reaches it). Without Docker: `go build` (Go 1.26+) and install `ffmpeg`
    for Transcribe.

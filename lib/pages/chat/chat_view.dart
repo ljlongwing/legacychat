@@ -17,6 +17,7 @@ import 'package:fluffychat/pages/chat/pinned_events.dart';
 import 'package:fluffychat/pages/chat/reply_display.dart';
 import 'package:fluffychat/pages/chat_list/edit_merged_contact_dialog.dart';
 import 'package:fluffychat/utils/account_config.dart';
+import 'package:fluffychat/utils/ai_assist.dart';
 import 'package:fluffychat/utils/matrix_live_kit_calls/matrix_live_kit_call.dart';
 import 'package:fluffychat/utils/merged_contacts.dart';
 import 'package:fluffychat/utils/phone_numbers.dart';
@@ -256,6 +257,22 @@ class ChatView extends StatelessWidget {
                                   ],
                                 ),
                               ),
+                              if (aiAvailable &&
+                                  controller.selectedEvents.single.body
+                                      .trim()
+                                      .isNotEmpty)
+                                PopupMenuItem(
+                                  onTap: controller.translateSelected,
+                                  value: null,
+                                  child: const Row(
+                                    mainAxisSize: .min,
+                                    children: [
+                                      Icon(Icons.translate_outlined),
+                                      SizedBox(width: 12),
+                                      Text('Translate'),
+                                    ],
+                                  ),
+                                ),
                               if (PlatformInfos.isAndroid)
                                 PopupMenuItem(
                                   onTap: controller.readSelectedAloud,
@@ -419,6 +436,7 @@ class ChatView extends StatelessWidget {
                           onReadUnreadAloud: PlatformInfos.isAndroid
                               ? controller.readUnreadAloud
                               : null,
+                          onCatchUp: aiAvailable ? controller.catchMeUp : null,
                           onContactCard: () async {
                             if (await showEditMergedContactDialog(
                               context,

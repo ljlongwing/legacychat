@@ -59,6 +59,9 @@ project.
 - Link previews, search results that jump to the message and highlight the words
 - GIFs animate in the chat; GIF search tab (KLIPY) in the emoji panel
 - Voice message transcripts (needs the [server add-on](server-addon/README.md))
+- Catch me up: a summary of a long chat with suggested replies, and Translate for any
+  message, from your own server's AI (Ollama, through the add-on)
+- Snippets: type `;name` for a saved reply
 - Messages typed while offline are queued and sent when you're back online
 
 **Networks**
@@ -167,6 +170,7 @@ extra on the server; without it they are hidden:
 |---|---|
 | Private message search (encrypted chats too) | the [LegacyChat server add-on](server-addon/README.md) |
 | Voice message Transcribe | the add-on + a Whisper speech-to-text server |
+| Catch me up (summary + suggested replies), Translate | the add-on + an Ollama server |
 | GIF search without a personal key | the add-on + a KLIPY API key on the server |
 | Settings → Networks (connect bridged accounts) | the add-on + mautrix bridges |
 | Send later | Synapse: `max_event_delay_duration` set (e.g. `365d`) |

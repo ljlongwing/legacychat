@@ -29,6 +29,7 @@ enum ChatPopupMenuActions {
   unblock,
   deleteOnNetwork,
   contactCard,
+  catchUp,
 }
 
 class ChatSettingsPopupMenu extends StatefulWidget {
@@ -39,10 +40,14 @@ class ChatSettingsPopupMenu extends StatefulWidget {
   /// LJ fork: opens Edit contact (name, add/remove chats).
   final VoidCallback? onContactCard;
 
+  /// LJ fork: AI summary of the unread (or recent) messages.
+  final VoidCallback? onCatchUp;
+
   const ChatSettingsPopupMenu(
     this.room,
     this.displayChatDetails, {
     this.onReadUnreadAloud,
+    this.onCatchUp,
     this.onContactCard,
     super.key,
   });
@@ -113,6 +118,9 @@ class ChatSettingsPopupMenuState extends State<ChatSettingsPopupMenu> {
               case ChatPopupMenuActions.contactCard:
                 widget.onContactCard?.call();
                 break;
+              case ChatPopupMenuActions.catchUp:
+                widget.onCatchUp?.call();
+                break;
               case ChatPopupMenuActions.showHidden:
                 await showFutureLoadingDialog(
                   context: context,
@@ -146,6 +154,12 @@ class ChatSettingsPopupMenuState extends State<ChatSettingsPopupMenu> {
                     ),
                   ],
                 ),
+              ),
+            if (widget.onCatchUp != null)
+              _item(
+                ChatPopupMenuActions.catchUp,
+                Icons.auto_awesome_outlined,
+                'Catch me up',
               ),
             if (widget.onReadUnreadAloud != null)
               const PopupMenuItem<ChatPopupMenuActions>(

@@ -12,6 +12,9 @@ services:
       DATABASE_URL: postgres://legacychat:${LEGACYCHAT_DB_PASSWORD}@postgres/legacychat?sslmode=disable
       # Optional: voice message Transcribe (a Wyoming faster-whisper server).
       # WHISPER_ADDR: whisper:10300
+      # Catch me up + Translate: an Ollama server and model.
+      # OLLAMA_URL: http://ollama:11434
+      # OLLAMA_MODEL: qwen3.5:9b
       # Optional: GIF search for all users without their own key.
       # KLIPY_API_KEY: ${KLIPY_API_KEY}
       # Optional: in-app "Connect a network" for your mautrix bridges (each needs

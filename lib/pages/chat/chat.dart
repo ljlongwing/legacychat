@@ -24,6 +24,7 @@ import 'package:fluffychat/pages/chat/trust_user_key_dialog.dart';
 import 'package:fluffychat/pages/chat/utils/web_file_to_x_file.dart';
 import 'package:fluffychat/pages/chat_details/chat_details.dart';
 import 'package:fluffychat/utils/adaptive_bottom_sheet.dart';
+import 'package:fluffychat/utils/ai_assist.dart';
 import 'package:fluffychat/utils/draft_sync.dart';
 import 'package:fluffychat/utils/emoticons.dart';
 import 'package:fluffychat/utils/error_reporter.dart';
@@ -1940,6 +1941,27 @@ class ChatController extends State<ChatPageWithRoom>
         .reversed
         .toList();
     readAloud(unread);
+  }
+
+  /// LJ fork: AI summary of the unread messages, or the last 40 if few are
+  /// unread, with replies that fill the input.
+  void catchMeUp() {
+    final events = visibleEvents(); // newest first
+    final i = readMarkerEventId.isEmpty
+        ? -1
+        : events.indexWhere((e) => e.eventId == readMarkerEventId);
+    final picked = (i < 5 ? events.take(40) : events.take(i.clamp(0, 200)))
+        .toList();
+    showCatchUp(context, room, picked.reversed.toList(), (reply) {
+      sendController.text = reply;
+      onInputBarChanged(reply);
+    });
+  }
+
+  void translateSelected() {
+    final event = selectedEvents.single;
+    clearSelectedEvents();
+    showTranslation(context, event);
   }
 
   void emojiPickerBackspace() {

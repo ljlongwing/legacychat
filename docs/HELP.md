@@ -112,6 +112,15 @@ Folders are saved to your account, so all your devices show the same ones.
   into the saved text. Snippets sync between your devices.
 - **Offline**: messages typed without a connection are sent when you're back.
 - **Voice messages**: hold the mic to record. Tap **Transcribe** to read one.
+- **Catch me up** (⋮ menu): a short summary of what you missed (the unread
+  messages, or the last 40), plus suggested replies. Tap one to put it in the box,
+  then edit or send it.
+- **Translate**: long-press a message → ⋮ → **Translate** into your phone's or
+  PC's language.
+- Catch me up and Translate use your server's AI (needs the
+  [server add-on](../server-addon/README.md) with Ollama). The messages go to your
+  server for that, decrypted; nothing is kept. You're asked once before the first use.
+  The first answer after a while can take up to a minute while the AI starts up.
 - **GIFs**: the GIF tab in the emoji panel.
 - **Links** are recognized even without "http", and show a preview card.
 - **Ticks**: sent, delivered and read, for networks that report it. Tap for who read it.
