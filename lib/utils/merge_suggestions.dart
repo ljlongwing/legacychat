@@ -33,11 +33,8 @@ extension MergeSuggestions on Client {
       accountData[_dismissedType],
     );
     final cached = _cache[this];
-    if (cached != null &&
-        cached.key == key &&
-        DateTime.now().difference(cached.at) < const Duration(minutes: 5)) {
-      return cached.value;
-    }
+    // shortcut: a renamed contact isn't re-checked until chats or merges change.
+    if (cached != null && cached.key == key) return cached.value;
     final value = _computeSuggestions();
     _cache[this] = (key: key, at: DateTime.now(), value: value);
     return value;
