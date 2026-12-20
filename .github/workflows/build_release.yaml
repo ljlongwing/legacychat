@@ -7,6 +7,8 @@ name: Build release
 on:
   push:
     tags: ['v*']
+  # By hand: build everything as artifacts, publish nothing (for testing).
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -63,6 +65,7 @@ jobs:
         run: |
           choco install innosetup -y --no-progress | Out-Null
           $version = "${{ github.ref_name }}".TrimStart('v')
+          if ($version -notmatch '^\d') { $version = '0.0.0-test' }
           $src = "$PWD\build\windows\x64\runner\Release"
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Q /DAppVersion=$version /DSourceDir=$src /DOutputDir=$PWD\out windows\installer\legacychat.iss
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -91,6 +94,7 @@ jobs:
           path: LegacyChat-linux-x64.tar.gz
 
   release:
+    if: github.event_name == 'push'
     needs: [android, windows, linux]
     runs-on: ubuntu-latest
     steps:
