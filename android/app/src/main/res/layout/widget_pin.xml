@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_pin"
+    android:layout_width="64dp"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:gravity="center_horizontal"
+    android:paddingTop="4dp"
+    android:paddingBottom="4dp">
+    <FrameLayout
+        android:layout_width="52dp"
+        android:layout_height="52dp">
+        <ImageView
+            android:id="@+id/widget_pin_image"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:contentDescription="@null" />
+        <TextView
+            android:id="@+id/widget_pin_dot"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:layout_gravity="top|end"
+            android:background="@drawable/widget_dot" />
+    </FrameLayout>
+    <TextView
+        android:id="@+id/widget_pin_name"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:textColor="#EEEEEE"
+        android:textSize="11sp" />
+</LinearLayout>

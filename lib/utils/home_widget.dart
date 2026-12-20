@@ -9,7 +9,9 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:fluffychat/pages/chat_list/pinned_chats_row.dart';
+import 'package:fluffychat/utils/custom_chat_avatar.dart';
 import 'package:fluffychat/utils/merged_contacts.dart';
+import 'package:fluffychat/utils/notification_avatar_extension.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -51,13 +53,19 @@ class HomeWidget {
         [r, ...client.mergedWith(r.id)].any((m) => m.isUnreadOrInvited);
     final pinned = PinnedChatsRow.sortByPinOrder(
       rooms.where((r) => r.isFavourite).toList().collapseMerged(),
-    ).take(10);
+    ).take(20).toList();
+    // Picture files for the pictures widget (cached; the same files
+    // notifications use).
+    final avatars = await Future.wait([
+      for (final r in pinned) client.getIosNotificationAvatar(r.displayAvatar),
+    ]);
     final json = jsonEncode({
       'unread': rooms.collapseMerged().where((r) => r.isUnreadOrInvited).length,
       'chats': [
-        for (final r in pinned)
+        for (final (i, r) in pinned.indexed)
           {
             'id': r.id,
+            'avatar': ?avatars[i],
             'name': r.mergedDisplayname(const MatrixDefaultLocalizations()),
             'unread': unread(r),
           },

@@ -165,10 +165,15 @@ Messenger, Instagram, Signal, Telegram, Discord, Slack, LinkedIn, X, Bluesky and
 
 ## Android home-screen widget
 
-Long-press your home screen → **Widgets** → **LegacyChat pinned chats**. It shows
-your pinned chats (unread ones bold with a dot) and how many chats are unread. Tap
-a chat to open it, or the title to open LegacyChat. It updates whenever LegacyChat
-syncs. If it says "Open LegacyChat once", do that.
+Long-press your home screen → **Widgets** → LegacyChat. There are two:
+
+- **LegacyChat pinned pictures**: your pinned chats' profile pictures in a row, a
+  blue dot on unread ones. Make it wider for more pictures, taller for more rows.
+- **LegacyChat pinned chats**: a list of names (unread ones bold with a dot) and how
+  many chats are unread. Tap the title to open LegacyChat.
+
+Tap a chat to open it. Both update whenever LegacyChat syncs. If one says "Open
+LegacyChat once", do that.
 
 ## Texts (SMS) on Android
 
