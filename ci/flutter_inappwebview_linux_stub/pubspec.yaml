@@ -1,0 +1,14 @@
+# LJ fork: empty stand-in for flutter_inappwebview_linux, used only by the
+# Linux CI build (.github/workflows/linux.yaml). The real one needs WPE WebKit,
+# which Ubuntu doesn't package; the app never opens the built-in browser on
+# Linux (cookie_login_page.dart: Android and Windows only).
+name: flutter_inappwebview_linux
+version: 0.1.0-beta.1
+publish_to: none
+
+environment:
+  sdk: ^3.8.0
+
+dependencies:
+  flutter:
+    sdk: flutter

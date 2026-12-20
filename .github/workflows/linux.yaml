@@ -23,7 +23,9 @@ jobs:
       - name: Install Flutter
         run: git clone --depth 1 --branch "$(jq -r .flutter .fvmrc)" https://github.com/flutter/flutter.git
       - uses: dtolnay/rust-toolchain@stable
-      - run: ./flutter/bin/flutter pub get
+      # flutter_inappwebview_linux needs WPE WebKit, which Ubuntu doesn't
+      # package; Linux never uses the built-in browser, so swap in a stub.
+      - run: ./flutter/bin/flutter pub add 'override:flutter_inappwebview_linux:{"path":"ci/flutter_inappwebview_linux_stub"}'
       - run: ./flutter/bin/flutter build linux --release
       - name: Archive
         run: tar -czf LegacyChat-linux-x64.tar.gz -C build/linux/x64/release/bundle .
