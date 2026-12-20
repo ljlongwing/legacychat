@@ -47,6 +47,10 @@ enum AppSettings<T> {
   // LJ fork: verification-code texts from short codes go in one folder row.
   codesFolder<bool>('io.github.ljlongwing.codes_folder', true),
   notCodeSenders<String>('io.github.ljlongwing.not_code_senders', ''),
+  // LJ fork: codes older than a day leave the chat list (still searchable).
+  hideOldCodes<bool>('io.github.ljlongwing.hide_old_codes', true),
+  // LJ fork: chats from numbers not in contacts share one folder row.
+  unknownFolder<bool>('io.github.ljlongwing.unknown_folder', true),
   // LJ fork: chat list row separation: a thin line, and/or every other row shaded.
   rowDividers<bool>('io.github.ljlongwing.row_dividers', true),
   rowShading<bool>('io.github.ljlongwing.row_shading', false),
@@ -57,6 +61,8 @@ enum AppSettings<T> {
   // LJ fork: per-device quiet hours, minutes after midnight, -1 = off.
   quietHoursFrom<int>('io.github.ljlongwing.quiet_hours_from', -1),
   quietHoursTo<int>('io.github.ljlongwing.quiet_hours_to', -1),
+  // LJ fork: per-device "only pinned chats notify" (mentions still do).
+  favoritesOnly<bool>('io.github.ljlongwing.favorites_only', false),
   // LJ fork options (Settings → Chat → LegacyChat).
   // Minutes; older messages don't notify (bridge backfill). 0 = notify all.
   oldNotifyCutoff<int>('io.github.ljlongwing.old_notify_cutoff', 60),

@@ -67,7 +67,7 @@ several chats.
 **Zoom**: pinch the chat list (or Ctrl + mouse wheel) to make text bigger or
 smaller. Profile picture size is in Settings → Appearance.
 
-## Folders: security codes and your own tags
+## Folders: security codes, unknown senders and your own tags
 
 Folders fold several chats into one row, so the main list stays short. Each folder
 sits where its newest message would. It shows how many chats it holds and how many
@@ -79,6 +79,14 @@ newest code.
 - Something in there that isn't a code sender? Open the folder, long-press it and
   choose **Not a code sender**.
 - Turn the folder off in Settings → Chat → **Security codes folder**.
+- Codes older than a day leave the list until the sender's next code. Search
+  still finds them. Turn this off in Settings → Chat → **Hide codes after a day**.
+
+**Unknown senders.** Chats from numbers that aren't in your contacts (the chat is
+named by its number) go into one *Unknown senders* row. Reply to one and it moves
+to the main list for good. Or open the folder, long-press it and choose **Known**.
+Merged, tagged and pinned chats never go in. Turn it off in Settings → Chat →
+**Unknown senders folder**.
 
 **Your own tags.** Any tag can become a folder:
 1. Long-press each chat → **Add tag** → e.g. "Banks".
@@ -164,6 +172,9 @@ straight from the phone.
 - **Sound per network**: a different sound for WhatsApp, texts, Slack, and so on.
 - **Keyword alerts**: be notified when a word appears in any chat.
 - **Quiet hours on this device**.
+- **Only pinned chats on this device**: only your pinned chats make a sound;
+  everything else waits silently in the list. Mentions and keyword alerts still
+  come through.
 - **Notifications on this device**: turn them off here without affecting your
   other devices.
 

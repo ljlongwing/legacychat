@@ -12,6 +12,7 @@ import 'package:fluffychat/pages/chat_list/chat_list_item.dart';
 import 'package:fluffychat/utils/code_senders.dart';
 import 'package:fluffychat/utils/date_time_extension.dart';
 import 'package:fluffychat/utils/folded_tags.dart';
+import 'package:fluffychat/utils/unknown_senders.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_modal_action_popup.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -31,8 +32,14 @@ class FolderRow extends StatelessWidget {
     required this.controller,
   });
 
+  /// The "Unknown senders" folder; not a real tag.
+  static const unknownTag = '\u0000unknown';
+
   bool get _codes => tag == null;
-  String get _title => tag?.replaceFirst('u.', '') ?? 'Security codes';
+  bool get _unknown => tag == unknownTag;
+  String get _title => _unknown
+      ? 'Unknown senders'
+      : tag?.replaceFirst('u.', '') ?? 'Security codes';
 
   @override
   Widget build(BuildContext context) {
@@ -50,7 +57,13 @@ class FolderRow extends StatelessWidget {
         radius: 17 * AppSettings.avatarSizeFactor.value,
         backgroundColor: theme.colorScheme.tertiaryContainer,
         foregroundColor: theme.colorScheme.onTertiaryContainer,
-        child: Icon(_codes ? Icons.password_outlined : Icons.folder_outlined),
+        child: Icon(
+          _codes
+              ? Icons.password_outlined
+              : _unknown
+              ? Icons.person_search_outlined
+              : Icons.folder_outlined,
+        ),
       ),
       title: Text(
         '$_title (${rooms.length})',
@@ -78,7 +91,7 @@ class FolderRow extends StatelessWidget {
         ],
       ),
       onTap: () => _showList(context),
-      onLongPress: _codes ? null : () => _unfold(context),
+      onLongPress: _codes || _unknown ? null : () => _unfold(context),
     );
   }
 
@@ -127,6 +140,8 @@ class FolderRow extends StatelessWidget {
                     },
                     onLongPress: (c) => _codes
                         ? _notACodeSender(c, sheet, r)
+                        : _unknown
+                        ? _known(c, sheet, r)
                         : controller.chatContextAction(r, c),
                   ),
                 ),
@@ -161,6 +176,20 @@ class FolderRow extends StatelessWidget {
     await room.setNotCodeSender();
     if (sheet.mounted) Navigator.of(sheet).pop();
   }
+}
+
+Future<void> _known(BuildContext context, BuildContext sheet, Room room) async {
+  final action = await showModalActionPopup<String>(
+    context: context,
+    title: room.getLocalizedDisplayname(),
+    cancelLabel: 'Cancel',
+    actions: [
+      AdaptiveModalAction(label: 'Known (show in the main list)', value: 'out'),
+    ],
+  );
+  if (action != 'out') return;
+  await room.setKnownSender();
+  if (sheet.mounted) Navigator.of(sheet).pop();
 }
 
 class _CopyButton extends StatelessWidget {

@@ -21,6 +21,7 @@ import 'package:fluffychat/utils/folded_tags.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/merged_contacts.dart';
 import 'package:fluffychat/utils/stream_extension.dart';
+import 'package:fluffychat/utils/unknown_senders.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/public_room_dialog.dart';
 import 'package:fluffychat/widgets/avatar.dart';
 import 'package:material_ui/material_ui.dart';
@@ -108,9 +109,22 @@ class ChatListViewBody extends StatelessWidget {
             ? rooms.where((r) => r.isCodeSender).toList()
             : <Room>[];
         if (codeRooms.isNotEmpty) rooms.removeWhere(codeRooms.contains);
+        // Codes older than a day are spent: off the list until the next one.
+        if (AppSettings.hideOldCodes.value) {
+          final dayAgo = DateTime.now().subtract(const Duration(days: 1));
+          codeRooms.removeWhere(
+            (r) => r.latestEventReceivedTime.isBefore(dayAgo),
+          );
+        }
+        final unknownRooms = showPinned && AppSettings.unknownFolder.value
+            ? rooms.where((r) => r.isUnknownSender).toList()
+            : <Room>[];
+        if (unknownRooms.isNotEmpty) rooms.removeWhere(unknownRooms.contains);
         // LJ fork: folded tags too, each one row (a chat in two goes to the first).
         final folders = <({String? tag, List<Room> rooms})>[
           if (codeRooms.isNotEmpty) (tag: null, rooms: codeRooms),
+          if (unknownRooms.isNotEmpty)
+            (tag: FolderRow.unknownTag, rooms: unknownRooms),
         ];
         if (showPinned) {
           for (final tag in client.foldedTags) {

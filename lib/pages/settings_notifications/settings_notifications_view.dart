@@ -120,6 +120,12 @@ class SettingsNotificationsView extends StatelessWidget {
                       );
                     },
                   ),
+                  SettingsSwitchListTile.adaptive(
+                    title: 'Only pinned chats on this device',
+                    subtitle:
+                        'Other chats stay silent. Mentions and keyword alerts still come through.',
+                    setting: AppSettings.favoritesOnly,
+                  ),
                   if (PlatformInfos.isAndroid || PlatformInfos.isWindows)
                     ListTile(
                       leading: const Icon(Icons.music_note_outlined),

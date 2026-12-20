@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'package:fluffychat/config/setting_keys.dart';
+import 'package:fluffychat/utils/merged_contacts.dart';
 import 'package:matrix/matrix.dart';
 
 /// LJ fork: per-device quiet hours, stored as minutes after midnight;
@@ -15,9 +16,15 @@ bool inQuietHours(DateTime now, int from, int to) {
 }
 
 bool quietNow(Client client, Event event) =>
-    inQuietHours(
-      DateTime.now(),
-      AppSettings.quietHoursFrom.value,
-      AppSettings.quietHoursTo.value,
-    ) &&
+    (inQuietHours(
+          DateTime.now(),
+          AppSettings.quietHoursFrom.value,
+          AppSettings.quietHoursTo.value,
+        ) ||
+        // Favorites only: pinned chats (or a pinned merged chat) still ring.
+        (AppSettings.favoritesOnly.value &&
+            ![
+              event.room,
+              ...client.mergedWith(event.room.id),
+            ].any((r) => r.isFavourite))) &&
     !client.pushruleEvaluator.match(event).highlight;

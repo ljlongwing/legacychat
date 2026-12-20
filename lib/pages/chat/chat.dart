@@ -45,6 +45,7 @@ import 'package:fluffychat/utils/read_aloud.dart';
 import 'package:fluffychat/utils/saved_messages.dart';
 import 'package:fluffychat/utils/scheduled_messages.dart';
 import 'package:fluffychat/utils/show_scaffold_dialog.dart';
+import 'package:fluffychat/utils/unknown_senders.dart';
 import 'package:fluffychat/utils/user_idle.dart'
     if (dart.library.js_interop) 'package:fluffychat/utils/web_stubs.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
@@ -1219,6 +1220,8 @@ class ChatController extends State<ChatPageWithRoom>
       return;
     }
 
+    // LJ fork: replying makes an unknown number known (out of that folder).
+    if (target.isUnknownSender) target.setKnownSender();
     // ignore: unawaited_futures
     target.sendTextEvent(
       sendController.text,

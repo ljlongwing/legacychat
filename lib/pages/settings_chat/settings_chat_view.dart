@@ -143,6 +143,18 @@ class SettingsChatView extends StatelessWidget {
                     'Verification-code texts (bank, PayPal…) share one row in the chat list',
                 setting: AppSettings.codesFolder,
               ),
+              SettingsSwitchListTile.adaptive(
+                title: 'Hide codes after a day',
+                subtitle:
+                    'Code texts older than 24 hours leave the chat list until the next code. Search still finds them.',
+                setting: AppSettings.hideOldCodes,
+              ),
+              SettingsSwitchListTile.adaptive(
+                title: 'Unknown senders folder',
+                subtitle:
+                    'Chats from numbers not in your contacts share one row until you reply',
+                setting: AppSettings.unknownFolder,
+              ),
               // LJ fork options (lib/utils/legacy_options.dart).
               ListTile(
                 title: Text(
