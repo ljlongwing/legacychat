@@ -66,6 +66,8 @@ enum AppSettings<T> {
   // LJ fork: per-device "only pinned chats notify" (mentions still do).
   // LJ fork: the user OK'd sending text to the server's AI (ai_assist.dart).
   aiConsent<bool>('io.github.ljlongwing.ai_consent', false),
+  // LJ fork: Android/iOS keep syncing in the background (matrix.dart).
+  syncInBackground<bool>('io.github.ljlongwing.sync_in_background', true),
   favoritesOnly<bool>('io.github.ljlongwing.favorites_only', false),
   // LJ fork options (Settings → Chat → LegacyChat).
   // Minutes; older messages don't notify (bridge backfill). 0 = notify all.

@@ -445,17 +445,34 @@ class MatrixState extends State<Matrix> {
       backgroundPush?.openRoomFromNotification(newActivity: true);
     }
     final foreground = state == AppLifecycleState.resumed;
+    // LJ fork: optionally keep syncing in the background, so the screen is
+    // current on opening. Android may freeze the app meanwhile, leaving a
+    // dead request: after a real absence, start a fresh sync on resume.
+    final keep = AppSettings.syncInBackground.value;
+    if (state == AppLifecycleState.paused) _pausedAt ??= DateTime.now();
+    final restart =
+        foreground &&
+        keep &&
+        _pausedAt != null &&
+        DateTime.now().difference(_pausedAt!) > const Duration(seconds: 15);
+    if (foreground) _pausedAt = null;
     for (final client in widget.clients) {
       client.syncPresence = state == AppLifecycleState.resumed
           ? null
           : PresenceType.unavailable;
       if (PlatformInfos.isMobile) {
-        client.backgroundSync = foreground;
+        if (restart) {
+          client.abortSync().then((_) => client.backgroundSync = true);
+        } else {
+          client.backgroundSync = foreground || keep;
+        }
         client.requestHistoryOnLimitedTimeline = !foreground;
-        Logs().v('Set background sync to', foreground);
+        Logs().v('Set background sync to', foreground || keep);
       }
     }
   }
+
+  DateTime? _pausedAt;
 
   @override
   void dispose() {

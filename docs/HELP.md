@@ -233,6 +233,10 @@ straight from the phone.
 - **Link previews**, **autoplay images**, **thumbnails**, **formatted messages**
 - **Send on Enter**, **double-tap to react**, **swipe to reply**
 - **Hide deleted messages**, **hide unknown message formats**
+- **Stay up to date in the background** (phones, on by default): keeps syncing
+  while LegacyChat is in the background, so the chat list is current the moment you
+  open it. Turn it off to save a little battery and data; opening then takes a
+  second to catch up.
 - **Offline texts** (Android)
 - **Notifications for old messages**: how old a message can be and still notify.
   Bridges copy in history as new messages; this keeps them quiet.

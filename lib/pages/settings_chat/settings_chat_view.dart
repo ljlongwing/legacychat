@@ -121,6 +121,13 @@ class SettingsChatView extends StatelessWidget {
                   );
                 },
               ),
+              if (PlatformInfos.isMobile)
+                SettingsSwitchListTile.adaptive(
+                  title: 'Stay up to date in the background',
+                  subtitle:
+                      'The chat list is current the moment you open the app. Uses a little more battery and data.',
+                  setting: AppSettings.syncInBackground,
+                ),
               if (LocalSms.supported)
                 SettingsSwitchListTile.adaptive(
                   title: 'Offline texts',
