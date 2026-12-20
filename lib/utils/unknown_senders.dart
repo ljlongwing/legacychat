@@ -17,6 +17,30 @@ final _phoneName = RegExp(r'^\+?\d{7,15}$');
 bool isPhoneNumberName(String name) =>
     _phoneName.hasMatch(name.replaceAll(RegExp(r'[\s().-]'), ''));
 
+extension UnknownSenderList on Client {
+  /// The unknown senders among [rooms], reading account data once (the
+  /// chat list asks on every rebuild, for ~1000 chats).
+  List<Room> unknownSenders(List<Room> rooms) {
+    final known =
+        (accountData[_knownType]?.content['rooms'] as List?)
+            ?.whereType<String>()
+            .toSet() ??
+        const {};
+    final merged = {for (final g in mergedGroups) ...g.rooms};
+    return [
+      for (final r in rooms)
+        if (r.isDirectChat &&
+            !known.contains(r.id) &&
+            !merged.contains(r.id) &&
+            r.tags.isEmpty &&
+            r.lastEvent != null &&
+            r.lastEvent!.senderId != userID &&
+            isPhoneNumberName(r.getLocalizedDisplayname()))
+          r,
+    ];
+  }
+}
+
 extension UnknownSenders on Room {
   Set<String> get _known =>
       (client.accountData[_knownType]?.content['rooms'] as List?)

@@ -34,7 +34,7 @@ class HomeWidget {
     });
     void schedule() {
       _timer?.cancel();
-      _timer = Timer(const Duration(seconds: 2), () => _push(client));
+      _timer = Timer(const Duration(seconds: 10), () => _push(client));
     }
 
     schedule();

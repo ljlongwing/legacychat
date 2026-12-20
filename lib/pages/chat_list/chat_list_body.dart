@@ -119,7 +119,7 @@ class ChatListViewBody extends StatelessWidget {
           );
         }
         final unknownRooms = showPinned && AppSettings.unknownFolder.value
-            ? rooms.where((r) => r.isUnknownSender).toList()
+            ? client.unknownSenders(rooms)
             : <Room>[];
         if (unknownRooms.isNotEmpty) rooms.removeWhere(unknownRooms.contains);
         // LJ fork: folded tags too, each one row (a chat in two goes to the first).

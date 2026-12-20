@@ -12,6 +12,7 @@ import 'package:fluffychat/utils/unknown_senders.dart';
 import 'package:matrix/matrix.dart';
 
 const _dismissedType = 'io.github.ljlongwing.dismissed_merges';
+final _cache = Expando<({Object key, DateTime at, List<List<Room>> value})>();
 
 String _key(List<Room> rooms) =>
     (rooms.map((r) => r.id).toList()..sort()).join(',');
@@ -24,11 +25,30 @@ extension MergeSuggestions on Client {
       const {};
 
   /// Groups of unmerged direct chats that look like one person on 2+ networks.
+  /// Cached: the chat list asks on every rebuild, and this walks every chat.
   List<List<Room>> get mergeSuggestions {
+    final key = (
+      rooms.length,
+      accountData[MergedContacts.accountDataType],
+      accountData[_dismissedType],
+    );
+    final cached = _cache[this];
+    if (cached != null &&
+        cached.key == key &&
+        DateTime.now().difference(cached.at) < const Duration(minutes: 5)) {
+      return cached.value;
+    }
+    final value = _computeSuggestions();
+    _cache[this] = (key: key, at: DateTime.now(), value: value);
+    return value;
+  }
+
+  List<List<Room>> _computeSuggestions() {
     final byKey = <String, List<Room>>{};
+    final merged = {for (final g in mergedGroups) ...g.rooms};
     for (final r in rooms) {
       if (!r.isDirectChat || r.membership != Membership.join) continue;
-      if (mergedGroupOf(r.id) != null) continue;
+      if (merged.contains(r.id)) continue;
       final number = dialableNumberFor(r.directChatMatrixID);
       final name = r.getLocalizedDisplayname().trim().toLowerCase();
       for (final k in [
