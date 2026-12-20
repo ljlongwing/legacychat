@@ -45,6 +45,7 @@ import 'package:fluffychat/utils/read_aloud.dart';
 import 'package:fluffychat/utils/saved_messages.dart';
 import 'package:fluffychat/utils/scheduled_messages.dart';
 import 'package:fluffychat/utils/show_scaffold_dialog.dart';
+import 'package:fluffychat/utils/snippets.dart';
 import 'package:fluffychat/utils/unknown_senders.dart';
 import 'package:fluffychat/utils/user_idle.dart'
     if (dart.library.js_interop) 'package:fluffychat/utils/web_stubs.dart';
@@ -2250,6 +2251,16 @@ class ChatController extends State<ChatPageWithRoom>
   }
 
   void onInputBarChanged(String text) {
+    // LJ fork: ";name " turns into a saved snippet.
+    if (text.endsWith(' ')) {
+      if (expandSnippet(text, room.client.snippets) case final expanded?) {
+        sendController.value = TextEditingValue(
+          text: expanded,
+          selection: TextSelection.collapsed(offset: expanded.length),
+        );
+        text = expanded;
+      }
+    }
     if (_inputTextIsEmpty != text.isEmpty) {
       setState(() {
         _inputTextIsEmpty = text.isEmpty;

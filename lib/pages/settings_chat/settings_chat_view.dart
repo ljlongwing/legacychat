@@ -13,6 +13,7 @@ import 'package:fluffychat/utils/local_sms.dart';
 import 'package:fluffychat/utils/mcp_server.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/private_search/private_search.dart';
+import 'package:fluffychat/utils/snippets.dart';
 import 'package:fluffychat/utils/windows_autostart.dart'
     if (dart.library.js_interop) 'package:fluffychat/utils/web_stubs.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_text_input_dialog.dart';
@@ -142,6 +143,15 @@ class SettingsChatView extends StatelessWidget {
                 subtitle:
                     'Verification-code texts (bank, PayPal…) share one row in the chat list',
                 setting: AppSettings.codesFolder,
+              ),
+              ListTile(
+                leading: const Icon(Icons.short_text_outlined),
+                title: const Text('Snippets'),
+                subtitle: const Text(
+                  'Saved replies: type ;name and a space in any chat',
+                ),
+                onTap: () =>
+                    showSnippetsDialog(context, Matrix.of(context).client),
               ),
               SettingsSwitchListTile.adaptive(
                 title: 'Hide codes after a day',

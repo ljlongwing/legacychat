@@ -14,7 +14,7 @@ Found a problem or have an idea? Use **Settings → Report a problem or idea**, 
 [open an issue](https://github.com/ljlongwing/legacychat/issues/new).
 
 - [The chat list](#the-chat-list)
-- [Folders: security codes and your own tags](#folders-security-codes-and-your-own-tags)
+- [Folders: security codes, unknown senders and your own tags](#folders-security-codes-unknown-senders-and-your-own-tags)
 - [Inside a chat](#inside-a-chat)
 - [Merged contacts](#merged-contacts)
 - [Networks](#networks)
@@ -107,6 +107,9 @@ Folders are saved to your account, so all your devices show the same ones.
 - **Send later**: long-press the send button and pick a time. Your server sends it,
   even if your devices are off.
 - **Drafts** follow you between devices.
+- **Snippets**: saved replies. Add them in Settings → Chat → **Snippets**, e.g.
+  `addr` = your address. Then type `;addr` and a space in any chat and it turns
+  into the saved text. Snippets sync between your devices.
 - **Offline**: messages typed without a connection are sent when you're back.
 - **Voice messages**: hold the mic to record. Tap **Transcribe** to read one.
 - **GIFs**: the GIF tab in the emoji panel.
@@ -127,7 +130,7 @@ One person often reaches you on several networks. Merging shows them as one chat
 - **Edit contact…** (long-press the chat, or the ⋮ menu inside it) shows their networks, phone number, last message and a note
   that syncs between your devices. Edit the merge from there (add, remove, rename).
 - Only merge chats with the same person. To group different people (banks,
-  stores…), use a [tag folder](#folders-security-codes-and-your-own-tags).
+  stores…), use a [tag folder](#folders-security-codes-unknown-senders-and-your-own-tags).
 
 ## Networks
 
