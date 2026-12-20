@@ -1,0 +1,108 @@
+# LJ fork: push a version tag (vYYYY.MM.N, annotated: its message becomes the
+# release notes) and this builds the signed Android APK, the Windows installer
+# and zip, and the Linux tarball, publishes the release, then starts the web
+# build. Signing key, KLIPY key and google-services.json come from secrets.
+name: Build release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Flutter
+        run: git clone --depth 1 --branch "$(jq -r .flutter .fvmrc)" https://github.com/flutter/flutter.git
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Signing and keys
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KEY_PROPERTIES: ${{ secrets.ANDROID_KEY_PROPERTIES }}
+          GOOGLE_SERVICES: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          KLIPY: ${{ secrets.KLIPY_API_KEY }}
+        run: |
+          echo "$KEYSTORE" | base64 -d > android/app/upload.jks
+          printf '%s\n' "$KEY_PROPERTIES" > android/key.properties
+          printf '%s' "$GOOGLE_SERVICES" > android/app/google-services.json
+          jq -n --arg k "$KLIPY" '{KLIPY_API_KEY: $k}' > "$RUNNER_TEMP/defines.json"
+      - run: ./flutter/bin/flutter build apk --release --dart-define-from-file="$RUNNER_TEMP/defines.json"
+      - run: mv build/app/outputs/flutter-apk/app-release.apk LegacyChat-android-arm64.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android
+          path: LegacyChat-android-arm64.apk
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Flutter
+        shell: bash
+        run: git clone --depth 1 --branch "$(jq -r .flutter .fvmrc)" https://github.com/flutter/flutter.git
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build
+        shell: pwsh
+        env:
+          KLIPY: ${{ secrets.KLIPY_API_KEY }}
+        run: |
+          @{ KLIPY_API_KEY = $env:KLIPY } | ConvertTo-Json | Set-Content "$env:RUNNER_TEMP\defines.json"
+          .\flutter\bin\flutter.bat build windows --release --dart-define-from-file="$env:RUNNER_TEMP\defines.json"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Installer and zip
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress | Out-Null
+          $version = "${{ github.ref_name }}".TrimStart('v')
+          $src = "$PWD\build\windows\x64\runner\Release"
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Q /DAppVersion=$version /DSourceDir=$src /DOutputDir=$PWD\out windows\installer\legacychat.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Compress-Archive -Path "$src\*" -DestinationPath out\LegacyChat-windows-x64.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: out/*
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y curl clang cmake ninja-build pkg-config libgtk-3-dev libblkid-dev liblzma-dev libjsoncpp-dev cmake-data libsecret-1-dev libsecret-1-0 librhash1 libssl-dev libwebkit2gtk-4.1-dev
+      - name: Install Flutter
+        run: git clone --depth 1 --branch "$(jq -r .flutter .fvmrc)" https://github.com/flutter/flutter.git
+      - uses: dtolnay/rust-toolchain@stable
+      # No WPE WebKit on Ubuntu; Linux never uses the built-in browser (see linux.yaml).
+      - run: ./flutter/bin/flutter pub add 'override:flutter_inappwebview_linux:{"path":"ci/flutter_inappwebview_linux_stub"}'
+      - run: ./flutter/bin/flutter build linux --release
+      - run: tar -czf LegacyChat-linux-x64.tar.gz -C build/linux/x64/release/bundle .
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux
+          path: LegacyChat-linux-x64.tar.gz
+
+  release:
+    needs: [android, windows, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          path: assets
+          merge-multiple: true
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" -R "${{ github.repository }}" \
+            --title "${GITHUB_REF_NAME#v}" --notes-from-tag assets/*
+          gh workflow run web.yaml -R "${{ github.repository }}" --ref main
