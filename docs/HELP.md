@@ -146,6 +146,8 @@ LegacyChat, so you can read and answer them on your computer too.
 menu). LegacyChat then receives and sends texts and picture messages itself,
 instead of another texting app.
 - RCS (chat features from Google Messages) is off while LegacyChat is the texting app.
+- Texts you read in LegacyChat, on any device, are marked read on the phone too.
+  Texts read in another texting app on the phone are marked read in LegacyChat.
 - To switch back, choose **Choose another texting app** in the same menu. Your
   texts stay on the phone.
 
