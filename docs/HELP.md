@@ -116,7 +116,7 @@ One person often reaches you on several networks. Merging shows them as one chat
 - Long-press a chat → **Merge with…** and pick their other chats.
 - Messages from all of them appear in one timeline. Replies go out on the network in
   the pill at the top of the chat.
-- **Contact card…** shows their networks, phone number, last message and a note
+- **Contact card…** (long-press the chat, or the ⋮ menu inside it) shows their networks, phone number, last message and a note
   that syncs between your devices. Edit the merge from there (add, remove, rename).
 - Only merge chats with the same person. To group different people (banks,
   stores…), use a [tag folder](#folders-security-codes-and-your-own-tags).

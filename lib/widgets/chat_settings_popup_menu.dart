@@ -28,6 +28,7 @@ enum ChatPopupMenuActions {
   blockAndReport,
   unblock,
   deleteOnNetwork,
+  contactCard,
 }
 
 class ChatSettingsPopupMenu extends StatefulWidget {
@@ -35,10 +36,14 @@ class ChatSettingsPopupMenu extends StatefulWidget {
   final bool displayChatDetails;
   final VoidCallback? onReadUnreadAloud;
 
+  /// LJ fork: opens the merged-contact card (name, add/remove chats).
+  final VoidCallback? onContactCard;
+
   const ChatSettingsPopupMenu(
     this.room,
     this.displayChatDetails, {
     this.onReadUnreadAloud,
+    this.onContactCard,
     super.key,
   });
 
@@ -105,6 +110,9 @@ class ChatSettingsPopupMenuState extends State<ChatSettingsPopupMenu> {
               case ChatPopupMenuActions.readAloud:
                 widget.onReadUnreadAloud?.call();
                 break;
+              case ChatPopupMenuActions.contactCard:
+                widget.onContactCard?.call();
+                break;
               case ChatPopupMenuActions.showHidden:
                 await showFutureLoadingDialog(
                   context: context,
@@ -149,6 +157,12 @@ class ChatSettingsPopupMenuState extends State<ChatSettingsPopupMenu> {
                     Text('Read unread aloud'),
                   ],
                 ),
+              ),
+            if (widget.onContactCard != null)
+              _item(
+                ChatPopupMenuActions.contactCard,
+                Icons.contacts_outlined,
+                'Contact card…',
               ),
             if (widget.displayChatDetails && widget.room.membership == .join)
               PopupMenuItem<ChatPopupMenuActions>(

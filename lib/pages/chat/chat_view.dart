@@ -454,6 +454,14 @@ class ChatView extends StatelessWidget {
                           onReadUnreadAloud: PlatformInfos.isAndroid
                               ? controller.readUnreadAloud
                               : null,
+                          onContactCard: () async {
+                            if (await showEditMergedContactDialog(
+                              context,
+                              controller.room,
+                            )) {
+                              controller.reloadMergedTimelines();
+                            }
+                          },
                         ),
                       ],
                     ],
