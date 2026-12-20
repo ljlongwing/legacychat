@@ -94,6 +94,12 @@ type signinSession struct {
 	values   map[string]string
 	done     bool
 	lastURL  string
+
+	// fitWindow state (watch goroutine only)
+	probe     string // DevTools session on Chromium's start-up page, to read the real screen size
+	screenW   int
+	screenH   int
+	pageWidth int // page laid out this wide (0 = normal)
 }
 
 type signinManager struct {
@@ -391,6 +397,7 @@ func (m *signinManager) watch(ctx context.Context, s *signinSession, sess string
 		if s.cdp.call("", "Target.getTargetInfo", map[string]any{"targetId": s.target}, &info) != nil {
 			continue
 		}
+		s.fitWindow(sess)
 		u := info.TargetInfo.URL
 		if s.params.ExtractJS != "" && u != s.lastURL {
 			s.lastURL = u
@@ -408,6 +415,82 @@ func (m *signinManager) watch(ctx context.Context, s *signinSession, sess string
 			return
 		}
 	}
+}
+
+// fitWindow keeps the sign-in window the size of the screen, which the
+// viewer resizes to the user's window after the browser started. Chromium
+// won't make a window narrower than ~530 px, so on a phone-sized screen the
+// page is laid out at the screen's width: only empty window edge is cut off.
+func (s *signinSession) fitWindow(sess string) {
+	w, h := s.screenSize()
+	if w <= 0 || (w == s.screenW && h == s.screenH) {
+		return
+	}
+	s.screenW, s.screenH = w, h
+	var win struct {
+		WindowID int                 `json:"windowId"`
+		Bounds   struct{ Width int } `json:"bounds"`
+	}
+	if s.cdp.call("", "Browser.getWindowForTarget", map[string]any{"targetId": s.target}, &win) != nil {
+		return
+	}
+	_ = s.cdp.call("", "Browser.setWindowBounds", map[string]any{"windowId": win.WindowID, "bounds": map[string]any{"windowState": "normal"}}, nil)
+	// Re-maximize to the new screen (Wayland ignores positions; a normal
+	// window lands wherever the compositor puts it).
+	_ = s.cdp.call("", "Browser.setWindowBounds", map[string]any{"windowId": win.WindowID, "bounds": map[string]any{"windowState": "maximized"}}, nil)
+	if s.cdp.call("", "Browser.getWindowForTarget", map[string]any{"targetId": s.target}, &win) != nil {
+		return
+	}
+	want := 0
+	if win.Bounds.Width > w {
+		want = w
+	}
+	if want == s.pageWidth {
+		return
+	}
+	s.pageWidth = want
+	if want == 0 {
+		_ = s.cdp.call(sess, "Emulation.clearDeviceMetricsOverride", map[string]any{}, nil)
+	} else {
+		_ = s.cdp.call(sess, "Emulation.setDeviceMetricsOverride", map[string]any{"width": want, "height": 0, "deviceScaleFactor": 0, "mobile": false}, nil)
+	}
+}
+
+// screenSize reads the screen from Chromium's own start-up page: the
+// sign-in page's screen is emulated once its width is overridden.
+func (s *signinSession) screenSize() (int, int) {
+	if s.probe == "" {
+		var ts struct {
+			TargetInfos []struct {
+				TargetID, Type, BrowserContextID string
+			} `json:"targetInfos"`
+		}
+		if s.cdp.call("", "Target.getTargets", map[string]any{}, &ts) != nil {
+			return 0, 0
+		}
+		for _, t := range ts.TargetInfos {
+			if t.Type == "page" && t.BrowserContextID != s.context {
+				var att struct{ SessionID string }
+				if s.cdp.call("", "Target.attachToTarget", map[string]any{"targetId": t.TargetID, "flatten": true}, &att) == nil {
+					s.probe = att.SessionID
+				}
+				break
+			}
+		}
+		if s.probe == "" {
+			return 0, 0
+		}
+	}
+	var r struct {
+		Result struct{ Value []int } `json:"result"`
+	}
+	if s.cdp.call(s.probe, "Runtime.evaluate", map[string]any{
+		"expression": "[screen.availWidth, screen.availHeight]", "returnByValue": true,
+	}, &r) != nil || len(r.Result.Value) != 2 {
+		s.probe = "" // page gone: find it again next time
+		return 0, 0
+	}
+	return r.Result.Value[0], r.Result.Value[1]
 }
 
 func (s *signinSession) runExtract(sess string) {
