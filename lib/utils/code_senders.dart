@@ -32,7 +32,12 @@ extension CodeSenderRoom on Room {
     if (!_shortCode.hasMatch(getLocalizedDisplayname().replaceAll(' ', ''))) {
       return false;
     }
-    final body = lastEvent?.body;
+    final last = lastEvent;
+    // A reaction (or a removed one) on a code sender's text is the preview
+    // event now, not the text: keep the chat in the folder.
+    // shortcut: can't see the reacted-to text here, so any reaction counts.
+    if (last?.type == EventTypes.Reaction) return true;
+    final body = last?.body;
     return body != null && extractCode(body) != null;
   }
 
