@@ -65,7 +65,7 @@ jobs:
         run: |
           choco install innosetup -y --no-progress | Out-Null
           $version = "${{ github.ref_name }}".TrimStart('v')
-          if ($version -notmatch '^\d') { $version = '0.0.0-test' }
+          if ($version -notmatch '^\d') { $version = '0.0.0' }
           $src = "$PWD\build\windows\x64\runner\Release"
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Q /DAppVersion=$version /DSourceDir=$src /DOutputDir=$PWD\out windows\installer\legacychat.iss
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
