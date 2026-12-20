@@ -13,6 +13,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.BroadcastReceiver
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -455,10 +456,16 @@ class PhoneSmsService : Service() {
     private fun pollLoop() {
         while (running) {
             try {
-                val items = api("GET", "outbox?wait=40", null, readTimeoutMs = 55_000).optJSONArray("items") ?: JSONArray()
+                // reads=1: this app understands read_up_to items (older ones would send them as blank texts).
+                val items = api("GET", "outbox?wait=40&reads=1", null, readTimeoutMs = 55_000).optJSONArray("items") ?: JSONArray()
                 serverReached()
                 for (i in 0 until items.length()) {
                     val item = items.getJSONObject(i)
+                    val readUpTo = item.optLong("read_up_to", 0)
+                    if (readUpTo > 0) {
+                        markRead(item.getJSONArray("addresses").let { a -> (0 until a.length()).map { a.getString(it) } }, readUpTo)
+                        continue
+                    }
                     // Held until the bridge knows the sent row's ID, so a sync can't
                     // report our own send back as a new message.
                     synchronized(sendLock) {
@@ -478,6 +485,33 @@ class PhoneSmsService : Service() {
                 serverUnreachable()
                 try { Thread.sleep(15_000) } catch (_: InterruptedException) { return }
             }
+        }
+    }
+
+    /**
+     * Read in Matrix → read in the phone's texting app. Only the default
+     * texting app may change the read flag; otherwise Android ignores it.
+     */
+    private fun markRead(addresses: List<String>, upToMs: Long) {
+        try {
+            val thread = Telephony.Threads.getOrCreateThreadId(this, addresses.toSet())
+            val read = ContentValues().apply {
+                put(Telephony.Sms.READ, 1)
+                put(Telephony.Sms.SEEN, 1)
+            }
+            // +1 s: the bridged message's time and the phone's row can differ slightly.
+            val n = contentResolver.update(
+                Telephony.Sms.CONTENT_URI, read,
+                "${Telephony.Sms.THREAD_ID} = ? AND ${Telephony.Sms.READ} = 0 AND ${Telephony.Sms.DATE} <= ?",
+                arrayOf(thread.toString(), (upToMs + 1_000).toString()),
+            ) + contentResolver.update(
+                Telephony.Mms.CONTENT_URI, read,
+                "${Telephony.Mms.THREAD_ID} = ? AND ${Telephony.Mms.READ} = 0 AND ${Telephony.Mms.DATE} <= ?",
+                arrayOf(thread.toString(), (upToMs / 1000 + 1).toString()),
+            )
+            android.util.Log.i("PhoneSmsBridge", "marked $n read (texting app: ${DefaultSms.isDefault(this)})")
+        } catch (e: Exception) {
+            fail("read", e)
         }
     }
 
