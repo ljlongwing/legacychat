@@ -12,6 +12,7 @@ import 'package:fluffychat/pages/chat_list/chat_list_item.dart';
 import 'package:fluffychat/pages/chat_list/chat_list_swipe.dart';
 import 'package:fluffychat/pages/chat_list/dummy_chat_list_item.dart';
 import 'package:fluffychat/pages/chat_list/folder_row.dart';
+import 'package:fluffychat/pages/chat_list/merge_suggestions_tile.dart';
 import 'package:fluffychat/pages/chat_list/message_search_results.dart';
 import 'package:fluffychat/pages/chat_list/pinned_chats_row.dart';
 import 'package:fluffychat/pages/chat_list/search_title.dart';
@@ -19,6 +20,7 @@ import 'package:fluffychat/pages/chat_list/space_view.dart';
 import 'package:fluffychat/utils/code_senders.dart';
 import 'package:fluffychat/utils/folded_tags.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
+import 'package:fluffychat/utils/merge_suggestions.dart';
 import 'package:fluffychat/utils/merged_contacts.dart';
 import 'package:fluffychat/utils/stream_extension.dart';
 import 'package:fluffychat/utils/unknown_senders.dart';
@@ -209,6 +211,10 @@ class ChatListViewBody extends StatelessWidget {
                     ],
                     if (pinned.isNotEmpty)
                       PinnedChatsRow(rooms: pinned, controller: controller),
+                    if (showPinned)
+                      if (client.mergeSuggestions case final s
+                          when s.isNotEmpty)
+                        MergeSuggestionsTile(s),
                     if (controller.isSearchMode)
                       SearchTitle(
                         title: L10n.of(context).chats,

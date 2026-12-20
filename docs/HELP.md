@@ -125,6 +125,9 @@ Folders are saved to your account, so all your devices show the same ones.
 One person often reaches you on several networks. Merging shows them as one chat.
 
 - Long-press a chat → **Merge with…** and pick their other chats.
+- **Possible merges**: when the same name or phone number shows up on two
+  networks (say texts and Facebook), a *Possible merges* row appears above the
+  chat list. Tap it, then **Merge**, or **Not the same** to stop suggesting that pair.
 - Messages from all of them appear in one timeline. Replies go out on the network in
   the pill at the top of the chat.
 - **Edit contact…** (long-press the chat, or the ⋮ menu inside it) shows their networks, phone number, last message and a note
