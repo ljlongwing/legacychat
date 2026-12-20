@@ -48,6 +48,8 @@ enum AppSettings<T> {
   codesFolder<bool>('io.github.ljlongwing.codes_folder', true),
   notCodeSenders<String>('io.github.ljlongwing.not_code_senders', ''),
   // LJ fork: codes older than a day leave the chat list (still searchable).
+  // LJ fork: a new reaction pops on its message (message_reactions.dart).
+  reactionAnimations<bool>('io.github.ljlongwing.reaction_animations', true),
   hideOldCodes<bool>('io.github.ljlongwing.hide_old_codes', true),
   // LJ fork: chats from numbers not in contacts share one folder row.
   unknownFolder<bool>('io.github.ljlongwing.unknown_folder', true),

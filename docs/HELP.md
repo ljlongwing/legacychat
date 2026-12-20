@@ -104,6 +104,9 @@ Folders are saved to your account, so all your devices show the same ones.
 
 - **Reply / react**: hover a message (or swipe it) for the reply and reaction bar.
   Double-tap reacts, if turned on in Settings → Chat.
+- **Reaction animations**: a reaction that just arrived (yours or theirs) pops on
+  the message, with a few copies floating up. Turn it off in Settings → Chat →
+  **Reaction animations**. Phones set to remove animations never show it.
 - **Right-click or long-press a message**: copy, copy with timestamp, copy link,
   forward (to several chats at once), save, **Hide for me** (hidden on all your
   devices; bring them back from the chat menu).

@@ -144,6 +144,11 @@ class SettingsChatView extends StatelessWidget {
                     'Verification-code texts (bank, PayPal…) share one row in the chat list',
                 setting: AppSettings.codesFolder,
               ),
+              SettingsSwitchListTile.adaptive(
+                title: 'Reaction animations',
+                subtitle: 'A new reaction pops on its message',
+                setting: AppSettings.reactionAnimations,
+              ),
               ListTile(
                 leading: const Icon(Icons.short_text_outlined),
                 title: const Text('Snippets'),

@@ -5,6 +5,7 @@
 
 import 'package:collection/collection.dart' show IterableExtension;
 import 'package:fluffychat/config/app_config.dart';
+import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/ios_tapback.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
@@ -45,6 +46,10 @@ class MessageReactions extends StatelessWidget {
           );
         }
         reactionMap[key]!.count++;
+        reactionMap[key]!.newest = _later(
+          reactionMap[key]!.newest,
+          e.originServerTs,
+        );
         reactionMap[key]!.reactors!.add(e.senderFromMemoryOrFallback);
         reactionMap[key]!.reacted |= e.senderId == e.room.client.userID;
       }
@@ -62,6 +67,7 @@ class MessageReactions extends StatelessWidget {
         reactors: [],
       );
       entry.count++;
+      entry.newest = _later(entry.newest, e.originServerTs);
       entry.reactors!.add(e.senderFromMemoryOrFallback);
     }
 
@@ -75,6 +81,9 @@ class MessageReactions extends StatelessWidget {
       children: [
         ...reactionList.map(
           (r) => _Reaction(
+            key: ValueKey(r.key),
+            // LJ fork: a reaction that just arrived pops (once).
+            popId: _popId(event.eventId, r),
             reactionKey: r.key,
             count: r.count,
             reacted: r.reacted,
@@ -113,7 +122,24 @@ class MessageReactions extends StatelessWidget {
   }
 }
 
-class _Reaction extends StatelessWidget {
+DateTime? _later(DateTime? a, DateTime b) => a == null || b.isAfter(a) ? b : a;
+
+/// Ids of pops already played, so scrolling back doesn't replay them.
+final _played = <String>{};
+
+/// Non-null if [r] got a reaction in the last 10 seconds not yet animated.
+String? _popId(String eventId, _ReactionEntry r) {
+  final newest = r.newest;
+  if (!AppSettings.reactionAnimations.value || newest == null) return null;
+  if (DateTime.now().difference(newest) > const Duration(seconds: 10)) {
+    return null;
+  }
+  final id = '$eventId|${r.key}|${r.count}';
+  return _played.contains(id) ? null : id;
+}
+
+class _Reaction extends StatefulWidget {
+  final String? popId;
   final String reactionKey;
   final int count;
   final bool? reacted;
@@ -124,6 +150,8 @@ class _Reaction extends StatelessWidget {
   final void Function()? onLongPress;
 
   const _Reaction({
+    super.key,
+    this.popId,
     required this.reactionKey,
     required this.count,
     required this.reacted,
@@ -131,6 +159,51 @@ class _Reaction extends StatelessWidget {
     required this.onTap,
     required this.onLongPress,
   });
+
+  @override
+  State<_Reaction> createState() => _ReactionState();
+}
+
+class _ReactionState extends State<_Reaction>
+    with SingleTickerProviderStateMixin {
+  late final _pop = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  );
+
+  String get reactionKey => widget.reactionKey;
+  int get count => widget.count;
+  bool? get reacted => widget.reacted;
+  String? get reactors => widget.reactors;
+  void Function()? get onTap => widget.onTap;
+  void Function()? get onLongPress => widget.onLongPress;
+
+  @override
+  void initState() {
+    super.initState();
+    _maybePop();
+  }
+
+  @override
+  void didUpdateWidget(_Reaction old) {
+    super.didUpdateWidget(old);
+    if (old.popId != widget.popId) _maybePop();
+  }
+
+  void _maybePop() {
+    final id = widget.popId;
+    if (id == null || !_played.add(id)) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || MediaQuery.disableAnimationsOf(context)) return;
+      _pop.forward(from: 0);
+    });
+  }
+
+  @override
+  void dispose() {
+    _pop.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -179,17 +252,53 @@ class _Reaction extends StatelessWidget {
         ),
       ),
     );
+    final popped = AnimatedBuilder(
+      animation: _pop,
+      child: chip,
+      builder: (context, child) {
+        if (!_pop.isAnimating) return child!;
+        final t = _pop.value;
+        // Grow to 1.6× and settle back, with a few copies floating up.
+        final scale =
+            1 +
+            0.6 * Curves.easeOut.transform(t < .3 ? t / .3 : 1) -
+            0.6 * Curves.elasticOut.transform(t < .3 ? 0 : (t - .3) / .7);
+        return Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.center,
+          children: [
+            Transform.scale(scale: scale, child: child),
+            if (!reactionKey.startsWith('mxc://'))
+              for (var i = 0; i < 5; i++)
+                Positioned(
+                  left: (i - 2) * 10.0 * t + 4,
+                  bottom: 12 + 50 * t * (0.7 + 0.15 * (i % 3)),
+                  child: IgnorePointer(
+                    child: Opacity(
+                      opacity: (1 - t).clamp(0, 1),
+                      child: Text(
+                        reactionKey,
+                        style: TextStyle(fontSize: 14 + 6 * t),
+                      ),
+                    ),
+                  ),
+                ),
+          ],
+        );
+      },
+    );
     final names = reactors;
     if (names == null || names.isEmpty || !PlatformInfos.isDesktop) {
-      return chip;
+      return popped;
     }
-    return Tooltip(message: '$names: $reactionKey', child: chip);
+    return Tooltip(message: '$names: $reactionKey', child: popped);
   }
 }
 
 class _ReactionEntry {
   String key;
   int count;
+  DateTime? newest;
   bool reacted;
   List<User>? reactors;
 
