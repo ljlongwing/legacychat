@@ -119,7 +119,11 @@ class _MessageSearchResultListTile extends StatelessWidget {
       ),
       subtitle: Linkify(
         textScaleFactor: MediaQuery.textScalerOf(context).scale(1),
-        options: const LinkifyOptions(humanize: false, looseUrl: true, defaultToHttps: true),
+        options: const LinkifyOptions(
+          humanize: false,
+          looseUrl: true,
+          defaultToHttps: true,
+        ),
         style: TextStyle(color: theme.colorScheme.onSurface),
         linkStyle: TextStyle(
           color: theme.colorScheme.primary,
@@ -140,7 +144,7 @@ class _MessageSearchResultListTile extends StatelessWidget {
       trailing: IconButton(
         icon: const Icon(Icons.chevron_right_outlined),
         onPressed: () => context.go(
-          '/${Uri(pathSegments: ['rooms', room.id], queryParameters: {'event': event.eventId})}',
+          '/${Uri(pathSegments: ['rooms', event.room.id], queryParameters: {'event': event.eventId})}',
         ),
       ),
     );

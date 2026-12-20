@@ -80,6 +80,7 @@ class ChatSearchView extends StatelessWidget {
                 Tab(child: Text(L10n.of(context).messages)),
                 Tab(child: Text(L10n.of(context).gallery)),
                 Tab(child: Text(L10n.of(context).files)),
+                const Tab(child: Text('Links')),
               ],
             ),
             Expanded(
@@ -108,6 +109,16 @@ class ChatSearchView extends StatelessWidget {
                     onStartSearch: controller.startSearch,
                     events: controller.files,
                     endReached: controller.filesEndReached,
+                    isLoading: controller.isLoading,
+                    searchedUntil: controller.searchedUntil,
+                  ),
+                  // LJ fork: messages with a link, newest first.
+                  ChatSearchMessageTab(
+                    searchQuery: 'links',
+                    room: room,
+                    onStartSearch: controller.startSearch,
+                    events: controller.links,
+                    endReached: controller.linksEndReached,
                     isLoading: controller.isLoading,
                     searchedUntil: controller.searchedUntil,
                   ),

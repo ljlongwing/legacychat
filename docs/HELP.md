@@ -114,6 +114,9 @@ Folders are saved to your account, so all your devices show the same ones.
   into the saved text. Snippets sync between your devices.
 - **Offline**: messages typed without a connection are sent when you're back.
 - **Voice messages**: hold the mic to record. Tap **Transcribe** to read one.
+- **Photos, files and links** (⋮ → **Search**): tabs for messages, photos and
+  videos, files, and links. In a merged contact they cover all of that person's
+  networks.
 - **Catch me up** (⋮ menu): a short summary of what you missed (the unread
   messages, or the last 40), plus suggested replies. Tap one to put it in the box,
   then edit or send it.
