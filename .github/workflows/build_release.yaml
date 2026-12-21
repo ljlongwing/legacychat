@@ -93,9 +93,25 @@ jobs:
           name: linux
           path: LegacyChat-linux-x64.tar.gz
 
+  scan:
+    needs: [android, windows, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          path: assets
+          merge-multiple: true
+      - name: ClamAV scan
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq clamav
+          sudo systemctl stop clamav-freshclam || true
+          for i in 1 2 3; do sudo freshclam && break; sleep 30; done
+          # Raised limits: the defaults (100M file) would silently skip the APK.
+          clamscan -r --infected --max-filesize=1000M --max-scansize=2000M --alert-exceeds-max=yes assets
+
   release:
     if: github.event_name == 'push'
-    needs: [android, windows, linux]
+    needs: [scan]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
