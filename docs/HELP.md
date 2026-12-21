@@ -95,6 +95,11 @@ to the main list for good. Or open the folder, long-press it and choose **Known*
 Merged, tagged and pinned chats never go in. Turn it off in Settings → Chat →
 **Unknown senders folder**.
 
+**Promotions.** Texts from short-code numbers that aren't security codes (store
+sales, delivery and bank alerts) go into one *Promotions* row. Something in there
+you want in the main list? Open the folder, long-press it and choose **Not a
+promotion**. Turn it off in Settings → Chat → **Promotions folder**.
+
 **Your own tags.** Any tag can become a folder:
 1. Long-press each chat → **Add tag** → e.g. "Banks".
 2. Open the filter menu at the top and tap the folder icon next to "Banks".
@@ -230,7 +235,7 @@ straight from the phone.
   chat list: rows, pinned chats, folders and the network icons on the left rail
 
 **Chat**:
-- **Security codes folder**, **Hide codes after a day** and **Unknown senders
+- **Security codes folder**, **Hide codes after a day**, **Promotions folder** and **Unknown senders
   folder** (see [Folders](#folders-security-codes-unknown-senders-and-your-own-tags))
 - **Snippets**: your saved replies (see [Inside a chat](#inside-a-chat))
 - **Show unread message counts**: off shows a bold dot instead

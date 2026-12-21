@@ -53,6 +53,9 @@ enum AppSettings<T> {
   hideOldCodes<bool>('io.github.ljlongwing.hide_old_codes', true),
   // LJ fork: chats from numbers not in contacts share one folder row.
   unknownFolder<bool>('io.github.ljlongwing.unknown_folder', true),
+  // LJ fork: other short-code senders (store sales, alerts) share one folder row.
+  promotionsFolder<bool>('io.github.ljlongwing.promotions_folder', true),
+  notPromotionSenders<String>('io.github.ljlongwing.not_promotion_senders', ''),
   // LJ fork: chat list row separation: a thin line, and/or every other row shaded.
   rowDividers<bool>('io.github.ljlongwing.row_dividers', true),
   rowShading<bool>('io.github.ljlongwing.row_shading', false),

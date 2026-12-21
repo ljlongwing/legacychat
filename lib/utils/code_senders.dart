@@ -43,4 +43,19 @@ extension CodeSenderRoom on Room {
 
   Future<void> setNotCodeSender() =>
       AppSettings.notCodeSenders.setItem({..._excluded, id}.join(','));
+
+  /// A short-code sender that isn't sending codes (sales, alerts…).
+  bool get isPromotionSender =>
+      isDirectChat &&
+      !_notPromotion.contains(id) &&
+      _shortCode.hasMatch(getLocalizedDisplayname().replaceAll(' ', '')) &&
+      !isCodeSender;
+
+  Future<void> setNotPromotionSender() =>
+      AppSettings.notPromotionSenders.setItem({..._notPromotion, id}.join(','));
 }
+
+Set<String> get _notPromotion => AppSettings.notPromotionSenders.value
+    .split(',')
+    .where((s) => s.isNotEmpty)
+    .toSet();

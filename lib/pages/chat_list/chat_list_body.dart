@@ -118,6 +118,10 @@ class ChatListViewBody extends StatelessWidget {
             (r) => r.latestEventReceivedTime.isBefore(dayAgo),
           );
         }
+        final promoRooms = showPinned && AppSettings.promotionsFolder.value
+            ? rooms.where((r) => r.isPromotionSender).toList()
+            : <Room>[];
+        if (promoRooms.isNotEmpty) rooms.removeWhere(promoRooms.contains);
         final unknownRooms = showPinned && AppSettings.unknownFolder.value
             ? client.unknownSenders(rooms)
             : <Room>[];
@@ -127,6 +131,8 @@ class ChatListViewBody extends StatelessWidget {
           if (codeRooms.isNotEmpty) (tag: null, rooms: codeRooms),
           if (unknownRooms.isNotEmpty)
             (tag: FolderRow.unknownTag, rooms: unknownRooms),
+          if (promoRooms.isNotEmpty)
+            (tag: FolderRow.promotionsTag, rooms: promoRooms),
         ];
         if (showPinned) {
           for (final tag in client.foldedTags) {

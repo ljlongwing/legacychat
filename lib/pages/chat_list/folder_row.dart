@@ -40,10 +40,16 @@ class FolderRow extends StatelessWidget {
   /// The "Unknown senders" folder; not a real tag.
   static const unknownTag = '\u0000unknown';
 
+  /// The "Promotions" folder (short codes that don't send codes); not a real tag.
+  static const promotionsTag = '\u0000promotions';
+
   bool get _codes => tag == null;
   bool get _unknown => tag == unknownTag;
+  bool get _promo => tag == promotionsTag;
   String get _title => _unknown
       ? 'Unknown senders'
+      : _promo
+      ? 'Promotions'
       : tag?.replaceFirst('u.', '') ?? 'Security codes';
 
   @override
@@ -126,6 +132,8 @@ class FolderRow extends StatelessWidget {
               ? Icons.password_outlined
               : _unknown
               ? Icons.person_search_outlined
+              : _promo
+              ? Icons.local_offer_outlined
               : Icons.folder_outlined,
         ),
       ),
@@ -169,7 +177,7 @@ class FolderRow extends StatelessWidget {
           label: 'Archive all ${rooms.length} chats',
           value: 'archive',
         ),
-        if (!_codes && !_unknown)
+        if (!_codes && !_unknown && !_promo)
           AdaptiveModalAction(
             label: 'Show these chats in All chats',
             value: 'unfold',
@@ -227,7 +235,7 @@ class FolderRow extends StatelessWidget {
                         Navigator.of(sheet).pop();
                         controller.onChatTap(r);
                       },
-                      onLongPress: (c) => _codes || _unknown
+                      onLongPress: (c) => _codes || _unknown || _promo
                           ? _itemMenu(c, sheet, r, setSheet)
                           : controller.chatContextAction(r, c),
                     ),
@@ -263,6 +271,8 @@ class FolderRow extends StatelessWidget {
         AdaptiveModalAction(
           label: _codes
               ? 'Not a code sender (show in the main list)'
+              : _promo
+              ? 'Not a promotion (show in the main list)'
               : 'Known (show in the main list)',
           value: 'out',
         ),
@@ -280,6 +290,8 @@ class FolderRow extends StatelessWidget {
             )
           : _codes
           ? room.setNotCodeSender()
+          : _promo
+          ? room.setNotPromotionSender()
           : room.setKnownSender(),
     );
     if (result.error != null || !sheet.mounted) return;

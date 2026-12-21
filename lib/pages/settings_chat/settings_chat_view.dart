@@ -177,6 +177,12 @@ class SettingsChatView extends StatelessWidget {
                     'Chats from numbers not in your contacts share one row until you reply',
                 setting: AppSettings.unknownFolder,
               ),
+              SettingsSwitchListTile.adaptive(
+                title: 'Promotions folder',
+                subtitle:
+                    'Texts from short codes that aren\'t security codes (store sales, alerts) share one row',
+                setting: AppSettings.promotionsFolder,
+              ),
               // LJ fork options (lib/utils/legacy_options.dart).
               ListTile(
                 title: Text(
