@@ -259,6 +259,11 @@ class HtmlMessage extends StatelessWidget {
         // Links to a specific message keep the sender's link text (#4020);
         // only user/room links become pills.
         if (matrixId != null && parts?.secondaryIdentifier == null) {
+          // LJ fork: a typed-out user ID (link text = the ID) stays plain,
+          // selectable text; picked mentions (link text = a name) are pills.
+          if (matrixId.sigil == '@' && node.text.trim() == matrixId) {
+            return TextSpan(text: node.text);
+          }
           if (matrixId.sigil == '@') {
             final user = room.unsafeGetUserFromMemoryOrFallback(matrixId);
             return WidgetSpan(
