@@ -6,15 +6,20 @@
 // (tag == null) or a tag the user folded. Tap for the list. The codes folder
 // also has a copy button for the newest code.
 
+import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/pages/chat_list/chat_list.dart';
 import 'package:fluffychat/pages/chat_list/chat_list_item.dart';
 import 'package:fluffychat/utils/code_senders.dart';
 import 'package:fluffychat/utils/date_time_extension.dart';
 import 'package:fluffychat/utils/folded_tags.dart';
+import 'package:fluffychat/utils/merged_contacts.dart';
+import 'package:fluffychat/utils/room_hide_extension.dart';
 import 'package:fluffychat/utils/unknown_senders.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_modal_action_popup.dart';
+import 'package:fluffychat/widgets/future_loading_dialog.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 
@@ -49,12 +54,71 @@ class FolderRow extends StatelessWidget {
     final code = _codes ? extractCode(body) : null;
     final unread = rooms.where((r) => r.isUnreadOrInvited).length;
     final weight = unread > 0 ? FontWeight.bold : FontWeight.normal;
+    // Same size as chat pictures (34 × the profile picture size setting).
+    final avatarSize = (34 * AppSettings.avatarSizeFactor.value)
+        .roundToDouble();
+    // Swipe left for Archive, like a chat row.
+    return Slidable(
+      key: ValueKey('swipe_folder_$tag'),
+      groupTag: 'chat_list',
+      endActionPane: ActionPane(
+        motion: const DrawerMotion(),
+        extentRatio: 0.25,
+        children: [
+          SlidableAction(
+            onPressed: (_) => _archiveAll(context),
+            icon: Icons.archive_outlined,
+            label: 'Archive',
+            backgroundColor: Colors.teal.shade700,
+            foregroundColor: theme.colorScheme.onPrimary,
+          ),
+        ],
+      ),
+      // Padding, shape and density as ChatListItem, so the row is no taller.
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: Material(
+          borderRadius: BorderRadius.circular(AppConfig.borderRadius),
+          clipBehavior: Clip.hardEdge,
+          color: shaded ? theme.colorScheme.surfaceContainerHigh : null,
+          child: GestureDetector(
+            onSecondaryTap: () => _folderMenu(context),
+            child: _tile(
+              context,
+              theme,
+              avatarSize,
+              body,
+              code,
+              unread,
+              weight,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _tile(
+    BuildContext context,
+    ThemeData theme,
+    double avatarSize,
+    String body,
+    String? code,
+    int unread,
+    FontWeight weight,
+  ) {
+    final newest = rooms.first;
     return ListTile(
-      tileColor: shaded ? theme.colorScheme.surfaceContainerHigh : null,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+      minVerticalPadding: 5,
+      minTileHeight: avatarSize + 10,
+      titleAlignment: ListTileTitleAlignment.center,
+      dense: true,
+      visualDensity: const VisualDensity(vertical: -4),
+      horizontalTitleGap: 10,
+      minLeadingWidth: avatarSize,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 8),
       leading: CircleAvatar(
-        // Same size as chat pictures (34 × the profile picture size setting).
-        radius: 17 * AppSettings.avatarSizeFactor.value,
+        radius: avatarSize / 2,
         backgroundColor: theme.colorScheme.tertiaryContainer,
         foregroundColor: theme.colorScheme.onTertiaryContainer,
         child: Icon(
@@ -68,13 +132,13 @@ class FolderRow extends StatelessWidget {
       title: Text(
         '$_title (${rooms.length})',
         maxLines: 1,
-        style: TextStyle(fontWeight: weight),
+        style: TextStyle(fontSize: 14, fontWeight: weight),
       ),
       subtitle: Text(
         '${newest.getLocalizedDisplayname()}: $body',
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: TextStyle(fontWeight: weight),
+        style: TextStyle(fontSize: 13, fontWeight: weight),
       ),
       trailing: Row(
         mainAxisSize: .min,
@@ -91,25 +155,44 @@ class FolderRow extends StatelessWidget {
         ],
       ),
       onTap: () => _showList(context),
-      onLongPress: _codes || _unknown ? null : () => _unfold(context),
+      onLongPress: () => _folderMenu(context),
     );
   }
 
-  Future<void> _unfold(BuildContext context) async {
+  Future<void> _folderMenu(BuildContext context) async {
     final action = await showModalActionPopup<String>(
       context: context,
       title: _title,
       cancelLabel: 'Cancel',
       actions: [
         AdaptiveModalAction(
-          label: 'Show these chats in All chats',
-          value: 'unfold',
+          label: 'Archive all ${rooms.length} chats',
+          value: 'archive',
         ),
+        if (!_codes && !_unknown)
+          AdaptiveModalAction(
+            label: 'Show these chats in All chats',
+            value: 'unfold',
+          ),
       ],
     );
-    if (action != 'unfold') return;
-    await rooms.first.client.setTagFolded(tag!, false);
+    if (!context.mounted) return;
+    if (action == 'archive') await _archiveAll(context);
+    if (action == 'unfold') await rooms.first.client.setTagFolded(tag!, false);
   }
+
+  /// Archives every chat in the folder (and the rest of any merged contact);
+  /// a new message brings a chat back, as with any archived chat.
+  Future<void> _archiveAll(BuildContext context) => showFutureLoadingDialog(
+    context: context,
+    future: () => Future.wait([
+      for (final r in rooms)
+        ...[
+          r,
+          ...r.client.mergedWith(r.id),
+        ].map((r) => r.setInboxArchived(true)),
+    ]),
+  );
 
   void _showList(BuildContext context) => showModalBottomSheet(
     context: context,
@@ -118,78 +201,95 @@ class FolderRow extends StatelessWidget {
     builder: (sheet) => DraggableScrollableSheet(
       expand: false,
       initialChildSize: 0.6,
-      builder: (sheet, scroll) => ListView(
-        controller: scroll,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Text(
-              _title,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-          ),
-          for (final r in rooms)
-            Row(
-              children: [
-                Expanded(
-                  child: ChatListItem(
-                    r,
-                    onTap: () {
-                      Navigator.of(sheet).pop();
-                      controller.onChatTap(r);
-                    },
-                    onLongPress: (c) => _codes
-                        ? _notACodeSender(c, sheet, r)
-                        : _unknown
-                        ? _known(c, sheet, r)
-                        : controller.chatContextAction(r, c),
-                  ),
+      // The sheet keeps its own copy so a chat archived or moved out leaves
+      // it at once; the folder row catches up from sync.
+      builder: (sheet, scroll) => StatefulBuilder(
+        builder: (sheet, setSheet) => ListView(
+          controller: scroll,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(
+                _title,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
                 ),
-                if (_codes)
-                  if (extractCode(r.lastEvent?.body ?? '') case final c?)
-                    _CopyButton(c),
-                const SizedBox(width: 8),
-              ],
+              ),
             ),
-        ],
+            for (final r in rooms.where((r) => !_gone.contains(r.id)))
+              Row(
+                children: [
+                  Expanded(
+                    child: ChatListItem(
+                      r,
+                      onTap: () {
+                        Navigator.of(sheet).pop();
+                        controller.onChatTap(r);
+                      },
+                      onLongPress: (c) => _codes || _unknown
+                          ? _itemMenu(c, sheet, r, setSheet)
+                          : controller.chatContextAction(r, c),
+                    ),
+                  ),
+                  if (_codes)
+                    if (extractCode(r.lastEvent?.body ?? '') case final c?)
+                      _CopyButton(c),
+                  const SizedBox(width: 8),
+                ],
+              ),
+          ],
+        ),
       ),
     ),
-  );
+  ).whenComplete(_gone.clear);
 
-  Future<void> _notACodeSender(
+  /// Chats taken out while the sheet is open (it lists a fixed snapshot).
+  static final _gone = <String>{};
+
+  /// Long-press on a chat inside the codes or unknown senders folder.
+  Future<void> _itemMenu(
     BuildContext context,
     BuildContext sheet,
     Room room,
+    StateSetter setSheet,
   ) async {
     final action = await showModalActionPopup<String>(
       context: context,
       title: room.getLocalizedDisplayname(),
       cancelLabel: 'Cancel',
       actions: [
+        AdaptiveModalAction(label: 'Archive', value: 'archive'),
         AdaptiveModalAction(
-          label: 'Not a code sender (show in the main list)',
+          label: _codes
+              ? 'Not a code sender (show in the main list)'
+              : 'Known (show in the main list)',
           value: 'out',
         ),
       ],
     );
-    if (action != 'out') return;
-    await room.setNotCodeSender();
-    if (sheet.mounted) Navigator.of(sheet).pop();
+    if (action == null || !context.mounted) return;
+    final result = await showFutureLoadingDialog(
+      context: context,
+      future: () => action == 'archive'
+          ? Future.wait(
+              [
+                room,
+                ...room.client.mergedWith(room.id),
+              ].map((r) => r.setInboxArchived(true)),
+            )
+          : _codes
+          ? room.setNotCodeSender()
+          : room.setKnownSender(),
+    );
+    if (result.error != null || !sheet.mounted) return;
+    _gone.add(room.id);
+    if (rooms.every((r) => _gone.contains(r.id))) {
+      Navigator.of(sheet).pop();
+    } else {
+      setSheet(() {});
+    }
   }
-}
-
-Future<void> _known(BuildContext context, BuildContext sheet, Room room) async {
-  final action = await showModalActionPopup<String>(
-    context: context,
-    title: room.getLocalizedDisplayname(),
-    cancelLabel: 'Cancel',
-    actions: [
-      AdaptiveModalAction(label: 'Known (show in the main list)', value: 'out'),
-    ],
-  );
-  if (action != 'out') return;
-  await room.setKnownSender();
-  if (sheet.mounted) Navigator.of(sheet).pop();
 }
 
 class _CopyButton extends StatelessWidget {

@@ -75,6 +75,10 @@ smaller. Profile picture size is in Settings → Appearance.
 Folders fold several chats into one row, so the main list stays short. Each folder
 sits where its newest message would. It shows how many chats it holds and how many
 are unread. Tap it to see its chats.
+- Archive a whole folder: swipe it left → **Archive**, or long-press (right-click
+  on a PC) → **Archive all**. A new message brings a chat back, as usual.
+- Archive one chat inside the codes or unknown senders folder: open the folder,
+  long-press the chat → **Archive**.
 
 **Security codes.** Texts with a login or verification code from short-code
 numbers (like 72975) go into one *Security codes* row. The copy button copies the
