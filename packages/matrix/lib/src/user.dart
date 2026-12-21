@@ -109,6 +109,13 @@ class User extends StrippedStateEvent {
     mxidLocalPartFallback ??= room.client.mxidLocalPartFallback;
     final displayName = this.displayName;
     if (displayName != null && displayName.isNotEmpty) {
+      // LJ fork: SMS bridge ghosts are shared by every user, so they're named
+      // by number; the bridge puts each user's contact name on their DM room.
+      if (_phoneName.hasMatch(displayName.replaceAll(_phonePunct, '')) &&
+          room.name.isNotEmpty &&
+          room.directChatMatrixID == id) {
+        return room.name;
+      }
       return displayName;
     }
     final stateKey = this.stateKey;
@@ -272,3 +279,6 @@ extension FromStrippedStateEventExtension on StrippedStateEvent {
     );
   }
 }
+
+final _phoneName = RegExp(r'^\+?\d{7,15}$');
+final _phonePunct = RegExp(r'[\s().-]');
