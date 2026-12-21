@@ -24,12 +24,9 @@ abstract class AppConfig {
   static const double spaceBorderRadius = 11.0;
   static const double columnWidth = 360.0;
 
-  static const String enablePushTutorial =
-      'https://ko-fi.com/post/How-can-I-get-Push-Notifications-without-Google-N7Q825URG6?fromEditor=true';
-  static const String encryptionTutorial =
-      'https://ko-fi.com/post/How-to-use-end-to-end-encryption-in-FluffyChat-A5O725WDR5';
-  static const String howDoIGetStickersTutorial =
-      'https://ko-fi.com/post/How-to-add-a-sticker-pack-to-FluffyChat-N4N01OXATI';
+  static const String enablePushTutorial = '$helpUrl#notifications';
+  static const String encryptionTutorial = '$helpUrl#inside-a-chat';
+  static const String howDoIGetStickersTutorial = '$helpUrl#inside-a-chat';
   static const String appId = 'io.github.ljlongwing.legacychat';
   static const String appOpenUrlScheme = 'im.fluffychat';
   static const String appSsoUrlScheme = 'im.fluffychat.auth';
@@ -60,12 +57,7 @@ abstract class AppConfig {
   static final Uri homeserverList = Uri(
     scheme: 'https',
     host: 'raw.githubusercontent.com',
-    path: 'krille-chan/fluffychat/refs/heads/main/recommended_homeservers.json',
-  );
-
-  static final Uri crashReportEndpoint = Uri(
-    scheme: 'https',
-    host: 'crash.fluffy.chat',
+    path: 'ljlongwing/legacychat/refs/heads/main/recommended_homeservers.json',
   );
 
   static const String mainIsolatePortName = 'main_isolate';

@@ -137,45 +137,6 @@ jobs:
       - run: ./flutter/bin/flutter pub get
       - run: ./flutter/bin/flutter build linux --target-platform linux-${{ matrix.arch }}
 
-  build_debug_ios:
-    needs: [ code_tests ]
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@v7
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version-file: .fvmrc
-          cache: true
-      - name: Use specific XCode version
-        run: sudo xcode-select --switch /Applications/Xcode_26.3.app
-      - uses: dtolnay/rust-toolchain@stable
-      - run: ./scripts/add-firebase-messaging.sh
-      - run: flutter pub get
-      - run: flutter build ios --no-codesign
-
-  build_debug_macos:
-    needs: [ code_tests ]
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@v7
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version-file: .fvmrc
-          cache: true
-      - name: Use specific XCode version
-        run: sudo xcode-select --switch /Applications/Xcode_26.3.app
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Use ad-hoc code signing
-        run: |
-          sed -i '' \
-            -e 's/CODE_SIGN_IDENTITY = "Apple Development";/CODE_SIGN_IDENTITY = "-";/' \
-            -e 's/CODE_SIGN_STYLE = Automatic;/CODE_SIGN_STYLE = Manual;/' \
-            -e 's/DEVELOPMENT_TEAM = [A-Z0-9]*;/DEVELOPMENT_TEAM = "";/' \
-            macos/Runner.xcodeproj/project.pbxproj
-          /usr/libexec/PlistBuddy -c "Delete :keychain-access-groups" macos/Runner/DebugProfile.entitlements
-      - run: flutter pub get
-      - run: flutter build macos --debug
-
   build_debug_windows:
     needs: [ code_tests ]
     runs-on: windows-latest
@@ -189,12 +150,13 @@ jobs:
       - run: choco install innosetup -y
       - run: flutter pub get
       - run: flutter build windows --debug
-      - run: ./scripts/package-windows.ps1 -BuildMode Debug
+      - run: '& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Q /DAppVersion=0.0.0 /DSourceDir=$PWD\build\windows\x64\runner\Debug /DOutputDir=$PWD\out windows\installer\legacychat.iss'
+        shell: pwsh
       - name: Upload Debug Installer
         uses: actions/upload-artifact@v7
         with:
           name: debug-windows-x64-setup
-          path: build/windows/installer/fluffychat-windows-x64-setup.exe
+          path: out/*.exe
 
   integration_test:
     runs-on: ubuntu-26.04

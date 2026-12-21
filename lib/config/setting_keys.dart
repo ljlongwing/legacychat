@@ -130,7 +130,7 @@ enum AppSettings<T> {
   ),
   logoUrl<String>(
     'chat.fluffy.logo_url',
-    'https://fluffychat.im/assets/favicon.png',
+    'https://ljlongwing.github.io/legacychat/favicon.png',
   ),
   privacyPolicy<String>(
     'chat.fluffy.privacy_policy_url',

@@ -1,9 +1,9 @@
 {
-  "applicationName": "FluffyChat",
+  "applicationName": "LegacyChat",
   "defaultHomeserver": "matrix.org",
   "presetHomeserver": "",
   "welcomeText": "",
-  "privacyUrl": "https://github.com/krille-chan/fluffychat/blob/main/PRIVACY.md",
+  "privacyUrl": "https://github.com/ljlongwing/legacychat/blob/main/PRIVACY.md",
   "audioRecordingNumChannels": 1,
   "audioRecordingAutoGain": true,
   "audioRecordingEchoCancel": false,

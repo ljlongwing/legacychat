@@ -51,12 +51,3 @@ jobs:
 
             Also ran `flutter pub get`, `dart format .`, `dart fix --apply` and `flutter test --update-goldens`.
 
-  notify:
-    needs: update
-    if: needs.update.outputs.operation == 'created'
-    uses: ./.github/workflows/matrix_notify.yaml
-    with:
-      title: "build: update Flutter to ${{ needs.update.outputs.version }}"
-      url: ${{ needs.update.outputs.url }}
-      author: github-actions
-    secrets: inherit

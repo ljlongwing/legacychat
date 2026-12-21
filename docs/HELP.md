@@ -122,6 +122,10 @@ Folders are saved to your account, so all your devices show the same ones.
 - **Send later**: long-press the send button and pick a time. Your server sends it,
   even if your devices are off.
 - **Drafts** follow you between devices.
+- **Encryption**: a lock on a chat means only its members can read it. Set up
+  **Chat backup** in Settings so a new device can read old messages.
+- **Stickers**: add your own in Settings → Chat → **Custom emojis and stickers**,
+  then send them from the emoji button in any chat.
 - **Snippets**: saved replies. Add them in Settings → Chat → **Snippets**, e.g.
   `addr` = your address. Then type `;addr` and a space in any chat and it turns
   into the saved text. Snippets sync between your devices.
