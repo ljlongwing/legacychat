@@ -124,6 +124,7 @@ class ChatDetailsView extends StatelessWidget {
                                     ? 'embedded_content_banner'
                                     : 'content_banner',
                                 child: Avatar(
+                                  icon: room.isDirectChat ? null : Icons.group,
                                   mxContent: room.avatar,
                                   name: displayname,
                                   size: Avatar.defaultSize * 2.5,

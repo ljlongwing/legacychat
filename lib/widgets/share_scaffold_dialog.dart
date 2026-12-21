@@ -197,6 +197,7 @@ class _ShareScaffoldDialogState extends State<ShareScaffoldDialog> {
                         ),
                       ),
                       secondary: Avatar(
+                        icon: room.isDirectChat ? null : Icons.group,
                         mxContent: room.avatar,
                         name: displayname,
                         size: Avatar.defaultSize * 0.75,

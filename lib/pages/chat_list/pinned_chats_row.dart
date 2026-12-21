@@ -170,6 +170,7 @@ class _PinnedChat extends StatelessWidget {
                 alignment: Alignment.topCenter,
                 children: [
                   Avatar(
+                    icon: room.isDirectChat ? null : Icons.group,
                     mxContent: room.displayAvatar,
                     name: name,
                     size: avatarSize,
