@@ -1366,7 +1366,8 @@ class Client extends MatrixApi {
           final last = timeline.events.firstWhereOrNull(
             (event) =>
                 roomPreviewLastEvents.contains(event.type) &&
-                event.relationshipType != RelationshipTypes.edit,
+                event.relationshipType != RelationshipTypes.edit &&
+                !_isHistoricalReaction(event),
           );
           // ...shown as last edited (events are newest first).
           final edit = last == null
@@ -3391,6 +3392,7 @@ class Client extends MatrixApi {
 
         // Is this event of an important type for the last event?
         if (!roomPreviewLastEvents.contains(event.type)) break;
+        if (_isHistoricalReaction(event)) break;
 
         if (_shouldKeepCallRejectLastEvent(event, room.lastEvent)) break;
 
@@ -3413,6 +3415,13 @@ class Client extends MatrixApi {
   // Keep showing the reject event in the room list. Otherwise the later cleanup
   // event would replace it and the preview would say "call ended" instead of
   // "call rejected".
+  /// LJ fork: a bridge syncing reactions on old messages (Google Messages at
+  /// pairing) flags them historical and can't give their real time, so they
+  /// must not become the chat's newest activity.
+  static bool _isHistoricalReaction(Event event) =>
+      event.type == EventTypes.Reaction &&
+      event.content['org.matrix.msc2716.historical'] == true;
+
   bool _shouldKeepCallRejectLastEvent(Event event, Event? lastEvent) {
     if (lastEvent?.type != EventTypes.CallReject ||
         event.type != EventTypes.GroupCallMember) {
