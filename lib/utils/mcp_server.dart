@@ -198,7 +198,7 @@ class LegacyMcp {
   }
 
   Room _room(Map args) {
-    final room = client.getRoomById('${args['chat_id']}');
+    final room = client.getRoomById(RoomId('${args['chat_id']}'));
     if (room == null || room.membership != Membership.join) {
       throw 'No chat with id ${args['chat_id']}';
     }
@@ -286,12 +286,14 @@ class LegacyMcp {
           for (final h in hits)
             {
               'chat_id': h.roomId,
-              'chat': client.getRoomById(h.roomId)?.getLocalizedDisplayname(),
+              'chat': client
+                  .getRoomById(RoomId(h.roomId))
+                  ?.getLocalizedDisplayname(),
               'time': h.time.toIso8601String(),
               'from':
                   client
-                      .getRoomById(h.roomId)
-                      ?.unsafeGetUserFromMemoryOrFallback(h.sender)
+                      .getRoomById(RoomId(h.roomId))
+                      ?.unsafeGetUserFromMemoryOrFallback(UserId(h.sender))
                       .calcDisplayname() ??
                   h.sender,
               'text': h.snippet,

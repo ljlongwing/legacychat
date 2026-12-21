@@ -103,7 +103,7 @@ class _LinkPreviewState extends State<LinkPreview> {
         event: Event(
           content: {'msgtype': MessageTypes.Image, 'body': '', 'file': enc},
           type: EventTypes.Message,
-          eventId: '${e.eventId}#preview',
+          eventId: EventId('${e.eventId}#preview'),
           senderId: e.senderId,
           originServerTs: e.originServerTs,
           room: e.room,

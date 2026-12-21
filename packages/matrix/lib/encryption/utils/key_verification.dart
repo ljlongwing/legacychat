@@ -199,10 +199,10 @@ class KeyVerification {
   final Encryption encryption;
   Client get client => encryption.client;
   final Room? room;
-  final String userId;
+  final UserId userId;
   void Function()? onUpdate;
-  String? get deviceId => _deviceId;
-  String? _deviceId;
+  DeviceId? get deviceId => _deviceId;
+  DeviceId? _deviceId;
   bool startedVerification = false;
   _KeyVerificationMethod? _method;
 
@@ -232,7 +232,7 @@ class KeyVerification {
     required this.encryption,
     this.room,
     required this.userId,
-    String? deviceId,
+    DeviceId? deviceId,
     this.onUpdate,
   }) : _deviceId = deviceId,
        lastActivity = DateTime.now();
@@ -351,7 +351,7 @@ class KeyVerification {
   Future<void> handlePayload(
     String type,
     Map<String, dynamic> payload, [
-    String? eventId,
+    EventId? eventId,
   ]) async {
     if (isDone) {
       return; // no need to do anything with already canceled requests

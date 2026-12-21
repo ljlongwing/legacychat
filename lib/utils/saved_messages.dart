@@ -61,7 +61,7 @@ Future<void> showSavedMessages(BuildContext context, Client client) {
           final l10n = MatrixLocals(L10n.of(context));
           String roomName(Map m) =>
               client
-                  .getRoomById(m['room_id'] as String? ?? '')
+                  .getRoomById(RoomId(m['room_id'] as String? ?? ''))
                   ?.getLocalizedDisplayname(l10n) ??
               '';
           // LJ fork: search saved messages by text, sender or chat name.

@@ -14,14 +14,14 @@ void main() {
         sqfliteFactory: databaseFactoryFfi,
       ),
     );
-    final room = Room(id: '!r:x', client: client);
+    final room = Room(id: RoomId('!r:x'), client: client);
     final now = DateTime(2026, 12, 12, 12);
     Event ev(String id, EventStatus status, Duration ago, [String? sender]) =>
         Event(
           content: {'msgtype': 'm.text', 'body': id},
           type: EventTypes.Message,
-          eventId: id,
-          senderId: sender ?? '@lj:x',
+          eventId: EventId(id),
+          senderId: UserId(sender ?? '@lj:x'),
           originServerTs: now.subtract(ago),
           room: room,
           status: status,
@@ -54,7 +54,7 @@ void main() {
           sqfliteFactory: databaseFactoryFfi,
         ),
       );
-      client.setUserId('@lj:x');
+      client.userID = UserId('@lj:x');
       await client.handleSync(
         SyncUpdate(
           nextBatch: '',
@@ -66,8 +66,8 @@ void main() {
                     MatrixEvent(
                       type: EventTypes.Message,
                       content: {'msgtype': 'm.text', 'body': 'hi'},
-                      eventId: r'$last',
-                      senderId: '@ang:x',
+                      eventId: EventId(r'$last'),
+                      senderId: UserId('@ang:x'),
                       originServerTs: DateTime.now(),
                     ),
                   ],
@@ -81,10 +81,14 @@ void main() {
           ),
         ),
       );
-      final room = client.getRoomById('!r:x')!;
+      final room = client.getRoomById(RoomId('!r:x'))!;
       expect(room.isUnread, isTrue);
 
-      await room.setReadMarker(r'$last', mRead: r'$last', public: false);
+      await room.setReadMarker(
+        EventId(r'$last'),
+        mRead: r'$last',
+        public: false,
+      );
 
       expect(room.notificationCount, 0);
       expect(room.fullyRead, r'$last');

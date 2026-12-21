@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+// Tests set up rooms through matrix SDK internals.
+// ignore_for_file: invalid_use_of_internal_member
+
 import 'package:flutter_test/flutter_test.dart';
 // ignore_for_file: depend_on_referenced_packages
 import 'package:matrix/matrix.dart';
@@ -18,7 +21,7 @@ void main() {
       ),
     );
     final room = Room(
-      id: '!g:example.org',
+      id: RoomId('!g:example.org'),
       client: client,
       summary: RoomSummary.fromJson({
         'm.heroes': [
@@ -33,7 +36,7 @@ void main() {
       StrippedStateEvent(
         type: 'm.bridge',
         stateKey: 'example.org/net',
-        senderId: '@bot:example.org',
+        senderId: UserId('@bot:example.org'),
         content: {'bridgebot': '@bot:example.org'},
       ),
     );

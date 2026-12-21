@@ -68,7 +68,8 @@ extension MergedContacts on Client {
   List<Room> mergedWith(String roomId) => [
     for (final id in mergedGroupOf(roomId)?.rooms ?? const <String>[])
       if (id != roomId)
-        if (getRoomById(id) case final r? when r.membership == Membership.join)
+        if (getRoomById(RoomId(id)) case final r?
+            when r.membership == Membership.join)
           r,
   ];
 

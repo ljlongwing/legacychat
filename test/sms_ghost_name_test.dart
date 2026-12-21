@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+// Tests set up rooms through matrix SDK internals.
+// ignore_for_file: invalid_use_of_internal_member
+
 import 'package:flutter_test/flutter_test.dart';
 // ignore_for_file: depend_on_referenced_packages
 import 'package:matrix/matrix.dart';
@@ -24,26 +27,26 @@ void main() {
         ghost: ['!dm:example.org'],
       },
     );
-    final room = Room(id: '!dm:example.org', client: client);
+    final room = Room(id: RoomId('!dm:example.org'), client: client);
     void member(String id, String name) => room.setState(
       StrippedStateEvent(
         type: EventTypes.RoomMember,
         stateKey: id,
-        senderId: id,
+        senderId: UserId(id),
         content: {'membership': 'join', 'displayname': name},
       ),
     );
     member(ghost, '+17195550100');
     member('@bot:example.org', '+17195550111'); // not the DM partner
     String name(String id) =>
-        room.unsafeGetUserFromMemoryOrFallback(id).calcDisplayname();
+        room.unsafeGetUserFromMemoryOrFallback(UserId(id)).calcDisplayname();
 
     expect(name(ghost), '+17195550100'); // no contact name yet
     room.setState(
       StrippedStateEvent(
         type: EventTypes.RoomName,
         stateKey: '',
-        senderId: '@bot:example.org',
+        senderId: UserId('@bot:example.org'),
         content: {'name': 'LJ Longwing'},
       ),
     );

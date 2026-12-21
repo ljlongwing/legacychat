@@ -42,9 +42,9 @@ class PinnedChatsRow extends StatelessWidget {
   Future<void> _move(String draggedId, String targetId) async {
     if (draggedId == targetId) return;
     final ids = rooms.map((r) => r.id).toList();
-    final to = ids.indexOf(targetId);
+    final to = ids.indexOf(RoomId(targetId));
     ids.remove(draggedId);
-    ids.insert(to, draggedId);
+    ids.insert(to, RoomId(draggedId));
     final n = ids.length;
     await Future.wait([
       for (final (i, id) in ids.indexed)

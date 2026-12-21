@@ -6,8 +6,8 @@ import '../../../matrix.dart';
 
 class CallParticipant {
   final VoIP voip;
-  final String userId;
-  final String? deviceId;
+  final UserId userId;
+  final DeviceId? deviceId;
 
   CallParticipant(this.voip, {required this.userId, this.deviceId});
 
@@ -15,7 +15,7 @@ class CallParticipant {
       userId == voip.client.userID && deviceId == voip.client.deviceID;
 
   String get id {
-    var pid = userId;
+    String pid = userId;
     if (deviceId != null) {
       pid += ':$deviceId';
     }

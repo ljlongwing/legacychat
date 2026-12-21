@@ -9,6 +9,7 @@ import 'package:fluffychat/widgets/avatar.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:matrix/matrix.dart';
 
 /// "Messages" section of the chat list search: text matches across all
 /// chats; tapping one opens the chat scrolled to that message.
@@ -36,12 +37,12 @@ class _MessageSearchResultsState extends State<MessageSearchResults> {
     final theme = Theme.of(context);
     final client = Matrix.of(context).client;
     String network(MessageSearchHit h) =>
-        client.getRoomById(h.roomId)?.bridgeProtocolName ?? 'Matrix';
+        client.getRoomById(RoomId(h.roomId))?.bridgeProtocolName ?? 'Matrix';
     String who(MessageSearchHit h) => h.sender == client.userID
         ? 'You'
         : client
-                  .getRoomById(h.roomId)
-                  ?.unsafeGetUserFromMemoryOrFallback(h.sender)
+                  .getRoomById(RoomId(h.roomId))
+                  ?.unsafeGetUserFromMemoryOrFallback(UserId(h.sender))
                   .calcDisplayname() ??
               h.sender;
     final since = _days == null
@@ -105,7 +106,7 @@ class _MessageSearchResultsState extends State<MessageSearchResults> {
         for (final hit in shown)
           Builder(
             builder: (context) {
-              final room = client.getRoomById(hit.roomId);
+              final room = client.getRoomById(RoomId(hit.roomId));
               final roomName =
                   room?.getLocalizedDisplayname(
                     MatrixLocals(L10n.of(context)),
@@ -114,7 +115,9 @@ class _MessageSearchResultsState extends State<MessageSearchResults> {
               final sender = hit.sender == client.userID
                   ? 'You'
                   : room
-                            ?.unsafeGetUserFromMemoryOrFallback(hit.sender)
+                            ?.unsafeGetUserFromMemoryOrFallback(
+                              UserId(hit.sender),
+                            )
                             .calcDisplayname() ??
                         hit.sender;
               final isDm = room?.isDirectChat ?? false;

@@ -4,8 +4,8 @@
 
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat/events/html_message.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 // ignore_for_file: depend_on_referenced_packages
 import 'package:matrix/matrix.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -30,7 +30,7 @@ void main() {
           body: HtmlMessage(
             html:
                 '<a href="https://matrix.to/#/@lindar:example.org">@lindar:example.org</a> pw',
-            room: Room(id: '!r:example.org', client: client!),
+            room: Room(id: RoomId('!r:example.org'), client: client!),
             textColor: Colors.black,
             fontSize: 14,
             linkStyle: const TextStyle(color: Colors.blue),

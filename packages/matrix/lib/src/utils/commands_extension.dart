@@ -33,10 +33,10 @@ extension CommandsClientExtension on Client {
     Room? room,
     String msg, {
     Event? inReplyTo,
-    String? editEventId,
+    EventId? editEventId,
     String? txid,
-    String? threadRootEventId,
-    String? threadLastEventId,
+    EventId? threadRootEventId,
+    EventId? threadLastEventId,
     StringBuffer? stdout,
   }) async {
     final args = CommandArgs(
@@ -122,7 +122,7 @@ extension CommandsClientExtension on Client {
     });
     addCommand('dm', (args, stdout) async {
       final parts = args.msg.split(' ');
-      final mxid = parts.first;
+      final mxid = UserId(parts.first);
       if (!mxid.isValidMatrixIdStrict()) {
         throw CommandException('You must enter a valid mxid when using /dm');
       }
@@ -249,7 +249,7 @@ extension CommandsClientExtension on Client {
           );
         }
       }
-      final mxid = parts.first;
+      final mxid = UserId(parts.first);
       return await room.setPower(mxid, pl ?? 50);
     });
     addCommand('kick', (args, stdout) async {
@@ -258,7 +258,7 @@ extension CommandsClientExtension on Client {
         throw RoomCommandException();
       }
       final parts = args.msg.split(' ');
-      final mxid = parts.first;
+      final mxid = UserId(parts.first);
       if (!mxid.isValidMatrixIdStrict()) {
         throw CommandException('You must enter a valid mxid when using /kick');
       }
@@ -272,7 +272,7 @@ extension CommandsClientExtension on Client {
         throw RoomCommandException();
       }
       final parts = args.msg.split(' ');
-      final mxid = parts.first;
+      final mxid = UserId(parts.first);
       if (!mxid.isValidMatrixIdStrict()) {
         throw CommandException('You must enter a valid mxid when using /ban');
       }
@@ -286,7 +286,7 @@ extension CommandsClientExtension on Client {
         throw RoomCommandException();
       }
       final parts = args.msg.split(' ');
-      final mxid = parts.first;
+      final mxid = UserId(parts.first);
       if (!mxid.isValidMatrixIdStrict()) {
         throw CommandException('You must enter a valid mxid when using /unban');
       }
@@ -301,7 +301,7 @@ extension CommandsClientExtension on Client {
       }
 
       final parts = args.msg.split(' ');
-      final mxid = parts.first;
+      final mxid = UserId(parts.first);
       if (!mxid.isValidMatrixIdStrict()) {
         throw CommandException(
           'You must enter a valid mxid when using /invite',
@@ -374,7 +374,7 @@ extension CommandsClientExtension on Client {
         throw RoomCommandException();
       }
 
-      final mxid = args.msg.split(' ').first;
+      final mxid = UserId(args.msg.split(' ').first);
       if (!mxid.isValidMatrixIdStrict()) {
         throw CommandException(
           'You must enter a valid mxid when using /maskasdm',
@@ -447,7 +447,7 @@ extension CommandsClientExtension on Client {
       );
     });
     addCommand('ignore', (args, stdout) async {
-      final mxid = args.msg;
+      final mxid = UserId(args.msg);
       if (mxid.isEmpty) {
         throw CommandException('Please provide a User ID');
       }
@@ -456,7 +456,7 @@ extension CommandsClientExtension on Client {
       return null;
     });
     addCommand('unignore', (args, stdout) async {
-      final mxid = args.msg;
+      final mxid = UserId(args.msg);
       if (mxid.isEmpty) {
         throw CommandException('Please provide a User ID');
       }
@@ -489,13 +489,13 @@ extension CommandsClientExtension on Client {
 
 class CommandArgs {
   String msg;
-  String? editEventId;
+  EventId? editEventId;
   Event? inReplyTo;
   Client client;
   Room? room;
   String? txid;
-  String? threadRootEventId;
-  String? threadLastEventId;
+  EventId? threadRootEventId;
+  EventId? threadLastEventId;
 
   CommandArgs({
     required this.msg,

@@ -5,8 +5,8 @@
 import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
+import 'package:fluffychat/utils/notifications/push_helper.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
-import 'package:fluffychat/utils/push_helper.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:matrix/matrix.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -73,7 +73,7 @@ void handleChatReminders(Client client, L10n l10n) {
   for (final roomId in _scheduled.keys.toList()) {
     if (seen.contains(roomId)) continue;
     _scheduled.remove(roomId);
-    final room = client.getRoomById(roomId);
+    final room = client.getRoomById(RoomId(roomId));
     if (room != null) plugin.cancel(id: _notificationId(room));
   }
 }

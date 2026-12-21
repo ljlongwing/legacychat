@@ -37,6 +37,9 @@ class SpacesNavigationRail extends StatelessWidget {
     super.key,
   });
 
+  bool isChild(Room parent, Room child) =>
+      parent.spaceChildren.any((spaceChild) => spaceChild.roomId == child.id);
+
   @override
   Widget build(BuildContext context) {
     final client = Matrix.of(context).client;
@@ -61,6 +64,13 @@ class SpacesNavigationRail extends StatelessWidget {
             final allSpaces = client.rooms
                 .where((room) => room.isSpace && room.membership == .join)
                 .toList();
+            // shortcut: only handles direct cycles (A <-> B), longer cycles
+            // still hide all spaces involved. Upgrade if this shows up.
+            allSpaces.removeWhere(
+              (space) => allSpaces.any(
+                (parent) => isChild(parent, space) && !isChild(space, parent),
+              ),
+            );
             // LJ fork: red dot on the icon of a network that's signed out.
             final problems = bridgeProblemTargets(
               client.accountData['tech.mylegacy.bridge_states']?.content,
@@ -69,7 +79,7 @@ class SpacesNavigationRail extends StatelessWidget {
                 problems.spaces.contains(space.id) ||
                 (problems.networks.isNotEmpty &&
                     space.spaceChildren.any((c) {
-                      final room = client.getRoomById(c.roomId ?? '');
+                      final room = client.getRoomById(RoomId(c.roomId ?? ''));
                       final network = room == null
                           ? null
                           : NetworkSounds.networkOf(room);

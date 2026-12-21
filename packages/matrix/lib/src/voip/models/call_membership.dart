@@ -60,18 +60,18 @@ class FamedlyCallMemberEvent {
 ///
 /// roomId - The roomId for the call
 class CallMembership {
-  final String userId;
+  final UserId userId;
   final String callId;
   final String? application;
   final String? scope;
   final CallBackend backend;
-  final String deviceId;
-  final String? eventId;
+  final DeviceId deviceId;
+  final EventId? eventId;
   final int expiresTs;
   final String membershipId;
   final List? feeds;
   final VoIP voip;
-  final String roomId;
+  final RoomId roomId;
 
   CallMembership({
     required this.userId,
@@ -103,9 +103,9 @@ class CallMembership {
 
   static CallMembership? fromJson(
     Map json,
-    String userId,
-    String roomId,
-    String? eventId,
+    UserId userId,
+    RoomId roomId,
+    EventId? eventId,
     VoIP voip,
   ) {
     try {

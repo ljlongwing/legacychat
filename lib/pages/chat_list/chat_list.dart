@@ -128,7 +128,7 @@ class ChatListController extends State<ChatList>
   String? get activeSpaceId => _activeSpaceId;
 
   Future<void> setActiveSpace(String spaceId) async {
-    await Matrix.of(context).client.getRoomById(spaceId)!.postLoad();
+    await Matrix.of(context).client.getRoomById(RoomId(spaceId))!.postLoad();
     if (!mounted) return;
     if (!FluffyThemes.isColumnMode(context) &&
         !AppSettings.displayNavigationRail.value) {
@@ -322,7 +322,7 @@ class ChatListController extends State<ChatList>
                 (room) => room.canonicalAlias == searchQuery,
               ) ==
               false) {
-        final response = await client.getRoomIdByAlias(searchQuery);
+        final response = await client.getRoomIdByAlias(RoomAlias(searchQuery));
         final roomId = response.roomId;
         if (roomId != null) {
           roomSearchResult.chunk.add(
@@ -332,7 +332,7 @@ class ChatListController extends State<ChatList>
               numJoinedMembers: 0,
               roomId: roomId,
               worldReadable: false,
-              canonicalAlias: searchQuery,
+              canonicalAlias: RoomAlias(searchQuery),
             ),
           );
         }
@@ -469,7 +469,7 @@ class ChatListController extends State<ChatList>
   }
 
   Future<void> editSpace(BuildContext context, String spaceId) async {
-    await Matrix.of(context).client.getRoomById(spaceId)!.postLoad();
+    await Matrix.of(context).client.getRoomById(RoomId(spaceId))!.postLoad();
     if (!context.mounted) return;
     context.push('/rooms/$spaceId/details');
   }

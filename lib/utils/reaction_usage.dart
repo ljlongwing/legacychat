@@ -39,7 +39,7 @@ abstract class ReactionUsage {
 extension CountedReaction on Room {
   Future<String?> sendCountedReaction(String eventId, String emoji) {
     ReactionUsage.count(emoji);
-    return sendReaction(eventId, emoji);
+    return sendReaction(EventId(eventId), emoji);
   }
 }
 

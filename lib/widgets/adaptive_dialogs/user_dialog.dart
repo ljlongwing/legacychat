@@ -49,10 +49,7 @@ class UserDialog extends StatelessWidget {
     final directChatRoomId = client.getDirectChatFromUserId(profile.userId);
     // LJ fork: SMS contacts show (and copy) their phone number instead.
     final shownId = client.phoneNumberFor(profile.userId) ?? profile.userId;
-    final displayname =
-        profile.displayName ??
-        profile.userId.localpart ??
-        L10n.of(context).user;
+    final displayname = profile.displayName ?? profile.userId.localpart;
     var copied = false;
     final theme = Theme.of(context);
     final avatar = profile.avatarUrl;
@@ -260,7 +257,8 @@ class UserDialog extends StatelessWidget {
                         final router = GoRouter.of(context);
                         final roomIdResult = await showFutureLoadingDialog(
                           context: context,
-                          future: () => client.startDirectChat(profile.userId),
+                          future: () =>
+                              client.startDirectChat(UserId(profile.userId)),
                         );
                         final roomId = roomIdResult.result;
                         if (roomId == null) return;

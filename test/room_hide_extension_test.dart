@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+// Tests set up rooms through matrix SDK internals.
+// ignore_for_file: invalid_use_of_internal_member
+
 import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/utils/room_hide_extension.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,7 +28,7 @@ void main() {
   });
 
   Room roomWith({Map<String, Object?>? hide, int? lastTs}) {
-    final room = Room(id: '!r:example.org', client: client);
+    final room = Room(id: RoomId('!r:example.org'), client: client);
     if (hide != null) {
       room.roomAccountData['im.fluffychat.hide'] = BasicEvent(
         type: 'im.fluffychat.hide',
@@ -36,8 +39,8 @@ void main() {
       room.lastEvent = Event(
         content: {'msgtype': 'm.text', 'body': 'hi'},
         type: EventTypes.Message,
-        eventId: '\$e',
-        senderId: '@a:example.org',
+        eventId: EventId('\$e'),
+        senderId: UserId('@a:example.org'),
         originServerTs: DateTime.fromMillisecondsSinceEpoch(lastTs),
         room: room,
       );
@@ -78,8 +81,8 @@ void main() {
     Event at(DateTime ts) => Event(
       content: {'msgtype': 'm.text', 'body': 'hi'},
       type: EventTypes.Message,
-      eventId: '\$e',
-      senderId: '@a:example.org',
+      eventId: EventId('\$e'),
+      senderId: UserId('@a:example.org'),
       originServerTs: ts,
       room: roomWith(),
     );
@@ -105,8 +108,8 @@ void main() {
     Event at(Duration ago) => Event(
       content: {'msgtype': 'm.text', 'body': 'hi'},
       type: EventTypes.Message,
-      eventId: '\$e',
-      senderId: '@a:example.org',
+      eventId: EventId('\$e'),
+      senderId: UserId('@a:example.org'),
       originServerTs: DateTime.now().subtract(ago),
       room: roomWith(),
     );

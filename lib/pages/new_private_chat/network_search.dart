@@ -145,9 +145,9 @@ class NetworkHit {
       roomId = r['dm_room_mxid'] as String?;
       if (roomId == null) throw Exception('${network.label} found no chat');
     }
-    if (client.getRoomById(roomId) == null) {
+    if (client.getRoomById(RoomId(roomId)) == null) {
       await client
-          .waitForRoomInSync(roomId, join: true)
+          .waitForRoomInSync(RoomId(roomId), join: true)
           .timeout(const Duration(seconds: 30));
     }
     return roomId;

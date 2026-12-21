@@ -3,14 +3,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import '../utils/map_copy_extension.dart';
+import '../utils/try_get_map_extension.dart';
+import 'event_id.dart';
+import 'room_id.dart';
 import 'stripped_state_event.dart';
 
 class MatrixEvent extends StrippedStateEvent {
-  String eventId;
-  String? roomId;
+  /// Pending events carry their transaction ID here until the server echo.
+  EventId eventId;
+  RoomId? roomId;
   DateTime originServerTs;
   Map<String, Object?>? unsigned;
-  String? redacts;
+  EventId? redacts;
 
   MatrixEvent({
     required super.type,
@@ -21,17 +25,22 @@ class MatrixEvent extends StrippedStateEvent {
     this.roomId,
     required this.originServerTs,
     this.unsigned,
-    this.redacts,
-  });
+    EventId? redacts,
+  }) : redacts = content.tryGet<EventId>('redacts') ?? redacts;
 
   MatrixEvent.fromJson(super.json)
-    : eventId = json['event_id'] as String,
-      roomId = json['room_id'] as String?,
+    : eventId = EventId(json['event_id'] as String),
+      roomId = json['room_id'] as RoomId?,
       originServerTs = DateTime.fromMillisecondsSinceEpoch(
         json['origin_server_ts'] as int,
       ),
       unsigned = (json['unsigned'] as Map<String, Object?>?)?.copy(),
-      redacts = json['redacts'] as String?,
+      // Room v11 moved `redacts` into the content; top-level survives content stripping.
+      redacts =
+          (json['content'] as Map<String, Object?>).tryGet<EventId>(
+            'redacts',
+          ) ??
+          json['redacts'] as EventId?,
       super.fromJson();
 
   @override

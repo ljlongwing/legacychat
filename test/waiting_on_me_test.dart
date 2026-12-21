@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+// Tests set up rooms through matrix SDK internals.
+// ignore_for_file: invalid_use_of_internal_member
+
 import 'package:fluffychat/utils/waiting_on_me.dart';
 import 'package:flutter_test/flutter_test.dart';
 // ignore_for_file: depend_on_referenced_packages
@@ -29,12 +32,12 @@ void main() {
   });
 
   Room room(String id, {required String sender, required Duration ago}) {
-    final r = Room(id: id, client: client);
+    final r = Room(id: RoomId(id), client: client);
     r.lastEvent = Event(
       content: {'msgtype': 'm.text', 'body': 'hi'},
       type: EventTypes.Message,
-      eventId: '\$e',
-      senderId: sender,
+      eventId: EventId('\$e'),
+      senderId: UserId(sender),
       originServerTs: now.subtract(ago),
       room: r,
     );

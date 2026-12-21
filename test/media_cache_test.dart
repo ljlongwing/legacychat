@@ -37,10 +37,10 @@ void main() {
           'info': {'mimetype': 'image/jpeg'}, // no 'size', as some bridges send
         },
         type: EventTypes.Message,
-        eventId: r'$img',
-        senderId: '@ang:x',
+        eventId: EventId(r'$img'),
+        senderId: UserId('@ang:x'),
         originServerTs: DateTime.now(),
-        room: Room(id: '!r:x', client: client),
+        room: Room(id: RoomId('!r:x'), client: client),
       );
       final bytes = Uint8List.fromList([1, 2, 3, 4]);
 

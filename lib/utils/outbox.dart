@@ -97,12 +97,14 @@ class Outbox {
       if ((all[entry.key] as Map?)?['e'] == marker['e']) {
         _saveReads(all..remove(entry.key));
       }
-      final room = client.getRoomById(entry.key.substring(prefix.length));
+      final room = client.getRoomById(
+        RoomId(entry.key.substring(prefix.length)),
+      );
       if (room == null) continue;
       try {
         Logs().i('Outbox: sending read marker for ${room.id}');
         await room.setReadMarker(
-          marker['e'] as String,
+          EventId(marker['e'] as String),
           mRead: marker['r'] as String?,
           public: marker['p'] as bool?,
         );

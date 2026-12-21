@@ -4,6 +4,8 @@
 
 import '../../utils/try_get_map_extension.dart';
 import '../basic_event.dart';
+import '../device_id.dart';
+import '../room_id.dart';
 
 extension RoomKeyRequestContentBasicEventExtension on BasicEvent {
   RoomKeyRequestContent get parsedRoomKeyRequestContent =>
@@ -13,7 +15,7 @@ extension RoomKeyRequestContentBasicEventExtension on BasicEvent {
 class RoomKeyRequestContent {
   RequestedKeyInfo? body;
   String action;
-  String requestingDeviceId;
+  DeviceId requestingDeviceId;
   String requestId;
 
   RoomKeyRequestContent.fromJson(Map<String, Object?> json)
@@ -21,7 +23,8 @@ class RoomKeyRequestContent {
           x != null ? RequestedKeyInfo.fromJson(x) : null)(json.tryGet('body')),
       action = json.tryGet('action', TryGet.required) ?? '',
       requestingDeviceId =
-          json.tryGet('requesting_device_id', TryGet.required) ?? '',
+          json.tryGet<DeviceId>('requesting_device_id', TryGet.required) ??
+          const DeviceId(''),
       requestId = json.tryGet('request_id', TryGet.required) ?? '';
 
   Map<String, Object?> toJson() {
@@ -36,7 +39,7 @@ class RoomKeyRequestContent {
 
 class RequestedKeyInfo {
   String algorithm;
-  String roomId;
+  RoomId roomId;
   String sessionId;
   String senderKey;
 
@@ -49,7 +52,7 @@ class RequestedKeyInfo {
 
   RequestedKeyInfo.fromJson(Map<String, Object?> json)
     : algorithm = json.tryGet('algorithm', TryGet.required) ?? '',
-      roomId = json.tryGet('room_id', TryGet.required) ?? '',
+      roomId = RoomId(json.tryGet('room_id', TryGet.required) ?? ''),
       sessionId = json.tryGet('session_id', TryGet.required) ?? '',
       senderKey = json.tryGet('sender_key', TryGet.required) ?? '';
 

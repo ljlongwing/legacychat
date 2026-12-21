@@ -26,15 +26,15 @@ void main() {
         sqfliteFactory: databaseFactoryFfi,
       ),
     );
-    room = Room(id: '!r:x', client: client);
+    room = Room(id: RoomId('!r:x'), client: client);
   });
 
   Event ev(String id, String type, Map<String, Object?> content, int ts) =>
       Event(
-        eventId: id,
+        eventId: EventId(id),
         type: type,
         content: content,
-        senderId: '@gmessagesbot:x',
+        senderId: UserId('@gmessagesbot:x'),
         originServerTs: DateTime.fromMillisecondsSinceEpoch(ts),
         room: room,
       );
@@ -108,7 +108,7 @@ void main() {
         }, 1),
         raw(r'$n', 'm.room.message', notice, 2),
       ]);
-      final r = client.getRoomById('!p:x')!;
+      final r = client.getRoomById(RoomId('!p:x'))!;
       expect(r.lastEvent?.eventId, r'$n');
       await sync([
         raw(r'$s', 'com.beeper.message_send_status', {

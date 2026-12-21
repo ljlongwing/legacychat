@@ -4,6 +4,62 @@ SPDX-FileCopyrightText: 2019-Present Famedly GmbH
 SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
+## [20.0.0] 8th Dec 2026
+
+- chore(deps): bump frontend-ci-templates dart.yml to v1.3.2 (td)
+- chore(deps): bump pinned Dart to 3.14.2 and Flutter to 3.50.2 (td)
+- feat: generate video thumbnails for already-sent videos without thumbnail_url (Qays Dwekat)
+- fix: canRequestHistoy returns true even if last event is room create (Christian Kußowski)
+- fix: never download more than the claimed size for a preview (td)
+- refactor: [BREAKING] use typed Matrix IDs in the generated API (ab)
+- refactor: drop ID wraps made redundant by the typed generated API (ab)
+
+## [19.0.0] 4th Dec 2026
+
+- feat: fetch configurable relations for fragmented timelines (yurtemre7)
+- feat: introduce Matrix identifier extension types (Abrish Sabri)
+- fix: clear the access token expiry with the session (Karthikeyan S)
+- fix: keep a single sync loop after abortSync (td)
+- fix: merge event power levels instead of replacing server defaults (td)
+- refactor: [BREAKING] type remaining user ID and alias APIs (Abrish Sabri)
+- refactor: [BREAKING] use DeviceId for device IDs (Abrish Sabri)
+- refactor: [BREAKING] use EventId for event IDs (Abrish Sabri)
+- refactor: [BREAKING] use RoomId for room IDs (Abrish Sabri)
+- refactor: [BREAKING] use UserId and RoomAlias for user IDs and room aliases (Abrish Sabri)
+- refactor: drop unused toJson from identifier types (td)
+- refactor: keep DelayedEventCanceller.delayedEventId as a deprecated alias (td)
+- refactor: read typed IDs with tryGet and casts instead of switch blocks (td)
+- test: a cleared session has no access token expiry (Karthikeyan S)
+
+## [18.0.1] 1st Dec 2026
+
+- fix: do not overwrite room name with push notification content (Christian Kußowski)
+- fix: keep dehydrated devices when the master key is not verified yet (td)
+- refactor: annotate only visible for testing APIs with @visibleForTesting (Christian Kußowski)
+- refactor: make more fields internal which should not be modified from consumers (Christian Kußowski)
+- test: implement onSelectedCandidatePairChanged in webrtc stub (Christian Kußowski)
+
+## [18.0.0] 25th Nov 2026
+
+- build: verify downloaded vodozemac against the release SHA256SUMS (td)
+- ci: download vodozemac from the dart-vodozemac release (td)
+- fix(deps): [BREAKING] bump vodozemac to 0.10.0 (td)
+- fix: repeat a backup key request that found nothing once the backup changed (td)
+
+## [17.1.0] 23rd Nov 2026
+
+- chore(deps): bump frontend-ci-templates dart.yml to v1.3.1 (td)
+- feat: add Client.onDecryptedTimelineEvent (td)
+- fix: don't log call encryption keys (nikzen)
+- fix: keep the content of an event that cannot be decrypted (td)
+- fix: re-decrypt queued events when their room key arrives (td)
+
+## [17.0.0] 18th Nov 2026
+
+- chore(deps): bump webdev to ^4.0.3 in web_test (td)
+- fix: missing mac or iv handles key as valid (Christian Kußowski)
+- refactor: [BREAKING] make Room.states read-only (ismail)
+
 ## [16.0.4] 12th Nov 2026
 
 - ci: clone v-prefixed dart-vodozemac tags (td)

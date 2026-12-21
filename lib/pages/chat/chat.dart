@@ -95,7 +95,7 @@ class ChatPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final room =
-        timeline?.room ?? Matrix.of(context).client.getRoomById(roomId);
+        timeline?.room ?? Matrix.of(context).client.getRoomById(RoomId(roomId));
     if (room == null) {
       return Scaffold(
         appBar: AppBar(title: Text(L10n.of(context).oopsSomethingWentWrong)),
@@ -156,13 +156,13 @@ class ChatController extends State<ChatPageWithRoom>
 
   Timeline? timeline;
 
-  String? activeThreadId;
+  EventId? activeThreadId;
 
   late final Set<String> bigEmojis;
 
   late final String readMarkerEventId;
 
-  String get roomId => widget.room.id;
+  RoomId get roomId => widget.room.id;
 
   final AutoScrollController scrollController = AutoScrollController();
 
@@ -240,7 +240,7 @@ class ChatController extends State<ChatPageWithRoom>
 
   bool showEmojiPicker = false;
 
-  String? get threadLastEventId {
+  EventId? get threadLastEventId {
     final threadId = activeThreadId;
     if (threadId == null) return null;
     return timeline?.events
@@ -249,7 +249,7 @@ class ChatController extends State<ChatPageWithRoom>
         ?.eventId;
   }
 
-  void enterThread(String eventId) => setState(() {
+  void enterThread(EventId eventId) => setState(() {
     activeThreadId = eventId;
     selectedEvents.clear();
   });
@@ -766,6 +766,7 @@ class ChatController extends State<ChatPageWithRoom>
     loadTimelineFuture = _getTimeline();
     try {
       await loadTimelineFuture;
+      if (!mounted || timeline == null) return;
       // We launched the chat with a given initial event ID:
       if (initialEventId != null) {
         scrollToEventId(initialEventId);
@@ -863,7 +864,7 @@ class ChatController extends State<ChatPageWithRoom>
     logOpenStep('first messages drawn');
   }
 
-  Future<void> _getTimeline({String? eventContextId}) async {
+  Future<void> _getTimeline({EventId? eventContextId}) async {
     final matrix = Matrix.of(context);
     await matrix.client.roomsLoading;
     await matrix.client.accountDataLoading;
@@ -931,9 +932,9 @@ class ChatController extends State<ChatPageWithRoom>
   /// once they're back at the computer with this chat still open.
   Timer? _awayRecheck;
 
-  String? _setReadMarkerEventId;
+  EventId? _setReadMarkerEventId;
 
-  void setReadMarker({String? eventId}) {
+  void setReadMarker({EventId? eventId}) {
     // LJ fork: incognito = read without telling anyone (or other devices).
     if (AppSettings.incognito.value) {
       _readWhy('skipped, incognito');
@@ -1760,7 +1761,11 @@ class ChatController extends State<ChatPageWithRoom>
       context: context,
       builder: (context) => ShareScaffoldDialog(
         items: forwardEvents
-            .map((event) => ContentShareItem(event.content.copy()))
+            .map(
+              (event) => ContentShareItem(
+                event.content.copy()..remove('m.relates_to'),
+              ),
+            )
             .toList(),
       ),
     );
@@ -1797,6 +1802,7 @@ class ChatController extends State<ChatPageWithRoom>
     bool highlightEvent = true,
     bool timelineReloaded = false,
   }) async {
+    if (!mounted) return;
     final foundEvent = [
       timeline!,
       ...mergedTimelines,
@@ -1819,12 +1825,13 @@ class ChatController extends State<ChatPageWithRoom>
       setState(() {
         timeline = null;
         _scrolledUp = false;
-        loadTimelineFuture = _getTimeline(eventContextId: eventId).onError(
-          ErrorReporter(
-            context,
-            'Unable to load timeline after scroll to ID',
-          ).onErrorCallback,
-        );
+        loadTimelineFuture = _getTimeline(eventContextId: EventId(eventId))
+            .onError(
+              ErrorReporter(
+                context,
+                'Unable to load timeline after scroll to ID',
+              ).onErrorCallback,
+            );
       });
       await loadTimelineFuture;
       WidgetsBinding.instance.addPostFrameCallback((timeStamp) {

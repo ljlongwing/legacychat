@@ -23,10 +23,10 @@ void main() {
       const roomId = '!r:example.org';
       MatrixEvent ev(String id, String type, Map<String, Object?> content) =>
           MatrixEvent(
-            eventId: id,
+            eventId: EventId(id),
             type: type,
             content: content,
-            senderId: '@g:example.org',
+            senderId: UserId('@g:example.org'),
             originServerTs: DateTime.now(),
           );
       Future<void> sync(List<MatrixEvent> events) => client.handleSync(
@@ -54,12 +54,12 @@ void main() {
           'org.matrix.msc2716.historical': true,
         }),
       ]);
-      expect(client.getRoomById(roomId)!.lastEvent!.eventId, r'$m');
+      expect(client.getRoomById(RoomId(roomId))!.lastEvent!.eventId, r'$m');
 
       await sync([
         ev(r'$new', EventTypes.Reaction, {'m.relates_to': target}),
       ]);
-      expect(client.getRoomById(roomId)!.lastEvent!.eventId, r'$new');
+      expect(client.getRoomById(RoomId(roomId))!.lastEvent!.eventId, r'$new');
     },
   );
 }

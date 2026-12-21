@@ -6,6 +6,7 @@ import 'dart:convert';
 
 import 'package:canonical_json/canonical_json.dart';
 import 'package:collection/collection.dart' show IterableExtension;
+import 'package:meta/meta.dart';
 import 'package:vodozemac/vodozemac.dart' as vod;
 
 import '../../encryption.dart';
@@ -15,7 +16,7 @@ enum UserVerifiedStatus { verified, unknown, unknownDevice }
 
 class DeviceKeysList {
   Client client;
-  String userId;
+  UserId userId;
   bool outdated = true;
   Map<String, DeviceKeys> deviceKeys = {};
   Map<String, CrossSigningKey> crossSigningKeys = {};
@@ -114,7 +115,7 @@ class DeviceKeysList {
       final request = KeyVerification(
         encryption: encryption,
         userId: userId,
-        deviceId: '*',
+        deviceId: const DeviceId('*'),
       );
       await request.start();
       encryption.keyVerificationManager.addRequest(request);
@@ -173,7 +174,7 @@ class DeviceKeysList {
     }
 
     return DeviceKeysList(
-      json['user_id'] as String,
+      json['user_id'] as UserId,
       client,
       outdated: outdated,
       deviceKeys: deviceKeys,
@@ -254,6 +255,9 @@ abstract class SignableKey extends MatrixSignableKey {
   bool get verified =>
       identifier != null && (directVerified || crossVerified) && !(blocked);
   bool get blocked => _blocked ?? false;
+
+  /// In-memory only, use [setBlocked] to persist.
+  @internal
   set blocked(bool isBlocked) => _blocked = isBlocked;
 
   bool get encryptToDevice {
@@ -276,6 +280,8 @@ abstract class SignableKey extends MatrixSignableKey {
     }
   }
 
+  /// In-memory only, use [setVerified] to persist.
+  @internal
   void setDirectVerified(bool isVerified) {
     _verified = isVerified;
   }
@@ -578,7 +584,7 @@ class DeviceKeys extends SignableKey {
   @override
   String? identifier;
 
-  String? get deviceId => identifier;
+  DeviceId? get deviceId => identifier as DeviceId?;
   late List<String> algorithms;
   late DateTime lastActive;
 

@@ -7,9 +7,9 @@ import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/settings_notifications/push_rule_extensions.dart';
-import 'package:fluffychat/utils/background_push.dart';
+import 'package:fluffychat/utils/notifications/background_push.dart';
+import 'package:fluffychat/utils/notifications/push_helper.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
-import 'package:fluffychat/utils/push_helper.dart';
 import 'package:fluffychat/utils/quick_reply_popup.dart';
 import 'package:fluffychat/widgets/layouts/max_width_body.dart';
 import 'package:fluffychat/widgets/network_sounds_dialog.dart';
@@ -264,7 +264,7 @@ class SettingsNotificationsView extends StatelessWidget {
                                     showNoDistribDialog: false,
                                     onNoDistribDialogDismissed:
                                         () {}, // TODO: Implement me
-                                  ).registerAppWithDialog(),
+                                  ).onManyDistributorFound(distributors),
                                   icon: Icon(Icons.edit_outlined),
                                   style: IconButton.styleFrom(
                                     backgroundColor:

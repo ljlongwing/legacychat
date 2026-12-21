@@ -6,6 +6,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:collection/collection.dart';
+import 'package:meta/meta.dart';
 
 import '../matrix.dart';
 import 'models/timeline_chunk.dart';
@@ -21,7 +22,7 @@ class Timeline {
   List<Event> get events => chunk.events;
 
   /// Map of event ID to map of type to set of aggregated events
-  final Map<String, Map<String, Set<Event>>> aggregatedEvents = {};
+  final Map<EventId, Map<String, Set<Event>>> aggregatedEvents = {};
 
   final void Function()? onUpdate;
   final void Function(int index)? onChange;
@@ -54,7 +55,7 @@ class Timeline {
   /// Searches for the event in this timeline. If not
   /// found, requests from the server. Requested events
   /// are cached.
-  Future<Event?> getEventById(String id) async {
+  Future<Event?> getEventById(EventId id) async {
     for (final event in events) {
       if (event.eventId == id) return event;
     }
@@ -79,8 +80,8 @@ class Timeline {
       return false;
     }
     if (events.isEmpty) return true;
-    return !_fetchedAllDatabaseEvents ||
-        (room.prev_batch != null && events.last.type != EventTypes.RoomCreate);
+    if (events.last.type == EventTypes.RoomCreate) return false;
+    return !_fetchedAllDatabaseEvents || room.prev_batch != null;
   }
 
   /// Request more previous events from the server. [historyCount] defines how many events should
@@ -320,16 +321,7 @@ class Timeline {
     }
     newEvents.forEach(addAggregatedEvent);
 
-    await Future.wait(
-      newEvents
-          .where((event) => event.type == PollEventContent.startType)
-          .map(
-            (event) => fetchAggregatedEvents(
-              event.eventId,
-              RelationshipTypes.reference,
-            ),
-          ),
-    );
+    if (isFragmentedTimeline) await fetchMissingRelations(newEvents);
 
     if (onUpdate != null) {
       onUpdate!();
@@ -379,12 +371,18 @@ class Timeline {
     }
   }
 
-  void _cleanUpCancelledEvent(String eventId) {
+  void _cleanUpCancelledEvent(EventId eventId) {
     final i = _findEvent(event_id: eventId);
     if (i < events.length) {
       removeAggregatedEvent(events[i]);
       events.removeAt(i);
       onRemove?.call(i);
+      onUpdate?.call();
+      return;
+    }
+    final relation = _findAggregatedEvent(eventId);
+    if (relation != null) {
+      _removeAggregatedRelation(relation);
       onUpdate?.call();
     }
   }
@@ -412,15 +410,18 @@ class Timeline {
 
   Future<void> _sessionKeyReceived(String sessionId) async {
     var decryptAtLeastOneEvent = false;
+    final decrypted = <Event>[];
     Future<void> decryptFn() async {
       final encryption = room.client.encryption;
       if (!room.client.encryptionEnabled || encryption == null) {
         return;
       }
+      final tried = <String>{};
       for (var i = 0; i < events.length; i++) {
         if (events[i].type == EventTypes.Encrypted &&
             events[i].messageType == MessageTypes.BadEncrypted &&
             events[i].content['session_id'] == sessionId) {
+          tried.add(events[i].eventId);
           events[i] = await encryption.decryptRoomEvent(
             events[i],
             store: true,
@@ -430,13 +431,34 @@ class Timeline {
           onChange?.call(i);
           if (events[i].type != EventTypes.Encrypted) {
             decryptAtLeastOneEvent = true;
+            decrypted.add(events[i]);
           }
         }
+      }
+
+      // Relations outside the loaded chunk live only in aggregatedEvents.
+      final undecrypted = aggregatedEvents.values
+          .expand((relations) => relations.values)
+          .expand((set) => set)
+          .where(
+            (e) =>
+                !tried.contains(e.eventId) &&
+                e.type == EventTypes.Encrypted &&
+                e.messageType == MessageTypes.BadEncrypted &&
+                e.content['session_id'] == sessionId,
+          )
+          .toList();
+      for (final event in undecrypted) {
+        final result = await encryption.decryptRoomEvent(event);
+        if (result.type == EventTypes.Encrypted) continue;
+        addAggregatedEvent(result);
+        decryptAtLeastOneEvent = true;
       }
     }
 
     await room.client.database.transaction(decryptFn);
     if (decryptAtLeastOneEvent) onUpdate?.call();
+    if (isFragmentedTimeline) await fetchMissingRelations(decrypted);
   }
 
   /// Request the keys for undecryptable events of this timeline
@@ -462,7 +484,7 @@ class Timeline {
   }
 
   /// Set the read marker to the last synced event in this timeline.
-  Future<void> setReadMarker({String? eventId, bool? public}) async {
+  Future<void> setReadMarker({EventId? eventId, bool? public}) async {
     eventId ??= events
         .firstWhereOrNull((event) => event.status.isSynced)
         ?.eventId;
@@ -507,6 +529,7 @@ class Timeline {
     );
   }
 
+  @internal
   void addAggregatedEvent(Event event) {
     // we want to add an event to the aggregation tree
     final relationshipType = event.relationshipType;
@@ -524,10 +547,11 @@ class Timeline {
     e.add(event);
     if (onChange != null) {
       final index = _findEvent(event_id: relationshipEventId);
-      onChange?.call(index);
+      if (index < events.length) onChange?.call(index);
     }
   }
 
+  @internal
   void removeAggregatedEvent(Event event) {
     aggregatedEvents.remove(event.eventId);
     if (event.transactionId != null) {
@@ -540,6 +564,83 @@ class Timeline {
     }
   }
 
+  Event? _findAggregatedEvent(String eventOrTransactionId) {
+    for (final relations in aggregatedEvents.values) {
+      for (final set in relations.values) {
+        final event = set.firstWhereOrNull(
+          (e) => e.matchesEventOrTransactionId(eventOrTransactionId),
+        );
+        if (event != null) return event;
+      }
+    }
+    return null;
+  }
+
+  void _removeAggregatedRelation(Event relation) {
+    removeAggregatedEvent(relation);
+    final parentId = relation.relationshipEventId;
+    if (parentId == null) return;
+    final index = _findEvent(event_id: parentId);
+    if (index < events.length) onChange?.call(index);
+  }
+
+  bool _updateRelationsOutsideLive(Event event) {
+    if (event.type == EventTypes.Redaction) {
+      final redacts = event.redacts;
+      if (redacts == null) return false;
+      final index = _findEvent(event_id: redacts);
+      if (index < events.length) {
+        _removeAggregatedRelation(events[index]);
+        events[index].setRedactionEvent(event);
+        onChange?.call(index);
+        return true;
+      }
+      final relation = _findAggregatedEvent(redacts);
+      if (relation == null) return false;
+      _removeAggregatedRelation(relation);
+      return true;
+    }
+    final parentId = event.relationshipEventId;
+    if (parentId == null ||
+        !aggregatedEvents.containsKey(parentId) &&
+            _findEvent(event_id: parentId) >= events.length) {
+      return false;
+    }
+    final txid = event.transactionId;
+    final old =
+        _findAggregatedEvent(event.eventId) ??
+        (txid == null ? null : _findAggregatedEvent(txid));
+    if (old != null &&
+        latestEventStatus(event.status, old.status) == old.status &&
+        !(event.status.isError && old.status.isSending)) {
+      event.status = old.status;
+    }
+    addAggregatedEvent(event);
+    return true;
+  }
+
+  /// Fetches configured relations of [events] and of their parents, as either
+  /// may lie outside the chunk.
+  @internal
+  Future<void> fetchMissingRelations(Iterable<Event> events) async {
+    final relations = room.client.fragmentedTimelineRelations;
+    final relTypes = relations.values.expand((types) => types).toSet();
+    final requests = <(EventId, String)>{};
+    for (final event in events.where((e) => e.status.isSynced)) {
+      for (final relType in relations[event.type] ?? const <String>{}) {
+        requests.add((event.eventId, relType));
+      }
+      final parentId = event.relationshipEventId;
+      final relType = event.relationshipType;
+      if (parentId != null &&
+          relTypes.contains(relType) &&
+          _findEvent(event_id: parentId) >= this.events.length) {
+        requests.add((parentId, relType!));
+      }
+    }
+    await Future.wait(requests.map((r) => fetchAggregatedEvents(r.$1, r.$2)));
+  }
+
   /// Fetches related events from the server using the `/relations` API and
   /// injects them into [aggregatedEvents]. Useful for fragmented timelines
   /// where aggregated events (e.g. poll responses) may not be in the
@@ -549,7 +650,7 @@ class Timeline {
   /// Skips if this relation has already been fetched. Concurrent calls for the
   /// same relation are coalesced into a single request.
   Future<void> fetchAggregatedEvents(
-    String eventId,
+    EventId eventId,
     String relType, {
     String? eventType,
   }) async {
@@ -557,23 +658,17 @@ class Timeline {
         ? '$eventId:$relType:$eventType'
         : '$eventId:$relType';
 
-    if (_relationRequests.containsKey(key)) return _relationRequests[key]!;
-
-    final future = _doFetchAggregatedEvents(
-      eventId,
-      relType,
-      eventType: eventType,
-    );
-    _relationRequests[key] = future;
-    try {
-      await future;
-    } catch (_) {
-      unawaited(_relationRequests.remove(key));
-    }
+    return _relationRequests[key] ??= () async {
+      try {
+        await _doFetchAggregatedEvents(eventId, relType, eventType: eventType);
+      } catch (_) {
+        _relationRequests.remove(key);
+      }
+    }();
   }
 
   Future<void> _doFetchAggregatedEvents(
-    String eventId,
+    EventId eventId,
     String relType, {
     String? eventType,
   }) async {
@@ -642,7 +737,14 @@ class Timeline {
         onNewEvent?.call();
       }
 
-      if (!allowNewEvent) return;
+      if (!allowNewEvent) {
+        if (_updateRelationsOutsideLive(event) &&
+            update &&
+            !_collectHistoryUpdates) {
+          onUpdate?.call();
+        }
+        return;
+      }
 
       final status = event.status;
 
@@ -690,13 +792,20 @@ class Timeline {
           if (onChange != null) {
             final relationshipEventId = events[index].relationshipEventId;
             if (relationshipEventId != null) {
-              onChange?.call(_findEvent(event_id: relationshipEventId));
+              final parentIndex = _findEvent(event_id: relationshipEventId);
+              if (parentIndex < events.length) onChange?.call(parentIndex);
               return;
             }
           }
 
           events[index].setRedactionEvent(event);
           onChange?.call(index);
+        } else {
+          final redacts = event.redacts;
+          final relation = redacts == null
+              ? null
+              : _findAggregatedEvent(redacts);
+          if (relation != null) _removeAggregatedRelation(relation);
         }
       }
 
@@ -713,7 +822,7 @@ class Timeline {
     String? searchTerm,
     int requestHistoryCount = 100,
     int maxHistoryRequests = 10,
-    String? sinceEventId,
+    EventId? sinceEventId,
     int? limit,
     bool Function(Event)? searchFunc,
   }) => startSearch(
@@ -740,7 +849,7 @@ class Timeline {
     int requestHistoryCount = 100,
     int maxHistoryRequests = 10,
     String? prevBatch,
-    @Deprecated('Use [prevBatch] instead.') String? sinceEventId,
+    @Deprecated('Use [prevBatch] instead.') EventId? sinceEventId,
     int? limit,
     bool Function(Event)? searchFunc,
   }) async* {

@@ -11,23 +11,22 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:ui';
 
-import 'package:fcm_shared_isolate/fcm_shared_isolate.dart';
+import 'package:fluffychat/config/app_config.dart';
+import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/main.dart';
-import 'package:fluffychat/utils/notification_background_handler.dart';
-import 'package:fluffychat/utils/push_helper.dart';
+import 'package:fluffychat/utils/notifications/fcm.dart';
+import 'package:fluffychat/utils/notifications/notification_background_handler.dart';
+import 'package:fluffychat/utils/notifications/push_helper.dart';
+import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/widgets/fluffy_chat_app.dart';
+import 'package:fluffychat/widgets/matrix.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 import 'package:unifiedpush/unifiedpush.dart';
 import 'package:unifiedpush_ui/unifiedpush_ui.dart';
-
-import '../config/app_config.dart';
-import '../config/setting_keys.dart';
-import '../widgets/matrix.dart';
-import 'platform_infos.dart';
 
 class BackgroundPush {
   static BackgroundPush? _instance;
@@ -54,7 +53,7 @@ class BackgroundPush {
   }
 
   final pendingTests = <String, Completer<void>>{};
-  bool firebaseEnabled = false;
+  bool firebaseEnabled = fcmEnabled;
 
   final firebase = FcmSharedIsolate();
 
@@ -63,7 +62,6 @@ class BackgroundPush {
   bool upAction = false;
 
   Future<void> _init() async {
-    firebaseEnabled = true;
     try {
       mainIsolateReceivePort?.listen((message) async {
         try {
@@ -97,10 +95,15 @@ class BackgroundPush {
           }
         });
       }
+      await loadLocale();
       await _flutterLocalNotificationsPlugin.initialize(
-        settings: const InitializationSettings(
-          android: AndroidInitializationSettings('notifications_icon'),
-          iOS: DarwinInitializationSettings(),
+        settings: InitializationSettings(
+          android: const AndroidInitializationSettings('notifications_icon'),
+          iOS: DarwinInitializationSettings(
+            notificationCategories: [
+              messageNotificationCategory(l10n!, foreground: true),
+            ],
+          ),
         ),
         onDidReceiveNotificationResponse: (response) => notificationTap(
           response,
@@ -165,11 +168,15 @@ class BackgroundPush {
       await firebase.requestPermission();
     }
     if (PlatformInfos.isAndroid && !isIntegrationTest) {
-      _flutterLocalNotificationsPlugin
+      final androidPlugin = _flutterLocalNotificationsPlugin
           .resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin
-          >()
-          ?.requestNotificationsPermission();
+          >();
+      androidPlugin?.requestNotificationsPermission();
+      // Remove legacy per-room channels, which were never posted to:
+      for (final groupId in ['directChats', 'groupChats']) {
+        androidPlugin?.deleteNotificationChannelGroup(groupId: groupId);
+      }
     }
     final appDisplayName = PlatformInfos.appDisplayName;
 
@@ -200,7 +207,6 @@ class BackgroundPush {
           currentPusher.kind == 'http' &&
           currentPusher.appId == thisAppId &&
           currentPusher.appDisplayName == appDisplayName &&
-          currentPusher.deviceDisplayName == client.deviceName &&
           currentPusher.lang == 'en' &&
           currentPusher.data.url.toString() == gatewayUrl &&
           currentPusher.data.format ==

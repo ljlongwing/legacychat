@@ -9,6 +9,7 @@ import 'dart:typed_data';
 import 'package:collection/collection.dart';
 import 'package:html/parser.dart';
 import 'package:http/http.dart' as http;
+import 'package:meta/meta.dart';
 import 'package:mime/mime.dart';
 
 import '../matrix.dart';
@@ -16,6 +17,22 @@ import 'utils/file_send_request_credentials.dart';
 import 'utils/html_to_text.dart';
 import 'utils/markdown.dart';
 import 'utils/multipart_request_progress.dart';
+
+/// Generated video thumbnails per client and event id; `null` means failed.
+/// Encrypted videos' thumbnails live only here, never on disk.
+final _generatedVideoThumbnails = Expando<Map<String, MatrixImageFile?>>();
+
+/// Previews that went past their claimed size, per client and event id, so
+/// they are not downloaded again.
+final _oversizedPreviews = Expando<Map<String, FileTooBigMatrixException>>();
+const _maxPreviewsInMemory = 100;
+
+/// Puts [value] last in [memory], dropping the oldest entry once it is full.
+void _rememberPreview<T>(Map<String, T> memory, String eventId, T value) {
+  memory.remove(eventId);
+  if (memory.length >= _maxPreviewsInMemory) memory.remove(memory.keys.first);
+  memory[eventId] = value;
+}
 
 abstract class RelationshipTypes {
   static const String edit = 'm.replace';
@@ -42,7 +59,10 @@ class Event extends MatrixEvent {
   final Room room;
 
   /// The status of this event.
-  EventStatus status;
+  EventStatus get status => _status;
+  @internal
+  set status(EventStatus value) => _status = value;
+  EventStatus _status;
 
   static const EventStatus defaultStatus = EventStatus.synced;
 
@@ -58,7 +78,7 @@ class Event extends MatrixEvent {
   bool get redacted => redactedBecause != null;
 
   User? get stateKeyUser => stateKey != null
-      ? room.unsafeGetUserFromMemoryOrFallback(stateKey!)
+      ? room.unsafeGetUserFromMemoryOrFallback(UserId(stateKey!))
       : null;
 
   MatrixEvent? _originalSource;
@@ -71,10 +91,10 @@ class Event extends MatrixEvent {
       unsigned?.tryGetMap<String, Object?>('prev_content');
 
   Event({
-    this.status = defaultStatus,
+    EventStatus status = defaultStatus,
     required Map<String, dynamic> super.content,
     required super.type,
-    required String eventId,
+    required EventId eventId,
     required super.senderId,
     required DateTime originServerTs,
     Map<String, dynamic>? unsigned,
@@ -82,7 +102,8 @@ class Event extends MatrixEvent {
     super.redacts,
     required this.room,
     MatrixEvent? originalSource,
-  }) : _originalSource = originalSource,
+  }) : _status = status,
+       _originalSource = originalSource,
        super(
          eventId: eventId,
          originServerTs: originServerTs,
@@ -252,6 +273,8 @@ class Event extends MatrixEvent {
       ? MessageTypes.Sticker
       : (content.tryGet<String>('msgtype') ?? MessageTypes.Text);
 
+  /// In-memory only, use [redactEvent] to redact on the server.
+  @internal
   void setRedactionEvent(Event redactedBecause) {
     unsigned = {'redacted_because': redactedBecause.toJson()};
     _originalSource = null;
@@ -330,7 +353,7 @@ class Event extends MatrixEvent {
         .where((entry) => entry.value.eventId == eventId)
         .map(
           (entry) => Receipt(
-            room.unsafeGetUserFromMemoryOrFallback(entry.key),
+            room.unsafeGetUserFromMemoryOrFallback(UserId(entry.key)),
             entry.value.timestamp,
           ),
         )
@@ -362,7 +385,7 @@ class Event extends MatrixEvent {
               )
               .map(
                 (entry) => Receipt(
-                  room.unsafeGetUserFromMemoryOrFallback(entry.key),
+                  room.unsafeGetUserFromMemoryOrFallback(UserId(entry.key)),
                   entry.value.timestamp,
                 ),
               ) ??
@@ -398,9 +421,8 @@ class Event extends MatrixEvent {
         MatrixEvent(
           type: EventTypes.Redaction,
           content: {'redacts': eventId},
-          redacts: eventId,
           senderId: senderId,
-          eventId: '${eventId}_cancel_send',
+          eventId: EventId('${eventId}_cancel_send'),
           originServerTs: DateTime.now(),
         ),
         room,
@@ -497,7 +519,7 @@ class Event extends MatrixEvent {
   /// If this is a file event and the file was not uploaded yet and the file is
   /// not found in the cache locally, this throws a
   /// `FileNoLongerInCacheException`.
-  Future<String?> sendAgain({String? txid}) async {
+  Future<EventId?> sendAgain({String? txid}) async {
     if (!status.isError) return null;
 
     // Retry sending a file:
@@ -538,7 +560,7 @@ class Event extends MatrixEvent {
   bool get canRedact => senderId == room.client.userID || room.canRedact;
 
   /// Redacts this event. Throws `ErrorResponse` on error.
-  Future<String?> redactEvent({
+  Future<EventId?> redactEvent({
     String? reason,
     String? txid,
     bool redactAllEdits = false,
@@ -553,13 +575,10 @@ class Event extends MatrixEvent {
   /// event fallback if the relationship type is `m.thread`.
   /// https://spec.matrix.org/v1.14/client-server-api/#fallback-for-unthreaded-clients
   Future<Event?> getReplyEvent(Timeline timeline) async {
-    final relationshipEventId = content
-        .tryGetMap<String, Object?>('m.relates_to')
-        ?.tryGetMap<String, Object?>('m.in_reply_to')
-        ?.tryGet<String>('event_id');
-    return relationshipEventId == null
+    final replyEventId = inReplyToEventId();
+    return replyEventId == null
         ? null
-        : await timeline.getEventById(relationshipEventId);
+        : await timeline.getEventById(replyEventId);
   }
 
   /// Whether this event is an encrypted event that failed to decrypt.
@@ -605,6 +624,10 @@ class Event extends MatrixEvent {
   /// Returns if a file event has a thumbnail
   bool get hasThumbnail =>
       infoMap['thumbnail_url'] is String || infoMap['thumbnail_file'] is Map;
+
+  /// Whether `downloadAndDecryptAttachment(getThumbnail: true)` returns an
+  /// image, either the event's thumbnail or a generated one.
+  bool get canProvideThumbnail => hasThumbnail || _canGenerateVideoThumbnail;
 
   /// Returns if a file events attachment is encrypted
   bool get isAttachmentEncrypted => content['file'] is Map;
@@ -826,6 +849,14 @@ class Event extends MatrixEvent {
   /// if you want to retrieve the attachment from the local store only without
   /// making http request.
   ///
+  /// For videos without a thumbnail, `getThumbnail: true` generates one via
+  /// [Client.customVideoThumbnailGenerator], or throws if it can't.
+  ///
+  /// With `getThumbnail: true`, at most the claimed size of the thumbnail, or
+  /// of the original when that is used instead, is downloaded; a bigger file
+  /// throws a [FileTooBigMatrixException], which is remembered so the preview
+  /// isn't downloaded again. Without a claimed size there is no limit.
+  ///
   /// With `Client.contentScannerConfig`, network downloads use the scanner.
   /// Scanner errors throw [ContentScannerException]. For encrypted scanner
   /// downloads, [downloadCallback] is ignored.
@@ -846,11 +877,18 @@ class Event extends MatrixEvent {
       final localFile = await _getCachedFile(getThumbnail: getThumbnail);
       if (localFile != null) return localFile;
     }
+    final generateVideoThumbnail = getThumbnail && _usesVideoThumbnailGenerator;
+    if (generateVideoThumbnail) {
+      final cachedThumbnail = await _cachedGeneratedVideoThumbnail();
+      if (cachedThumbnail != null) return cachedThumbnail;
+      if (!_canGenerateVideoThumbnail) throw _videoThumbnailGenerationError;
+    }
     final database = room.client.database;
     final mxcUrl = attachmentOrThumbnailMxcUrl(getThumbnail: getThumbnail);
     if (mxcUrl == null) {
       throw "This event hasn't any attachment or thumbnail.";
     }
+    final isPreview = getThumbnail;
     getThumbnail = mxcUrl != attachmentMxcUrl;
     final isEncrypted = getThumbnail
         ? isThumbnailEncrypted
@@ -871,12 +909,19 @@ class Event extends MatrixEvent {
     if (storeable) {
       uint8list = await room.client.database.getFile(mxcUrl);
     }
+    // Previews are picked by the size the sender claims (image fallback, video
+    // limits, or the app), so never download more than that.
+    final maxBytes = isPreview ? thisInfoMapSize : null;
 
     // Download the file
     final scanner = skipScanner ? null : room.client.contentScannerConfig;
     final useScannerForEncrypted = scanner != null && isEncrypted;
     final canDownloadFileFromServer = uint8list == null && !fromLocalStoreOnly;
     if (canDownloadFileFromServer) {
+      final oversized = maxBytes == null
+          ? null
+          : _oversizedPreviewMemory[eventId];
+      if (oversized != null) throw oversized;
       if (useScannerForEncrypted) {
         final fileMap = getThumbnail
             ? infoMap.tryGetMap<String, Object?>('thumbnail_file')
@@ -886,6 +931,7 @@ class Event extends MatrixEvent {
         uint8list = await _downloadEncryptedAttachmentViaScanner(
           scanner: scanner,
           fileMap: fileMap,
+          maxBytes: maxBytes,
         );
       } else {
         final downloadUri = await mxcUrl.getDownloadUri(
@@ -899,8 +945,16 @@ class Event extends MatrixEvent {
             downloadUri,
             scanner: scanner,
             onDownloadProgress: onDownloadProgress,
+            maxBytes: maxBytes,
           );
         }
+      }
+      // Downloads stop just past [maxBytes]; [downloadCallback] can only be
+      // checked here.
+      if (maxBytes != null && uint8list.lengthInBytes > maxBytes) {
+        final e = FileTooBigMatrixException(uint8list.lengthInBytes, maxBytes);
+        _rememberPreview(_oversizedPreviewMemory, eventId, e);
+        throw e;
       }
       storeable = storeable && uint8list.lengthInBytes < database.maxFileSize;
       if (storeable) {
@@ -943,6 +997,11 @@ class Event extends MatrixEvent {
       }
     }
 
+    if (generateVideoThumbnail) {
+      return await _generateVideoThumbnailFromBytes(uint8list) ??
+          (throw _videoThumbnailGenerationError);
+    }
+
     final useThumbnail = getThumbnail && hasThumbnail;
     final filename = content.tryGet<String>('filename') ?? body;
 
@@ -953,9 +1012,130 @@ class Event extends MatrixEvent {
     );
   }
 
+  Uri get _generatedVideoThumbnailCacheUri => Uri(
+    scheme: 'cache',
+    host: 'generated-video-thumbnail',
+    // Legacy event IDs contain ':', which is illegal in Windows file names.
+    path: eventId.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_'),
+  );
+
+  MatrixImageFile _videoThumbnailImageFile(
+    Uint8List bytes, {
+    String? mimeType,
+    int? width,
+    int? height,
+    String? blurhash,
+  }) {
+    final filename = content.tryGet<String>('filename') ?? body;
+    // No extension for unknown mimetypes, like [_thumbnailFileName].
+    final knownMime = mimeType ?? lookupMimeType('', headerBytes: bytes);
+    final extension = knownMime == null ? null : extensionFromMime(knownMime);
+    return MatrixImageFile(
+      bytes: bytes,
+      name: '$filename.thumbnail${extension == null ? '' : '.$extension'}',
+      mimeType: knownMime ?? 'image/jpeg',
+      width: width,
+      height: height,
+      blurhash: blurhash,
+    );
+  }
+
+  static const _videoThumbnailGenerationError =
+      'Unable to generate a thumbnail for this video.';
+
+  Map<String, MatrixImageFile?> get _generatedVideoThumbnailMemory =>
+      _generatedVideoThumbnails[room.client] ??= {};
+
+  Map<String, FileTooBigMatrixException> get _oversizedPreviewMemory =>
+      _oversizedPreviews[room.client] ??= {};
+
+  /// Video without a thumbnail, and the client can generate one.
+  bool get _usesVideoThumbnailGenerator =>
+      !hasThumbnail &&
+      messageType == MessageTypes.Video &&
+      room.client.customVideoThumbnailGenerator != null;
+
+  /// Not failed before, and small enough to download and keep in the file
+  /// store, so a restart never downloads it again.
+  bool get _canGenerateVideoThumbnail {
+    final size = infoMap.tryGet<int>('size');
+    return _usesVideoThumbnailGenerator &&
+        size != null &&
+        size <= room.client.maxVideoSizeForThumbnailGeneration &&
+        size <= room.client.database.maxFileSize &&
+        !_videoThumbnailGenerationFailed;
+  }
+
+  bool get _videoThumbnailGenerationFailed =>
+      _generatedVideoThumbnailMemory.containsKey(eventId) &&
+      _generatedVideoThumbnailMemory[eventId] == null;
+
+  void _rememberGeneratedVideoThumbnail(MatrixImageFile? thumbnail) =>
+      _rememberPreview(_generatedVideoThumbnailMemory, eventId, thumbnail);
+
+  Future<MatrixImageFile?> _cachedGeneratedVideoThumbnail() async {
+    final inMemory = _generatedVideoThumbnailMemory[eventId];
+    if (inMemory != null) return inMemory;
+    if (isAttachmentEncrypted) return null;
+    final bytes = await room.client.database.getFile(
+      _generatedVideoThumbnailCacheUri,
+    );
+    if (bytes == null) return null;
+    return _videoThumbnailImageFile(bytes);
+  }
+
+  Future<MatrixImageFile?> _generateVideoThumbnailFromBytes(
+    Uint8List videoBytes,
+  ) async {
+    final generator = room.client.customVideoThumbnailGenerator;
+    if (generator == null) return null;
+    MatrixVideoThumbnailResponse? result;
+    try {
+      result = await generator(
+        MatrixVideoThumbnailArguments(
+          bytes: videoBytes,
+          fileName: content.tryGet<String>('filename') ?? body,
+          mimeType: attachmentMimetype,
+        ),
+      );
+    } catch (e, s) {
+      Logs().e(
+        'Unable to generate video thumbnail from already-sent attachment',
+        e,
+        s,
+      );
+    }
+    if (result == null || result.bytes.isEmpty) {
+      _rememberGeneratedVideoThumbnail(null);
+      return null;
+    }
+    final thumbnail = _videoThumbnailImageFile(
+      result.bytes,
+      mimeType: result.mimeType,
+      width: result.width,
+      height: result.height,
+      blurhash: result.blurhash,
+    );
+    _rememberGeneratedVideoThumbnail(thumbnail);
+    if (!isAttachmentEncrypted &&
+        result.bytes.lengthInBytes <= room.client.database.maxFileSize) {
+      try {
+        await room.client.database.storeFile(
+          _generatedVideoThumbnailCacheUri,
+          result.bytes,
+          DateTime.now().millisecondsSinceEpoch,
+        );
+      } catch (e, s) {
+        Logs().w('Unable to cache generated video thumbnail', e, s);
+      }
+    }
+    return thumbnail;
+  }
+
   Future<Uint8List> _downloadEncryptedAttachmentViaScanner({
     required MatrixContentScannerConfig scanner,
     required Map<String, Object?> fileMap,
+    int? maxBytes,
   }) async {
     final request = http.Request('POST', scanner.downloadEncryptedUri);
     request.headers['content-type'] = 'application/json';
@@ -964,19 +1144,19 @@ class Event extends MatrixEvent {
     }
     request.body = jsonEncode({'file': fileMap});
 
-    final streamed = await room.client.httpClient.send(request);
-    final response = await http.Response.fromStream(streamed);
+    final response = await room.client.httpClient.send(request);
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw parseContentScannerError(response);
+      throw parseContentScannerError(await http.Response.fromStream(response));
     }
 
-    return response.bodyBytes;
+    return response.stream.toBytesWithProgress(null, maxBytes: maxBytes);
   }
 
   Future<Uint8List> _downloadAttachmentBytes(
     Uri url, {
     required MatrixContentScannerConfig? scanner,
     void Function(int)? onDownloadProgress,
+    int? maxBytes,
   }) async {
     final request = http.Request('GET', url);
     if (scanner == null || scanner.withAuthHeader) {
@@ -992,7 +1172,10 @@ class Event extends MatrixEvent {
       room.client.unexpectedResponse(response, await response.stream.toBytes());
     }
 
-    return response.stream.toBytesWithProgress(onDownloadProgress);
+    return response.stream.toBytesWithProgress(
+      onDownloadProgress,
+      maxBytes: maxBytes,
+    );
   }
 
   /// Returns if this is a known event type.
@@ -1157,13 +1340,13 @@ class Event extends MatrixEvent {
   /// is none. This could for example be the thread root, the original event for
   /// an edit or the event, this is an reaction for. For replies please use
   /// `Event.inReplyToEventId()` instead!
-  String? get relationshipEventId => content
+  EventId? get relationshipEventId => content
       .tryGetMap<String, Object?>('m.relates_to')
-      ?.tryGet<String>('event_id');
+      ?.tryGet<EventId>('event_id');
 
   /// If this event is in reply to another event, this returns the event ID or
   /// null if this event is not a reply.
-  String? inReplyToEventId({bool includingFallback = true}) {
+  EventId? inReplyToEventId({bool includingFallback = true}) {
     final isFallback = content
         .tryGetMap<String, Object?>('m.relates_to')
         ?.tryGet<bool>('is_falling_back');
@@ -1171,7 +1354,7 @@ class Event extends MatrixEvent {
     return content
         .tryGetMap<String, Object?>('m.relates_to')
         ?.tryGetMap<String, Object?>('m.in_reply_to')
-        ?.tryGet<String>('event_id');
+        ?.tryGet<EventId>('event_id');
   }
 
   /// Get whether this event has aggregated events from a certain [type]

@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+// Tests set up rooms through matrix SDK internals.
+// ignore_for_file: invalid_use_of_internal_member
+
 import 'package:fluffychat/utils/merged_contacts.dart';
 import 'package:flutter_test/flutter_test.dart';
 // ignore_for_file: depend_on_referenced_packages
@@ -19,13 +22,13 @@ void main() {
       ),
     );
     Room room(String id, int day) {
-      final room = Room(id: id, client: client);
+      final room = Room(id: RoomId(id), client: client);
       room.setState(
         Event(
           type: EventTypes.RoomCreate,
           content: {},
-          eventId: '\$create$id',
-          senderId: '@me:example.org',
+          eventId: EventId('\$create$id'),
+          senderId: UserId('@me:example.org'),
           stateKey: '',
           originServerTs: DateTime(2026, 12, day),
           room: room,

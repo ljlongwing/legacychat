@@ -1,6 +1,5 @@
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:fluffychat/pages/chat/events/link_preview.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('firstUrl finds the link and drops trailing punctuation', () {

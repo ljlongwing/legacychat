@@ -8,19 +8,18 @@ import 'dart:isolate';
 import 'dart:ui';
 
 import 'package:collection/collection.dart';
+import 'package:fluffychat/config/app_config.dart';
+import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/client_manager.dart';
 import 'package:fluffychat/utils/local_sms.dart';
+import 'package:fluffychat/utils/notifications/push_helper.dart';
 import 'package:fluffychat/utils/outbox.dart';
-import 'package:fluffychat/utils/push_helper.dart';
 import 'package:fluffychat/utils/verification_code.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_vodozemac/flutter_vodozemac.dart' as vod;
 import 'package:go_router/go_router.dart';
 import 'package:matrix/matrix.dart';
-
-import '../config/app_config.dart';
-import '../config/setting_keys.dart';
 
 bool _vodInitialized = false;
 
@@ -153,9 +152,9 @@ Future<void> notificationTap(
       Logs().v('Open room from notification tap', roomId);
       await client.roomsLoading;
       await client.accountDataLoading;
-      if (client.getRoomById(roomId) == null) {
+      if (client.getRoomById(RoomId(roomId)) == null) {
         await client
-            .waitForRoomInSync(roomId)
+            .waitForRoomInSync(RoomId(roomId))
             .timeout(const Duration(seconds: 30));
       }
       router.go('/rooms/$roomId?client=${client.clientName}');
@@ -173,7 +172,7 @@ Future<void> notificationTap(
       await client.roomsLoading;
       await client.accountDataLoading;
       await client.userDeviceKeysLoading;
-      final room = client.getRoomById(roomId);
+      final room = client.getRoomById(RoomId(roomId));
       if (room == null) {
         throw Exception(
           'Selected notification with action but unknown room $roomId',
@@ -182,7 +181,7 @@ Future<void> notificationTap(
       switch (actionType) {
         case FluffyChatNotificationActions.markAsRead:
           await room.setReadMarker(
-            payload.eventId ?? room.lastEvent!.eventId,
+            EventId(payload.eventId ?? room.lastEvent!.eventId),
             mRead: payload.eventId ?? room.lastEvent!.eventId,
             public: AppSettings.sendPublicReadReceipts.value,
           );
@@ -241,3 +240,34 @@ Future<bool> _copiedCode(NotificationResponse response) async {
 }
 
 enum FluffyChatNotificationActions { markAsRead, reply, mute, open, enterCall }
+
+/// iOS needs [foreground] because it suspends the app before the action ran.
+DarwinNotificationCategory messageNotificationCategory(
+  L10n l10n, {
+  bool foreground = false,
+}) {
+  final options = {if (foreground) DarwinNotificationActionOption.foreground};
+  return DarwinNotificationCategory(
+    'message',
+    options: {DarwinNotificationCategoryOption.hiddenPreviewShowTitle},
+    actions: [
+      DarwinNotificationAction.text(
+        FluffyChatNotificationActions.reply.name,
+        l10n.reply,
+        buttonTitle: l10n.reply,
+        placeholder: l10n.writeAMessage,
+        options: options,
+      ),
+      DarwinNotificationAction.plain(
+        FluffyChatNotificationActions.markAsRead.name,
+        l10n.markAsRead,
+        options: options,
+      ),
+      DarwinNotificationAction.plain(
+        FluffyChatNotificationActions.mute.name,
+        l10n.mute,
+        options: options,
+      ),
+    ],
+  );
+}

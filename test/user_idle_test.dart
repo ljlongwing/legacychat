@@ -1,8 +1,7 @@
 import 'dart:io';
 
-import 'package:flutter_test/flutter_test.dart';
-
 import 'package:fluffychat/utils/user_idle.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('systemIdleTime reads a sane value on Windows, null elsewhere', () {

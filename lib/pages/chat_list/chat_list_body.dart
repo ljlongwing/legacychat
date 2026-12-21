@@ -52,6 +52,7 @@ class ChatListViewBody extends StatelessWidget {
         onBack: controller.clearActiveSpace,
         onChatTab: controller.onChatTap,
         activeChat: controller.activeChat,
+        setActiveSpace: controller.setActiveSpace,
       );
     }
     final spaces = client.rooms.where((r) => r.isSpace);
@@ -204,8 +205,7 @@ class ChatListViewBody extends StatelessWidget {
                                       userSearchResult
                                           .results[i]
                                           .userId
-                                          .localpart ??
-                                      L10n.of(context).unknownDevice,
+                                          .localpart,
                                   avatar: userSearchResult.results[i].avatarUrl,
                                   onPressed: () => UserDialog.show(
                                     context: context,

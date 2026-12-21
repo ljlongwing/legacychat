@@ -250,12 +250,14 @@ extension LocalSmsRoom on Room {
   Event localSmsEvent(LocalText t) => Event(
     content: {'msgtype': MessageTypes.Text, 'body': t.body},
     type: EventTypes.Message,
-    eventId: 'lj-local-${t.id}',
-    senderId: t.inbound
-        ? (smsSenderFor(t.from ?? t.addresses.first) ??
-              bridgeBotIds.firstOrNull ??
-              '')
-        : client.userID!,
+    eventId: EventId('lj-local-${t.id}'),
+    senderId: UserId(
+      t.inbound
+          ? (smsSenderFor(t.from ?? t.addresses.first) ??
+                bridgeBotIds.firstOrNull ??
+                '')
+          : client.userID!,
+    ),
     originServerTs: t.ts,
     room: this,
     unsigned: {localSmsFlag: true},

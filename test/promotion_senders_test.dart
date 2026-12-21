@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+// Tests set up rooms through matrix SDK internals.
+// ignore_for_file: invalid_use_of_internal_member
+
 import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/utils/code_senders.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,11 +34,11 @@ void main() {
           ghost: [id],
         },
       );
-      return Room(id: id, client: client)..setState(
+      return Room(id: RoomId(id), client: client)..setState(
         StrippedStateEvent(
           type: EventTypes.RoomName,
           stateKey: '',
-          senderId: ghost,
+          senderId: UserId(ghost),
           content: {'name': name},
         ),
       );
@@ -44,8 +47,8 @@ void main() {
     void last(Room r, String body) => r.lastEvent = Event(
       type: EventTypes.Message,
       content: {'msgtype': 'm.text', 'body': body},
-      senderId: '@x:example.org',
-      eventId: '\$${r.id}',
+      senderId: UserId('@x:example.org'),
+      eventId: EventId('\$${r.id}'),
       originServerTs: DateTime.now(),
       room: r,
     );

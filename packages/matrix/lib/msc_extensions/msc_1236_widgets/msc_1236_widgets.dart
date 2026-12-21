@@ -22,7 +22,7 @@ extension MatrixWidgets on Room {
         }
       }).toList();
 
-  Future<String> addWidget(MatrixWidget widget) {
+  Future<EventId> addWidget(MatrixWidget widget) {
     final user = client.userID;
     final widgetId =
         '${widget.name!.toLowerCase().replaceAll(RegExp(r'\W'), '_')}_${user!}';
@@ -38,8 +38,8 @@ extension MatrixWidgets on Room {
     );
   }
 
-  Future<String> deleteWidget(String widgetId) {
-    return client.setRoomStateWithKey(
+  Future<EventId> deleteWidget(String widgetId) async {
+    return await client.setRoomStateWithKey(
       id,
       'im.vector.modular.widgets',
       widgetId,

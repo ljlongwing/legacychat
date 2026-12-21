@@ -44,7 +44,7 @@ abstract class PhoneChatSync {
 
   static void _run(Client client, String roomId, String action) {
     client
-        .getRoomById(roomId)
+        .getRoomById(RoomId(roomId))
         ?.phoneChatAction(action)
         .catchError(
           (Object e) => Logs().w('Phone chat action $action failed', e),

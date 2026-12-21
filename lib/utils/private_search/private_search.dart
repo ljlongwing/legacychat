@@ -281,10 +281,12 @@ class PrivateSearch {
       for (var i = 0; i < candidates.length && hits.length < limit; i += 8) {
         final batch = await Future.wait(
           candidates.skip(i).take(8).map((c) async {
-            final room = client.getRoomById(c['room_id'] as String);
+            final room = client.getRoomById(RoomId(c['room_id'] as String));
             if (room == null) return null;
             try {
-              final e = await room.getEventById(c['event_id'] as String);
+              final e = await room.getEventById(
+                EventId(c['event_id'] as String),
+              );
               if (e == null || e.type != EventTypes.Message) return null;
               final text = e.calcUnlocalizedBody(
                 hideReply: true,

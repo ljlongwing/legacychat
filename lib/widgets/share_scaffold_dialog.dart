@@ -72,7 +72,7 @@ class _ShareScaffoldDialogState extends State<ShareScaffoldDialog> {
       context: context,
       future: () async {
         for (final id in selected) {
-          final room = client.getRoomById(id);
+          final room = client.getRoomById(RoomId(id));
           if (room == null) continue;
           for (final item in widget.items) {
             if (item is TextShareItem) await room.sendTextEvent(item.value);

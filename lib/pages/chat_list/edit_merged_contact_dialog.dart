@@ -81,10 +81,10 @@ class _EditMergedContactDialogState extends State<_EditMergedContactDialog> {
           // Every chat of the person, including ones just added.
           await Future.wait([
             for (final id in {...original, ...members})
-              if (client.getRoomById(id) != null)
+              if (client.getRoomById(RoomId(id)) != null)
                 client.setAccountDataPerRoom(
                   client.userID!,
-                  id,
+                  RoomId(id),
                   contactNoteKey,
                   {'text': note.text.trim()},
                 ),
@@ -120,7 +120,7 @@ class _EditMergedContactDialogState extends State<_EditMergedContactDialog> {
                   for (final id in ids)
                     Builder(
                       builder: (context) {
-                        final room = client.getRoomById(id);
+                        final room = client.getRoomById(RoomId(id));
                         return ListTile(
                           dense: true,
                           contentPadding: EdgeInsets.zero,

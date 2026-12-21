@@ -119,7 +119,8 @@ class _MergeContactsDialogState extends State<_MergeContactsDialog> {
         .where(
           (h) =>
               h.dmRoomId == null ||
-              client.getRoomById(h.dmRoomId!)?.membership != Membership.join,
+              client.getRoomById(RoomId(h.dmRoomId!))?.membership !=
+                  Membership.join,
         )
         .where(
           (h) =>

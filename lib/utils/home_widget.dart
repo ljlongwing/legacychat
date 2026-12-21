@@ -11,7 +11,7 @@ import 'dart:convert';
 import 'package:fluffychat/pages/chat_list/pinned_chats_row.dart';
 import 'package:fluffychat/utils/custom_chat_avatar.dart';
 import 'package:fluffychat/utils/merged_contacts.dart';
-import 'package:fluffychat/utils/notification_avatar_extension.dart';
+import 'package:fluffychat/utils/notifications/notification_avatar_extension.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';

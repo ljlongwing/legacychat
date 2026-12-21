@@ -39,7 +39,7 @@ class Encryption {
   late final CrossSigning crossSigning;
   late SSSS ssss; // some tests mock this, which is why it isn't final
 
-  late String ourDeviceId;
+  late DeviceId ourDeviceId;
 
   Encryption({required this.client, this.debug = false}) {
     ssss = SSSS(this);
@@ -52,7 +52,7 @@ class Encryption {
   // initial login passes null to init a new olm account
   Future<void> init(
     String? olmAccount, {
-    String? deviceId,
+    DeviceId? deviceId,
     String? pickleKey,
     String? dehydratedDeviceAlgorithm,
   }) async {
@@ -244,7 +244,8 @@ class Encryption {
       }
       if (canRequestSession) {
         decryptedPayload = {
-          'content': event.content,
+          // Copy, or the error fields below overwrite the caller's event.
+          'content': event.content.copy(),
           'type': EventTypes.Encrypted,
         };
         decryptedPayload['content']['body'] = exception.toString();
@@ -336,7 +337,7 @@ class Encryption {
   /// Encrypts the given json payload and creates a send-ready m.room.encrypted
   /// payload. This will create a new outgoingGroupSession if necessary.
   Future<Map<String, dynamic>> encryptGroupMessagePayload(
-    String roomId,
+    RoomId roomId,
     Map<String, dynamic> payload, {
     String type = EventTypes.Message,
   }) async {

@@ -14,12 +14,15 @@ import 'package:fluffychat/utils/client_manager.dart';
 import 'package:fluffychat/utils/init_with_restore.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_file_extension.dart';
 import 'package:fluffychat/utils/mcp_server.dart';
-import 'package:fluffychat/utils/notification_background_handler.dart';
+import 'package:fluffychat/utils/notifications/background_push.dart';
+import 'package:fluffychat/utils/notifications/cancel_notifications_on_sync.dart';
+import 'package:fluffychat/utils/notifications/notification_background_handler.dart';
+import 'package:fluffychat/utils/notifications/push_helper.dart';
+import 'package:fluffychat/utils/notifications/show_local_notification.dart';
 import 'package:fluffychat/utils/outbox.dart';
 import 'package:fluffychat/utils/phone_chat_sync.dart';
 import 'package:fluffychat/utils/phone_sms_bridge.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
-import 'package:fluffychat/utils/push_helper.dart';
 import 'package:fluffychat/utils/raise_window.dart'
     if (dart.library.js_interop) 'package:fluffychat/utils/web_stubs.dart';
 import 'package:fluffychat/utils/room_hide_extension.dart';
@@ -43,8 +46,6 @@ import 'package:url_launcher/url_launcher_string.dart';
 import '../config/setting_keys.dart';
 import '../pages/key_verification/key_verification_dialog.dart';
 import '../utils/account_bundles.dart';
-import '../utils/background_push.dart';
-import 'local_notifications_extension.dart';
 
 class Matrix extends StatefulWidget {
   final Widget? child;
@@ -323,7 +324,13 @@ class MatrixState extends State<Matrix> {
           WebFlutterLocalNotificationsPlugin().requestNotificationsPermission();
         }
         onNotification[name] ??= c.onNotification.stream.listen(
-          showLocalNotification,
+          (event) => showLocalNotification(
+            event,
+            // ignore: use_build_context_synchronously
+            context: context,
+            activeRoomId: activeRoomId,
+            setActiveClient: setActiveClient,
+          ),
         );
       });
     }
@@ -399,7 +406,13 @@ class MatrixState extends State<Matrix> {
             defaultActionName: FluffyChatNotificationActions.open.name,
           ),
           windows: ClientManager.windowsNotificationSettings,
-          macOS: const DarwinInitializationSettings(),
+          macOS: DarwinInitializationSettings(
+            notificationCategories: [
+              messageNotificationCategory(
+                await lookupL10n(PlatformDispatcher.instance.locale),
+              ),
+            ],
+          ),
           iOS: const DarwinInitializationSettings(),
           android: const AndroidInitializationSettings('notifications_icon'),
         ),
@@ -431,6 +444,24 @@ class MatrixState extends State<Matrix> {
           );
         },
       );
+      // A tap or action on a notification may have launched the app:
+      FlutterLocalNotificationsPlugin()
+          .getNotificationAppLaunchDetails()
+          .then((details) {
+            final response = details?.notificationResponse;
+            if (details?.didNotificationLaunchApp != true || response == null) {
+              return null;
+            }
+            return notificationTap(
+              response,
+              clients: widget.clients,
+              router: FluffyChatApp.router,
+              l10n: null,
+            );
+          })
+          .catchError(
+            (e, s) => Logs().w('Unable to handle launch notification', e, s),
+          );
     }
 
     for (final c in widget.clients) {

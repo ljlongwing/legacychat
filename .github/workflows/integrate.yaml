@@ -52,6 +52,12 @@ jobs:
             echo "❌ Found commented-out Dart code ending with semicolon."
             exit 1
           fi
+      - name: Check for checked in google services
+        run: |
+          if grep -niE 'firebase|fcm_shared_isolate' pubspec.lock; then
+            echo "❌ Found Firebase in pubspec.lock. Did you commit the result of add-firebase-messaging.sh?"
+            exit 1
+          fi
       - name: Add Firebase Messaging
         run: ./scripts/add-firebase-messaging.sh
       - run: flutter analyze
@@ -105,8 +111,6 @@ jobs:
         with:
           flutter-version-file: .fvmrc
           cache: true
-      - uses: dtolnay/rust-toolchain@stable
-      - run: rustup component add rust-src --toolchain nightly-x86_64-unknown-linux-gnu
       - run: flutter pub get
       - name: Prepare web
         run: ./scripts/prepare-web.sh
@@ -142,6 +146,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
+      # Workaround for https://github.com/subosito/flutter-action/issues/408
+      - run: choco install unzip -y 
       - uses: subosito/flutter-action@v2
         with:
           flutter-version-file: .fvmrc
