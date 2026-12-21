@@ -8,6 +8,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/utils/chat_linkifiers.dart';
 import 'package:fluffychat/utils/code_highlight_theme.dart';
 import 'package:fluffychat/utils/event_checkbox_extension.dart';
 import 'package:fluffychat/utils/highlight_terms.dart';
@@ -172,6 +173,7 @@ class HtmlMessage extends StatelessWidget {
     final spans = <InlineSpan>[];
     for (final element in linkify(
       text,
+      linkifiers: chatLinkifiers,
       options: const LinkifyOptions(
         humanize: false,
         looseUrl: true,
@@ -238,6 +240,7 @@ class HtmlMessage extends StatelessWidget {
       if (highlightTerms.isNotEmpty) return _highlightedText(text);
       return LinkifySpan(
         text: text,
+        linkifiers: chatLinkifiers,
         options: const LinkifyOptions(
           humanize: false,
           looseUrl: true,

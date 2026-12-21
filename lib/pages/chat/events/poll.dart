@@ -6,6 +6,7 @@
 import 'package:async/async.dart';
 import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/utils/chat_linkifiers.dart';
 import 'package:fluffychat/utils/url_launcher.dart';
 import 'package:fluffychat/widgets/avatar.dart';
 import 'package:fluffychat/widgets/future_loading_dialog.dart';
@@ -79,6 +80,7 @@ class PollWidget extends StatelessWidget {
                 color: textColor,
                 fontSize: AppConfig.messageFontSize,
               ),
+              linkifiers: chatLinkifiers,
               options: const LinkifyOptions(
                 humanize: false,
                 looseUrl: true,

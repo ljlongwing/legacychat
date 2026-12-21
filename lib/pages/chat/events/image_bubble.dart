@@ -5,6 +5,7 @@
 
 import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/config/setting_keys.dart';
+import 'package:fluffychat/utils/chat_linkifiers.dart';
 import 'package:fluffychat/utils/file_description.dart';
 import 'package:fluffychat/utils/url_launcher.dart';
 import 'package:fluffychat/widgets/mxc_image.dart';
@@ -129,6 +130,7 @@ class ImageBubble extends StatelessWidget {
                   color: textColor,
                   fontSize: AppConfig.messageFontSize,
                 ),
+                linkifiers: chatLinkifiers,
                 options: const LinkifyOptions(
                   humanize: false,
                   looseUrl: true,

@@ -7,6 +7,7 @@ import 'dart:math';
 
 import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/config/setting_keys.dart';
+import 'package:fluffychat/utils/chat_linkifiers.dart';
 import 'package:fluffychat/utils/file_description.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/event_extension.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
@@ -146,6 +147,7 @@ class EventVideoPlayer extends StatelessWidget {
                   color: textColor,
                   fontSize: AppConfig.messageFontSize,
                 ),
+                linkifiers: chatLinkifiers,
                 options: const LinkifyOptions(
                   humanize: false,
                   looseUrl: true,

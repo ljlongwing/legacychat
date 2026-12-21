@@ -9,6 +9,7 @@ import 'dart:io';
 import 'package:async/async.dart';
 import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/config/themes.dart';
+import 'package:fluffychat/utils/chat_linkifiers.dart';
 import 'package:fluffychat/utils/error_reporter.dart';
 import 'package:fluffychat/utils/file_description.dart';
 import 'package:fluffychat/utils/localized_exception_extension.dart';
@@ -529,6 +530,7 @@ class AudioPlayerState extends State<AudioPlayerWidget> {
                           color: widget.color,
                           fontSize: widget.fontSize,
                         ),
+                        linkifiers: chatLinkifiers,
                         options: const LinkifyOptions(
                           humanize: false,
                           looseUrl: true,

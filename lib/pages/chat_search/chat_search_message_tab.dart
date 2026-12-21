@@ -5,6 +5,7 @@
 
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat_search/search_footer.dart';
+import 'package:fluffychat/utils/chat_linkifiers.dart';
 import 'package:fluffychat/utils/date_time_extension.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/url_launcher.dart';
@@ -119,6 +120,7 @@ class _MessageSearchResultListTile extends StatelessWidget {
       ),
       subtitle: Linkify(
         textScaleFactor: MediaQuery.textScalerOf(context).scale(1),
+        linkifiers: chatLinkifiers,
         options: const LinkifyOptions(
           humanize: false,
           looseUrl: true,

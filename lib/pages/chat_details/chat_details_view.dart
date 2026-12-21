@@ -8,6 +8,7 @@ import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat_details/chat_details.dart';
 import 'package:fluffychat/pages/chat_details/participant_list_item.dart';
 import 'package:fluffychat/pages/settings/settings.dart';
+import 'package:fluffychat/utils/chat_linkifiers.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/room_bridge_extension.dart';
@@ -340,7 +341,12 @@ class ChatDetailsView extends StatelessWidget {
                               textScaleFactor: MediaQuery.textScalerOf(
                                 context,
                               ).scale(1),
-                              options: const LinkifyOptions(humanize: false, looseUrl: true, defaultToHttps: true),
+                              linkifiers: chatLinkifiers,
+                              options: const LinkifyOptions(
+                                humanize: false,
+                                looseUrl: true,
+                                defaultToHttps: true,
+                              ),
                               linkStyle: const TextStyle(
                                 color: Colors.blueAccent,
                                 decorationColor: Colors.blueAccent,
