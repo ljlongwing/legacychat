@@ -52,7 +52,7 @@ extension on FluffyChatTester {
     await waitFor(user1Name);
 
     // Style:
-    await tapOn('Change your style');
+    await tapOn('Appearance');
     await tapOn('Dark');
     await tapOn('Light');
     await tapOn('System');
@@ -61,7 +61,7 @@ extension on FluffyChatTester {
     // Notifications:
     await tapOn('Notifications');
     final muteAll = find.descendant(
-      of: find.widgetWithText(ListTile, 'Mute all notifications'),
+      of: find.widgetWithText(ListTile, 'All notifications'),
       matching: find.byType(Switch),
     );
     await tapOn(muteAll);
@@ -86,10 +86,8 @@ extension on FluffyChatTester {
     ]) {
       await toggleTwice(title);
     }
-    // The first one is the section header:
-    final emotes = find.text('Custom emojis and stickers').last;
-    await scrollUntilVisible(emotes);
-    await tapOn(emotes);
+    await scrollUntilVisible('Custom emojis and stickers');
+    await tapOn('Custom emojis and stickers');
     await goBack();
     await goBack();
 
@@ -97,6 +95,7 @@ extension on FluffyChatTester {
     await tapOn('Security');
     await toggleTwice('Send typing notifications');
     await toggleTwice('Send read receipts');
+    await scrollUntilVisible('Blocked users');
     await tapOn('Blocked users');
     await goBack();
     await goBack();
@@ -124,6 +123,7 @@ extension on FluffyChatTester {
     await goBack();
     await openSettings();
     await tapOn('Chat');
+    await scrollUntilVisible('Hide redacted messages');
     await tapOn('Hide redacted messages');
     await goBack();
     await goBack();

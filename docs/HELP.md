@@ -233,53 +233,75 @@ straight from the phone.
   come through.
 - **Notifications on this device**: turn them off here without affecting your
   other devices.
+- **Notifications for old messages**: how old a message can be and still notify.
+  Bridges copy in history as new messages; this keeps them quiet.
+
+Keyword alerts and the rules below them apply to all your devices. Everything else on
+the Notifications page is for this device only.
 
 ## Settings, page by page
 
-**Appearance**: light/dark/system theme, color of your messages, font size, wallpaper,
-**App icon** color (Android), and:
-- **Line between chats**: a thin line between rows in the chat list (on by default)
-- **Shade every other chat**: alternate row backgrounds (off by default)
-- **Message preview on pinned chats**: the bubble with the newest message over a
-  pinned chat; turn it off to see just a bold name and a dot
-- **Profile picture size**: makes the pictures bigger or smaller everywhere in the
-  chat list: rows, pinned chats, folders and the network icons on the left rail
+Each group of settings says where it applies:
+- **This device**: only the phone or computer you are holding. Set it again on your
+  other devices if you want the same there.
+- **All your devices**: saved to your account, so it changes everywhere you are signed in.
 
-**Chat**:
-- **Security codes folder**, **Hide codes after a day**, **Promotions folder** and **Unknown senders
-  folder** (see [Folders](#folders-security-codes-unknown-senders-and-your-own-tags))
-- **Snippets**: your saved replies (see [Inside a chat](#inside-a-chat))
-- **Show unread message counts**: off shows a bold dot instead
-- **Link previews**, **autoplay images**, **thumbnails**, **formatted messages**
-- **Send on Enter**, **double-tap to react**, **swipe to reply**
-- **Hide deleted messages**, **hide unknown message formats**
-- **Stay up to date in the background** (phones, on by default): keeps syncing
-  while LegacyChat is in the background, so the chat list is current the moment you
-  open it. Turn it off to save a little battery and data; opening then takes a
-  second to catch up.
-- **Offline texts** (Android)
-- **Notifications for old messages**: how old a message can be and still notify.
-  Bridges copy in history as new messages; this keeps them quiet.
-- **Private message search**: your devices build a search index; the server only
-  stores scrambled tokens and can't read your messages.
-- **Trust bridge bots automatically**: skips the key check for your server's bridge bots
-- **GIF search key (KLIPY)**: only needed if your server doesn't provide GIF search
-- **Custom emojis and stickers**
-- Windows: **Start with Windows**, **Start minimized**, **Close button hides to tray**,
-  **AI assistant access (MCP)**
+**Networks**: see [Networks](#networks). All your devices.
 
 **Notifications**: see [Notifications](#notifications).
 
-**Networks**: see [Networks](#networks).
+**Appearance**
+- *This device*: light/dark/system theme, **App icon** color (Android), message colors,
+  chat background color and font size.
+- *All your devices*: **Wallpaper**, with its opacity and blur.
+- *This device*, chat list:
+  - **Line between chats**: a thin line between rows in the chat list (on by default)
+  - **Shade every other chat**: alternate row backgrounds (off by default)
+  - **Message preview on pinned chats**: the bubble with the newest message over a
+    pinned chat; turn it off to see just a bold name and a dot
+  - **Profile picture size**: makes the pictures bigger or smaller everywhere in the
+    chat list: rows, pinned chats, folders and the network icons on the left rail
+
+**Chat**
+- *This device*, chat list: **Show unread message counts** (off shows a bold dot
+  instead), **Security codes folder**, **Hide codes after a day**, **Unknown senders
+  folder** and **Promotions folder**
+  (see [Folders](#folders-security-codes-unknown-senders-and-your-own-tags))
+- *This device*, messages: **Link previews**, **formatted messages**, **thumbnails**,
+  **autoplay images**, **Reaction animations**, **hide deleted messages**, **hide
+  unknown message formats**
+- *This device*, writing and gestures: **Send on Enter**, **swipe to reply**,
+  **double-tap to react**
+- *All your devices*, saved on your account:
+  - **Snippets**: your saved replies (see [Inside a chat](#inside-a-chat))
+  - **Custom emojis and stickers**
+  - **Private message search**: your devices build a search index; the server only
+    stores scrambled tokens and can't read your messages.
+- *This device*, sync and privacy:
+  - **Stay up to date in the background** (phones, on by default): keeps syncing
+    while LegacyChat is in the background, so the chat list is current the moment you
+    open it. Turn it off to save a little battery and data; opening then takes a
+    second to catch up.
+  - **Offline texts** (Android)
+  - **Keep drafts, saved text and notes on the server**: they sync between devices,
+    but are stored unencrypted.
+  - **Trust bridge bots automatically**: skips the key check for your server's bridge bots
+- *This device*, desktop app: **Start with Windows**, **Start minimized**, **Close
+  button hides to tray**, **AI assistant access (MCP)**
+- *This device*, advanced: **GIF search key (KLIPY)**, only needed if your server
+  doesn't provide GIF search
+
+**Security**
+- *This device*: typing notifications, read receipts, crash reports, app lock (PIN or
+  fingerprint), which devices to share keys with.
+- *All your devices*: blocked users, your public key, password.
 
 **Devices**: your signed-in devices; sign out ones you don't use.
-
-**Security**: app lock (PIN or fingerprint), blocked users, encryption keys.
 
 **Chat backup**: keeps your encrypted messages readable on new devices. Keep the
 recovery key somewhere safe.
 
-**Clear cache and resync**: fixes stale chat previews. You stay signed in.
+**Clear cache and resync**: fixes stale chat previews on this device. You stay signed in.
 
 **Check for updates**: the app also tells you when a new version is out.
 

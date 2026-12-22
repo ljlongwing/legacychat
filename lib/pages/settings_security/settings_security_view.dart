@@ -12,6 +12,7 @@ import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/widgets/app_lock.dart';
 import 'package:fluffychat/widgets/layouts/max_width_body.dart';
 import 'package:fluffychat/widgets/matrix.dart';
+import 'package:fluffychat/widgets/settings_section_header.dart';
 import 'package:fluffychat/widgets/settings_switch_list_tile.dart';
 import 'package:go_router/go_router.dart';
 import 'package:local_auth/local_auth.dart';
@@ -58,15 +59,7 @@ class SettingsSecurityView extends StatelessWidget {
               }
               return Column(
                 children: [
-                  ListTile(
-                    title: Text(
-                      L10n.of(context).privacy,
-                      style: TextStyle(
-                        color: theme.colorScheme.secondary,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
+                  SettingsSectionHeader.thisDevice(L10n.of(context).privacy),
                   SettingsSwitchListTile.adaptive(
                     title: L10n.of(context).sendTypingNotifications,
                     subtitle: L10n.of(
@@ -85,28 +78,11 @@ class SettingsSecurityView extends StatelessWidget {
                     setting: AppSettings.autoSendErrorReports,
                     defaultValue: false,
                   ),
-                  ListTile(
-                    trailing: const Icon(Icons.chevron_right_outlined),
-                    title: Text(L10n.of(context).blockedUsers),
-                    subtitle: Text(
-                      L10n.of(context).thereAreCountUsersBlocked(
-                        Matrix.of(context).client.ignoredUsers.length,
-                      ),
-                    ),
-                    onTap: () =>
-                        context.go('/rooms/settings/security/ignorelist'),
-                  ),
                   if (PlatformInfos.supportsAppLock) ...[
                     Divider(color: theme.dividerColor),
-                    ListTile(
-                      title: Text(
-                        L10n.of(context).appLock,
-                        style: TextStyle(
-                          color: theme.colorScheme.secondary,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      subtitle: Text(L10n.of(context).appLockDescription),
+                    SettingsSectionHeader.thisDevice(
+                      L10n.of(context).appLock,
+                      subtitle: L10n.of(context).appLockDescription,
                     ),
                     SwitchListTile.adaptive(
                       value: AppLock.of(context).isActive,
@@ -136,15 +112,9 @@ class SettingsSecurityView extends StatelessWidget {
                   ],
 
                   Divider(color: theme.dividerColor),
-                  ListTile(
-                    title: Text(
-                      L10n.of(context).shareKeysWith,
-                      style: TextStyle(
-                        color: theme.colorScheme.secondary,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    subtitle: Text(L10n.of(context).shareKeysWithDescription),
+                  SettingsSectionHeader.thisDevice(
+                    L10n.of(context).shareKeysWith,
+                    subtitle: L10n.of(context).shareKeysWithDescription,
                   ),
                   ListTile(
                     title: Material(
@@ -172,15 +142,26 @@ class SettingsSecurityView extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Divider(color: theme.dividerColor),
                   ListTile(
-                    title: Text(
-                      L10n.of(context).account,
-                      style: TextStyle(
-                        color: theme.colorScheme.secondary,
-                        fontWeight: FontWeight.bold,
+                    title: Text(L10n.of(context).deviceIdentityKey),
+                    leading: const Icon(Icons.mobile_friendly_outlined),
+                    subtitle: SelectableText(
+                      Matrix.of(context).client.fingerprintKey.beautified,
+                      style: const TextStyle(fontFamily: 'RobotoMono'),
+                    ),
+                  ),
+                  Divider(color: theme.dividerColor),
+                  SettingsSectionHeader.allDevices(L10n.of(context).account),
+                  ListTile(
+                    trailing: const Icon(Icons.chevron_right_outlined),
+                    title: Text(L10n.of(context).blockedUsers),
+                    subtitle: Text(
+                      L10n.of(context).thereAreCountUsersBlocked(
+                        Matrix.of(context).client.ignoredUsers.length,
                       ),
                     ),
+                    onTap: () =>
+                        context.go('/rooms/settings/security/ignorelist'),
                   ),
                   if (publicMasterKey != null)
                     ListTile(
@@ -191,14 +172,6 @@ class SettingsSecurityView extends StatelessWidget {
                         style: const TextStyle(fontFamily: 'RobotoMono'),
                       ),
                     ),
-                  ListTile(
-                    title: Text(L10n.of(context).deviceIdentityKey),
-                    leading: const Icon(Icons.mobile_friendly_outlined),
-                    subtitle: SelectableText(
-                      Matrix.of(context).client.fingerprintKey.beautified,
-                      style: const TextStyle(fontFamily: 'RobotoMono'),
-                    ),
-                  ),
                   if (capabilities?.mChangePassword?.enabled != false ||
                       error != null)
                     ListTile(

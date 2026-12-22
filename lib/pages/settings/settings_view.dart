@@ -12,7 +12,6 @@ import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/show_update_snackbar.dart';
 import 'package:fluffychat/utils/transcribe.dart';
 import 'package:fluffychat/widgets/avatar.dart';
-import 'package:fluffychat/widgets/future_loading_dialog.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -170,13 +169,60 @@ class SettingsView extends StatelessWidget {
                 );
               },
             ),
-            SwitchListTile.adaptive(
-              controlAffinity: ListTileControlAffinity.trailing,
-              value: controller.cryptoIdentityConnected == true,
-              secondary: const Icon(Icons.backup_outlined),
-              title: Text(L10n.of(context).chatBackup),
-              onChanged: controller.firstRunBootstrapAction,
-              contentPadding: EdgeInsets.only(left: 16, right: 8),
+            // LJ fork: connect bridged networks (only where the add-on relays bridges).
+            ValueListenableBuilder(
+              valueListenable: bridgesAvailable,
+              builder: (context, available, _) => !available
+                  ? const SizedBox.shrink()
+                  : ListTile(
+                      leading: const Icon(Icons.hub_outlined),
+                      title: const Text('Networks'),
+                      tileColor:
+                          activeRoute.startsWith('/rooms/settings/networks')
+                          ? theme.colorScheme.surfaceContainerHigh
+                          : null,
+                      onTap: () => context.go('/rooms/settings/networks'),
+                    ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.notifications_outlined),
+              title: Text(L10n.of(context).notifications),
+              tileColor: activeRoute.startsWith('/rooms/settings/notifications')
+                  ? theme.colorScheme.surfaceContainerHigh
+                  : null,
+              onTap: () => context.go('/rooms/settings/notifications'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.format_paint_outlined),
+              title: Text(L10n.of(context).changeTheme),
+              tileColor: activeRoute.startsWith('/rooms/settings/style')
+                  ? theme.colorScheme.surfaceContainerHigh
+                  : null,
+              onTap: () => context.go('/rooms/settings/style'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.forum_outlined),
+              title: Text(L10n.of(context).chat),
+              onTap: () => context.go('/rooms/settings/chat'),
+              tileColor: activeRoute.startsWith('/rooms/settings/chat')
+                  ? theme.colorScheme.surfaceContainerHigh
+                  : null,
+            ),
+            ListTile(
+              leading: const Icon(Icons.shield_outlined),
+              title: Text(L10n.of(context).security),
+              onTap: () => context.go('/rooms/settings/security'),
+              tileColor: activeRoute.startsWith('/rooms/settings/security')
+                  ? theme.colorScheme.surfaceContainerHigh
+                  : null,
+            ),
+            ListTile(
+              leading: const Icon(Icons.devices_outlined),
+              title: Text(L10n.of(context).devices),
+              onTap: () => context.go('/rooms/settings/devices'),
+              tileColor: activeRoute.startsWith('/rooms/settings/devices')
+                  ? theme.colorScheme.surfaceContainerHigh
+                  : null,
             ),
             FutureBuilder(
               future: Result.capture(
@@ -198,60 +244,13 @@ class SettingsView extends StatelessWidget {
                 );
               },
             ),
-            // LJ fork: connect bridged networks (only where the add-on relays bridges).
-            ValueListenableBuilder(
-              valueListenable: bridgesAvailable,
-              builder: (context, available, _) => !available
-                  ? const SizedBox.shrink()
-                  : ListTile(
-                      leading: const Icon(Icons.hub_outlined),
-                      title: const Text('Networks'),
-                      tileColor:
-                          activeRoute.startsWith('/rooms/settings/networks')
-                          ? theme.colorScheme.surfaceContainerHigh
-                          : null,
-                      onTap: () => context.go('/rooms/settings/networks'),
-                    ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.format_paint_outlined),
-              title: Text(L10n.of(context).changeTheme),
-              tileColor: activeRoute.startsWith('/rooms/settings/style')
-                  ? theme.colorScheme.surfaceContainerHigh
-                  : null,
-              onTap: () => context.go('/rooms/settings/style'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.notifications_outlined),
-              title: Text(L10n.of(context).notifications),
-              tileColor: activeRoute.startsWith('/rooms/settings/notifications')
-                  ? theme.colorScheme.surfaceContainerHigh
-                  : null,
-              onTap: () => context.go('/rooms/settings/notifications'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.devices_outlined),
-              title: Text(L10n.of(context).devices),
-              onTap: () => context.go('/rooms/settings/devices'),
-              tileColor: activeRoute.startsWith('/rooms/settings/devices')
-                  ? theme.colorScheme.surfaceContainerHigh
-                  : null,
-            ),
-            ListTile(
-              leading: const Icon(Icons.forum_outlined),
-              title: Text(L10n.of(context).chat),
-              onTap: () => context.go('/rooms/settings/chat'),
-              tileColor: activeRoute.startsWith('/rooms/settings/chat')
-                  ? theme.colorScheme.surfaceContainerHigh
-                  : null,
-            ),
-            ListTile(
-              leading: const Icon(Icons.shield_outlined),
-              title: Text(L10n.of(context).security),
-              onTap: () => context.go('/rooms/settings/security'),
-              tileColor: activeRoute.startsWith('/rooms/settings/security')
-                  ? theme.colorScheme.surfaceContainerHigh
-                  : null,
+            SwitchListTile.adaptive(
+              controlAffinity: ListTileControlAffinity.trailing,
+              value: controller.cryptoIdentityConnected == true,
+              secondary: const Icon(Icons.backup_outlined),
+              title: Text(L10n.of(context).chatBackup),
+              onChanged: controller.firstRunBootstrapAction,
+              contentPadding: EdgeInsets.only(left: 16, right: 8),
             ),
             // LJ fork: chats you've left (moved here from the account menu).
             ListTile(
@@ -277,10 +276,7 @@ class SettingsView extends StatelessWidget {
             ListTile(
               leading: const Icon(Icons.cached_outlined),
               title: const Text('Clear cache and resync'),
-              onTap: () => showFutureLoadingDialog(
-                context: context,
-                future: Matrix.of(context).client.clearCache,
-              ),
+              onTap: controller.clearCacheAction,
             ),
             // LJ fork: help page and issue tracker.
             ListTile(
@@ -295,7 +291,7 @@ class SettingsView extends StatelessWidget {
             ),
             ListTile(
               leading: const Icon(Icons.privacy_tip_outlined),
-              title: Text(L10n.of(context).privacy),
+              title: const Text('Privacy policy'),
               onTap: () => launchUrlString(AppSettings.privacyPolicy.value),
             ),
             if (UpdateNotifier.canCheck)

@@ -169,6 +169,23 @@ class SettingsController extends State<Settings> {
     checkBootstrap();
   }
 
+  // LJ fork: resync, after asking.
+  Future<void> clearCacheAction() async {
+    final consent = await showOkCancelAlertDialog(
+      context: context,
+      title: 'Clear cache and resync?',
+      message:
+          'This device downloads your chats again, which can take a few '
+          'minutes. You stay signed in and no messages are deleted.',
+      okLabel: 'Resync',
+    );
+    if (consent != OkCancelResult.ok || !mounted) return;
+    await showFutureLoadingDialog(
+      context: context,
+      future: Matrix.of(context).client.clearCache,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final client = Matrix.of(context).client;

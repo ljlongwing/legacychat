@@ -450,7 +450,7 @@ class _ConnectNetworksState extends State<ConnectNetworks> {
                   padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
                   child: Text(
                     'Connect your own accounts on other networks. Their chats '
-                    'appear here alongside your Matrix chats.',
+                    'appear alongside your Matrix chats on all your devices.',
                   ),
                 ),
                 for (final b in bridges)

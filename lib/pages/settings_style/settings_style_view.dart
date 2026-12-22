@@ -18,6 +18,7 @@ import 'package:fluffychat/widgets/chat_color_dialog.dart';
 import 'package:fluffychat/widgets/layouts/max_width_body.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 import 'package:fluffychat/widgets/mxc_image.dart';
+import 'package:fluffychat/widgets/settings_section_header.dart';
 import 'package:fluffychat/widgets/settings_switch_list_tile.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
@@ -46,6 +47,7 @@ class SettingsStyleView extends StatelessWidget {
         child: Column(
           crossAxisAlignment: .stretch,
           children: [
+            const SettingsSectionHeader.thisDevice('Theme'),
             Padding(
               padding: const EdgeInsets.all(12.0),
               child: SegmentedButton<ThemeMode>(
@@ -81,16 +83,7 @@ class SettingsStyleView extends StatelessWidget {
                 onTap: () => AppIconChoice.show(context),
               ),
             Divider(color: theme.dividerColor),
-            Divider(color: theme.dividerColor),
-            ListTile(
-              title: Text(
-                L10n.of(context).messagesStyle,
-                style: TextStyle(
-                  color: theme.colorScheme.secondary,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
+            SettingsSectionHeader.thisDevice(L10n.of(context).messagesStyle),
             StreamBuilder(
               stream: client.onSync.stream.where(
                 (syncUpdate) =>
@@ -296,7 +289,20 @@ class SettingsStyleView extends StatelessWidget {
                         onTap: () =>
                             controller.pickChatColor(background: background),
                       ),
+                    ListTile(
+                      title: Text(L10n.of(context).fontSize),
+                      trailing: Text('× ${AppSettings.fontSizeFactor.value}'),
+                    ),
+                    Slider.adaptive(
+                      min: 0.5,
+                      max: 2.5,
+                      divisions: 20,
+                      value: AppSettings.fontSizeFactor.value,
+                      semanticFormatterCallback: (d) => d.toString(),
+                      onChanged: controller.changeFontSizeFactor,
+                    ),
                     Divider(color: theme.dividerColor),
+                    const SettingsSectionHeader.allDevices('Wallpaper'),
                     ListTile(
                       title: TextButton.icon(
                         style: TextButton.styleFrom(
@@ -342,32 +348,22 @@ class SettingsStyleView extends StatelessWidget {
                 );
               },
             ),
-            ListTile(
-              title: Text(L10n.of(context).fontSize),
-              trailing: Text('× ${AppSettings.fontSizeFactor.value}'),
-            ),
-            Slider.adaptive(
-              min: 0.5,
-              max: 2.5,
-              divisions: 20,
-              value: AppSettings.fontSizeFactor.value,
-              semanticFormatterCallback: (d) => d.toString(),
-              onChanged: controller.changeFontSizeFactor,
-            ),
+            Divider(color: theme.dividerColor),
+            const SettingsSectionHeader.thisDevice('Chat list'),
             SettingsSwitchListTile.adaptive(
               title: 'Line between chats',
               subtitle: 'A thin line between rows in the chat list',
               setting: AppSettings.rowDividers,
             ),
             SettingsSwitchListTile.adaptive(
-              title: 'Message preview on pinned chats',
-              subtitle: 'Off: unread pinned chats show a bold name and a dot',
-              setting: AppSettings.pinnedPreview,
-            ),
-            SettingsSwitchListTile.adaptive(
               title: 'Shade every other chat',
               subtitle: 'Alternate row backgrounds in the chat list',
               setting: AppSettings.rowShading,
+            ),
+            SettingsSwitchListTile.adaptive(
+              title: 'Message preview on pinned chats',
+              subtitle: 'Off: unread pinned chats show a bold name and a dot',
+              setting: AppSettings.pinnedPreview,
             ),
             ListTile(
               title: const Text('Profile picture size'),

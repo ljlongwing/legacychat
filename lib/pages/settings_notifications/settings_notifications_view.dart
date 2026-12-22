@@ -13,6 +13,7 @@ import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/quick_reply_popup.dart';
 import 'package:fluffychat/widgets/layouts/max_width_body.dart';
 import 'package:fluffychat/widgets/network_sounds_dialog.dart';
+import 'package:fluffychat/widgets/settings_section_header.dart';
 import 'package:fluffychat/widgets/settings_switch_list_tile.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -76,22 +77,13 @@ class SettingsNotificationsView extends StatelessWidget {
                       title: Text('Last received push notification'),
                       subtitle: Text(lastReceivedPush.toIso8601String()),
                     ),
+                  const SettingsSectionHeader.thisDevice('General'),
                   SettingsSwitchListTile.adaptive(
                     title: 'Notifications on this device',
                     subtitle:
-                        'Only affects this device. The switches below apply to all your devices.',
+                        'Off: this device stays silent. Your other devices still notify.',
                     setting: AppSettings.deviceNotifications,
                   ),
-                  if (PlatformInfos.isAndroid)
-                    SettingsSwitchListTile.adaptive(
-                      title: 'Quick-reply popup',
-                      subtitle:
-                          'New messages pop up over other apps so you can reply right there. Needs "Display over other apps".',
-                      setting: AppSettings.quickReplyPopup,
-                      onChanged: (on) {
-                        if (on) QuickReplyPopup.ensurePermission();
-                      },
-                    ),
                   Builder(
                     builder: (context) {
                       final from = AppSettings.quietHoursFrom.value;
@@ -102,7 +94,6 @@ class SettingsNotificationsView extends StatelessWidget {
                       ).format(context);
                       final on = from >= 0 && to >= 0;
                       return ListTile(
-                        leading: const Icon(Icons.bedtime_outlined),
                         title: const Text('Quiet hours on this device'),
                         subtitle: Text(
                           on
@@ -126,9 +117,44 @@ class SettingsNotificationsView extends StatelessWidget {
                         'Other chats stay silent. Mentions and keyword alerts still come through.',
                     setting: AppSettings.favoritesOnly,
                   ),
+                  StatefulBuilder(
+                    builder: (context, setState) {
+                      const choices = {
+                        0: 'Notify for everything',
+                        15: 'Skip messages older than 15 minutes',
+                        60: 'Skip messages older than 1 hour',
+                        360: 'Skip messages older than 6 hours',
+                        1440: 'Skip messages older than 1 day',
+                      };
+                      final now = AppSettings.oldNotifyCutoff.value;
+                      return PopupMenuButton<int>(
+                        tooltip: '',
+                        onSelected: (v) async {
+                          await AppSettings.oldNotifyCutoff.setItem(v);
+                          setState(() {});
+                        },
+                        itemBuilder: (_) => [
+                          for (final e in choices.entries)
+                            CheckedPopupMenuItem(
+                              value: e.key,
+                              checked: e.key == now,
+                              child: Text(e.value),
+                            ),
+                        ],
+                        child: ListTile(
+                          title: const Text('Notifications for old messages'),
+                          subtitle: Text(
+                            '${choices[now] ?? '$now minutes'}. Bridges load '
+                            'history as new messages; skipping old ones avoids a '
+                            'flood, but a phone offline longer than this gets that '
+                            'gap silently.',
+                          ),
+                        ),
+                      );
+                    },
+                  ),
                   if (PlatformInfos.isAndroid || PlatformInfos.isWindows)
                     ListTile(
-                      leading: const Icon(Icons.music_note_outlined),
                       title: const Text('Sound per network'),
                       subtitle: const Text(
                         'A different notification sound for WhatsApp, SMS, Slack…',
@@ -138,16 +164,25 @@ class SettingsNotificationsView extends StatelessWidget {
                         Matrix.of(context).client,
                       ),
                     ),
-                  ListTile(
-                    leading: const Icon(Icons.notification_add_outlined),
-                    title: const Text('Add keyword alert'),
-                    subtitle: const Text(
-                      'All devices. Keywords are listed below; use More on one to remove it.',
+                  if (PlatformInfos.isAndroid)
+                    SettingsSwitchListTile.adaptive(
+                      title: 'Quick-reply popup',
+                      subtitle:
+                          'New messages pop up over other apps so you can reply right there. Needs "Display over other apps".',
+                      setting: AppSettings.quickReplyPopup,
+                      onChanged: (on) {
+                        if (on) QuickReplyPopup.ensurePermission();
+                      },
                     ),
-                    onTap: controller.isLoading
-                        ? null
-                        : controller.addKeywordAlert,
-                  ),
+                  if (kIsWeb)
+                    SettingsSwitchListTile.adaptive(
+                      title: L10n.of(context).playSoundOnNotification,
+                      setting: AppSettings.webNotificationSound,
+                    ),
+                  if (PlatformInfos.isAndroid) ...[
+                    Divider(color: theme.dividerColor),
+                    const SettingsSectionHeader.thisDevice('Read aloud'),
+                  ],
                   if (PlatformInfos.isAndroid)
                     SettingsSwitchListTile.adaptive(
                       title: 'Read new messages aloud',
@@ -176,21 +211,21 @@ class SettingsNotificationsView extends StatelessWidget {
                           'Off = new messages are not read aloud while Do Not Disturb is on.',
                       setting: AppSettings.autoReadInDnd,
                     ),
-                  if (kIsWeb)
-                    SettingsSwitchListTile.adaptive(
-                      title: L10n.of(context).playSoundOnNotification,
-                      setting: AppSettings.webNotificationSound,
+                  Divider(color: theme.dividerColor),
+                  const SettingsSectionHeader.allDevices('Keyword alerts'),
+                  ListTile(
+                    title: const Text('Add keyword alert'),
+                    subtitle: const Text(
+                      'Keywords are listed below; use More on one to remove it.',
                     ),
+                    onTap: controller.isLoading
+                        ? null
+                        : controller.addKeywordAlert,
+                  ),
                   if (pushRules != null)
                     for (final category in pushCategories) ...[
-                      ListTile(
-                        title: Text(
-                          category.kind.localized(L10n.of(context)),
-                          style: TextStyle(
-                            color: theme.colorScheme.secondary,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+                      SettingsSectionHeader.allDevices(
+                        category.kind.localized(L10n.of(context)),
                       ),
                       for (final rule in category.rules)
                         ListTile(
@@ -242,7 +277,8 @@ class SettingsNotificationsView extends StatelessWidget {
                       Divider(color: theme.dividerColor),
                     ],
 
-                  if (pushService?.firebaseEnabled != true)
+                  if (PlatformInfos.isMobile &&
+                      pushService?.firebaseEnabled != true)
                     ListTile(
                       title: Text(L10n.of(context).buildDoesNotSupportFirebase),
                       leading: Icon(
@@ -313,14 +349,14 @@ class SettingsNotificationsView extends StatelessWidget {
                     ).client.getPushers(),
                     builder: (context, snapshot) {
                       if (snapshot.hasError) {
-                        Center(
+                        return Center(
                           child: Text(
                             snapshot.error!.toLocalizedString(context),
                           ),
                         );
                       }
                       if (snapshot.connectionState != ConnectionState.done) {
-                        const Center(
+                        return const Center(
                           child: CircularProgressIndicator.adaptive(
                             strokeWidth: 2,
                           ),

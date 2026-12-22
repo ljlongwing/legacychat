@@ -72,7 +72,7 @@ enum AppSettings<T> {
   // LJ fork: Android/iOS keep syncing in the background (matrix.dart).
   syncInBackground<bool>('io.github.ljlongwing.sync_in_background', true),
   favoritesOnly<bool>('io.github.ljlongwing.favorites_only', false),
-  // LJ fork options (Settings → Chat → LegacyChat).
+  // LJ fork options (Settings → Notifications and Chat).
   // Minutes; older messages don't notify (bridge backfill). 0 = notify all.
   oldNotifyCutoff<int>('io.github.ljlongwing.old_notify_cutoff', 60),
   // auto | on | off, see lib/utils/legacy_options.dart.

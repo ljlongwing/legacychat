@@ -148,7 +148,7 @@ extension on Brightness {
 }
 
 extension BubbleColorTheme on ThemeData {
-  // LJ fork: user-picked chat colors (Settings > Change your style).
+  // LJ fork: user-picked chat colors (Settings > Appearance).
   Color? _custom(AppSettings<int> light, AppSettings<int> dark) {
     final v = (brightness == Brightness.light ? light : dark).value;
     return v == 0 ? null : Color(v);
