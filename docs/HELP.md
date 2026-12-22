@@ -8,9 +8,14 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 LegacyChat puts all your chats in one inbox: texts, WhatsApp, Messenger, Signal,
 Telegram, Slack and more. This page explains what each feature does and where to
-find it. In the app, it opens from **Settings → Help**.
+find it. In the app, it opens from **Settings → Help** *(2026.12.11)*.
 
-Found a problem or have an idea? Use **Settings → Report a problem or idea**, or
+**Versions.** A number like *(2026.12.16)* is the version that added that feature. No
+number means it has been there since the first release, 2026.12.0. Something here that
+you don't have? Your version is in Settings → About; get the newest one with
+Settings → Check for updates.
+
+Found a problem or have an idea? Use **Settings → Report a problem or idea** *(2026.12.11)*, or
 [open an issue](https://github.com/ljlongwing/legacychat/issues/new).
 
 - [The chat list](#the-chat-list)
@@ -32,20 +37,20 @@ chats, Unread, Waiting on me (chats where the other person spoke last), Groups a
 Messages (one-to-one). Your own tags appear here too.
 
 **Search.** Searches chat names in your inbox and archive. With private message
-search turned on (Settings → Chat), it also finds words inside messages. Narrow
+search turned on (Settings → Chat) *(2026.12.3)*, it also finds words inside messages. Narrow
 the message results with the chips above them: **Has link**, **When** (past week,
-month or year), **Network** and **From** (who sent it).
+month or year), **Network** and **From** (who sent it) *(2026.12.16)*.
 
 **Pinned chats** show as a row of pictures at the top. Drag to reorder. A new
-message shows as a bubble over the picture (turn that off in Settings → Appearance).
+message shows as a bubble over the picture (turn that off in Settings → Appearance *(2026.12.12)*).
 
-**A red (!) before the preview** means your newest message in that chat was not
+**A red (!) before the preview** *(2026.12.25)* means your newest message in that chat was not
 sent: either it never left this device, or the network refused it (e.g. "Your
 message was not bridged"). It stays, even after others reply, until a newer message
 of yours goes out or the network delivers it after all. You also get a **Not sent**
 notification (not while that chat is open on screen). Open the chat to send it again.
 
-**Swipe a chat** (on phones):
+**Swipe a chat** (on phones) *(2026.12.9)*:
 - Swipe right: **Call** (when the contact has a phone number), **Mute/Unmute**,
   **Read/Unread**.
 - Swipe left: **Pin/Unpin**, **Archive/Unarchive**.
@@ -54,77 +59,78 @@ notification (not while that chat is open on screen). Open the chat to send it a
 - **Pin**, **Mark as unread**, **Mute**, **Set low priority**
 - **Archive**: hides the chat until a new message arrives
 - **Snooze…**: archives it until a time you pick, then brings it back as unread
-- **Remind me…**: keeps the chat where it is and notifies you at a time you pick
+- **Remind me…**: keeps the chat where it is and notifies you at a time you pick *(2026.12.4)*
 - **Add tag / Remove tag**: your own labels, e.g. "Banks" or "Family"
 - **Add to space**: Matrix spaces, shown on the left rail
 - **Merge with…** and **Edit contact…**: see [Merged contacts](#merged-contacts)
 - **Choose image… / Reset image**: your own picture for that chat
-- **Block** (just this chat, or on the network), **Delete on <network>**, **Leave**
+- **Block** just this chat, or on the network *(2026.12.6)*; **Delete on <network>** *(2026.12.6)*; **Leave**
 - On Android: **Read aloud**, and read new messages in this chat aloud automatically
 
 **Archived and Blocked chats** are on the left rail, just under Chats.
 
 **Profile picture menu** (top left): Incognito, Saved messages, your accounts.
-- **Incognito**: opening chats no longer marks them read or sends read receipts.
-- **Saved messages**: messages you saved, searchable.
+- **Incognito** *(2026.12.4)*: opening chats no longer marks them read or sends read receipts.
+- **Saved messages**: messages you saved, searchable *(2026.12.4)*.
 
-**Message several chats**: from the new-chat (pencil) button, write once and send to
+**Message several chats** *(2026.12.4)*: from the new-chat (pencil) button, write once and send to
 several chats.
 
-**Left rail**: Chats, Archived, Blocked, one icon per connected network (tap it for just that network's chats, newest first, with the same long-press menu), your other spaces, and **+** to connect a network.
+**Left rail**: Chats, Archived, Blocked, one icon per connected network (tap it for just that network's chats, newest first, with the same long-press menu *(2026.12.25)*), your other spaces, and **+** to connect a network *(2026.12.10)*.
 
 **Zoom**: pinch the chat list (or Ctrl + mouse wheel) to make text bigger or
-smaller. Profile picture size is in Settings → Appearance.
+smaller. Profile picture size *(2026.12.7)* is in Settings → Appearance.
 
 ## Folders: security codes, unknown senders and your own tags
 
 Folders fold several chats into one row, so the main list stays short. Each folder
 sits where its newest message would. It shows how many chats it holds and how many
 are unread. Tap it to see its chats.
-- Archive a whole folder: swipe it left → **Archive**, or long-press (right-click
+- Archive a whole folder *(2026.12.18)*: swipe it left → **Archive**, or long-press (right-click
   on a PC) → **Archive all**. A new message brings a chat back, as usual.
-- Archive one chat inside the codes or unknown senders folder: open the folder,
+- Archive one chat inside the codes or unknown senders folder *(2026.12.18)*: open the folder,
   long-press the chat → **Archive**.
 
-**Security codes.** Texts with a login or verification code from short-code
+**Security codes** *(2026.12.10)*. Texts with a login or verification code from short-code
 numbers (like 72975) go into one *Security codes* row. The copy button copies the
 newest code.
 - Something in there that isn't a code sender? Open the folder, long-press it and
   choose **Not a code sender**.
 - Turn the folder off in Settings → Chat → **Security codes folder**.
-- Codes older than a day leave the list until the sender's next code. Search
+- Codes older than a day leave the list until the sender's next code *(2026.12.16)*. Search
   still finds them. Turn this off in Settings → Chat → **Hide codes after a day**.
 
-**Unknown senders.** Chats from numbers that aren't in your contacts (the chat is
+**Unknown senders** *(2026.12.16)*. Chats from numbers that aren't in your contacts (the chat is
 named by its number) go into one *Unknown senders* row. Reply to one and it moves
 to the main list for good. Or open the folder, long-press it and choose **Known**.
 Merged, tagged and pinned chats never go in. Turn it off in Settings → Chat →
 **Unknown senders folder**.
 
-**Promotions.** Texts from short-code numbers that aren't security codes (store
+**Promotions** *(2026.12.19)*. Texts from short-code numbers that aren't security codes (store
 sales, delivery and bank alerts) go into one *Promotions* row. Something in there
 you want in the main list? Open the folder, long-press it and choose **Not a
 promotion**. Turn it off in Settings → Chat → **Promotions folder**.
 
-**Your own tags.** Any tag can become a folder:
+**Your own tags.** Any tag can become a folder *(2026.12.11)*:
 1. Long-press each chat → **Add tag** → e.g. "Banks".
 2. Open the filter menu at the top and tap the folder icon next to "Banks".
    The tagged chats now show as one *Banks* row in All chats.
 3. To undo, tap the folder icon again, or long-press the *Banks* row →
    **Show these chats in All chats**.
 
-Folders are saved to your account, so all your devices show the same ones.
+Tag folders are saved to your account, so all your devices show the same ones. The other
+folders are switched on or off on each device.
 
 ## Inside a chat
 
 - **Reply / react**: hover a message (or swipe it) for the reply and reaction bar.
   Double-tap reacts, if turned on in Settings → Chat.
-- **Reaction animations**: a reaction that just arrived (yours or theirs) pops on
+- **Reaction animations** *(2026.12.17)*: a reaction that just arrived (yours or theirs) pops on
   the message, with a few copies floating up. Turn it off in Settings → Chat →
   **Reaction animations**. Phones set to remove animations never show it.
 - **Right-click or long-press a message**: copy, copy with timestamp, copy link,
-  forward (to several chats at once), save, **Hide for me** (hidden on all your
-  devices; bring them back from the chat menu).
+  forward (to several chats at once *(2026.12.4)*), save, **Hide for me** *(2026.12.4)*
+  (hidden on all your devices; bring them back from the chat menu).
 - **Send later**: long-press the send button and pick a time. Your server sends it,
   even if your devices are off.
 - **Drafts** follow you between devices.
@@ -132,27 +138,28 @@ Folders are saved to your account, so all your devices show the same ones.
   **Chat backup** in Settings so a new device can read old messages.
 - **Stickers**: add your own in Settings → Chat → **Custom emojis and stickers**,
   then send them from the emoji button in any chat.
-- **Snippets**: saved replies. Add them in Settings → Chat → **Snippets**, e.g.
+- **Snippets** *(2026.12.16)*: saved replies. Add them in Settings → Chat → **Snippets**, e.g.
   `addr` = your address. Then type `;addr` and a space in any chat and it turns
   into the saved text. Snippets sync between your devices.
 - **Offline**: messages typed without a connection are sent when you're back.
 - **Voice messages**: hold the mic to record. Tap **Transcribe** to read one.
 - **Photos, files and links** (⋮ → **Search**): tabs for messages, photos and
-  videos, files, and links. In a merged contact they cover all of that person's
-  networks.
-- **Catch me up** (⋮ menu): a short summary of what you missed (the unread
+  videos, files, and links *(2026.12.16)*. In a merged contact they cover all of that person's
+  networks *(2026.12.16)*.
+- **Catch me up** (⋮ menu) *(2026.12.16)*: a short summary of what you missed (the unread
   messages, or the last 40), plus suggested replies. Tap one to put it in the box,
   then edit or send it.
-- **Translate**: long-press a message → ⋮ → **Translate** into your phone's or
+- **Translate** *(2026.12.16)*: long-press a message → ⋮ → **Translate** into your phone's or
   PC's language.
 - Catch me up and Translate use your server's AI (needs the
   [server add-on](../server-addon/README.md) with Ollama). The messages go to your
   server for that, decrypted; nothing is kept. You're asked once before the first use.
   The first answer after a while can take up to a minute while the AI starts up.
 - **GIFs**: the GIF tab in the emoji panel.
-- **Links** are recognized even without "http", and show a preview card.
+- **Links** are recognized even without "http" *(2026.12.9)*, and show a preview card.
+- **Spoiler** *(2026.12.20)*: send a picture or video blurred until it's tapped.
 - **Ticks**: sent, delivered and read, for networks that report it. Tap for who read it.
-- **Call**: in a one-to-one chat with a phone number, the phone icon at the top
+- **Call** *(2026.12.9)*: in a one-to-one chat with a phone number, the phone icon at the top
   calls them with your phone's normal dialer.
 - **Network pill**: in a merged chat, the pill at the top shows which network your
   reply goes out on. Tap to choose another.
@@ -161,20 +168,22 @@ Folders are saved to your account, so all your devices show the same ones.
 
 One person often reaches you on several networks. Merging shows them as one chat.
 
-- Long-press a chat → **Merge with…** and pick their other chats.
-- **Possible merges**: when the same name or phone number shows up on two
+- Long-press a chat → **Merge with…** and pick their other chats, or a network contact
+  you have no chat with yet *(2026.12.8)*.
+- **Possible merges** *(2026.12.16)*: when the same name or phone number shows up on two
   networks (say texts and Facebook), a *Possible merges* row appears above the
   chat list. Tap it, then **Merge**, or **Not the same** to stop suggesting that pair.
 - Messages from all of them appear in one timeline. Replies go out on the network in
   the pill at the top of the chat.
-- **Edit contact…** (long-press the chat, or the ⋮ menu inside it) shows their networks, phone number, last message and a note, and a **Pronounce as** spelling that read aloud uses for their name
-  that syncs between your devices. Edit the merge from there (add, remove, rename).
+- **Edit contact…** (long-press the chat, or the ⋮ menu inside it) shows their networks, phone number, last message and a note, and a **Pronounce as** spelling that read aloud uses for their name *(2026.12.22)*.
+  The note and spelling sync between your devices. Edit the merge from there (add, remove, rename).
+  In the ⋮ menu since *(2026.12.13)*.
 - Only merge chats with the same person. To group different people (banks,
   stores…), use a [tag folder](#folders-security-codes-unknown-senders-and-your-own-tags).
 
 ## Networks
 
-**Settings → Networks** connects your other accounts: WhatsApp, Google Messages,
+**Settings → Networks** *(2026.12.6)* connects your other accounts: WhatsApp, Google Messages,
 Messenger, Instagram, Signal, Telegram, Discord, Slack, LinkedIn, X, Bluesky and more
 (whatever your server has bridges for).
 
@@ -189,9 +198,9 @@ Messenger, Instagram, Signal, Telegram, Discord, Slack, LinkedIn, X, Bluesky and
 
 Long-press your home screen → **Widgets** → LegacyChat. There are two:
 
-- **LegacyChat pinned pictures**: your pinned chats' profile pictures in a row, a
+- **LegacyChat pinned pictures** *(2026.12.17)*: your pinned chats' profile pictures in a row, a
   blue dot on unread ones. Make it wider for more pictures, taller for more rows.
-- **LegacyChat pinned chats**: a list of names (unread ones bold with a dot) and how
+- **LegacyChat pinned chats** *(2026.12.16)*: a list of names (unread ones bold with a dot) and how
   many chats are unread. Tap the title to open LegacyChat.
 
 Tap a chat to open it. Both update whenever LegacyChat syncs. If one says "Open
@@ -199,18 +208,18 @@ LegacyChat once", do that.
 
 ## Texts (SMS) on Android
 
-**Texts** (in Settings → Networks) relays the texts on your Android phone into
+**Texts** (in Settings → Networks) *(2026.12.6)* relays the texts on your Android phone into
 LegacyChat, so you can read and answer them on your computer too.
-- If your phone's texting app is Google Messages, LegacyChat suggests connecting **Google Messages** instead: it keeps RCS (typing dots, read receipts, full-size photos). You can still continue with Texts.
+- If your phone's texting app is Google Messages, LegacyChat suggests connecting **Google Messages** instead: it keeps RCS (typing dots, read receipts, full-size photos). You can still continue with Texts. *(2026.12.23)*
 - Give it permission for SMS, contacts and phone when asked.
 - Names come from your phone's contacts.
 - **Blocked numbers** shows and edits your phone's block list.
 
-**Make LegacyChat this phone's texting app** (optional, in the Texts network's
+**Make LegacyChat this phone's texting app** *(2026.12.9)* (optional, in the Texts network's
 menu). LegacyChat then receives and sends texts and picture messages itself,
 instead of another texting app.
 - RCS (chat features from Google Messages) is off while LegacyChat is the texting app.
-- Texts you read in LegacyChat, on any device, are marked read on the phone too.
+- Texts you read in LegacyChat, on any device, are marked read on the phone too *(2026.12.15)*.
   Texts read in another texting app on the phone are marked read in LegacyChat.
 - To switch back, choose **Choose another texting app** in the same menu. Your
   texts stay on the phone.
@@ -220,28 +229,40 @@ straight from the phone.
 
 ## Notifications
 
-- Android push works without installing anything else.
+- Android push works without installing anything else *(2026.12.1)*.
 - **Reply** and **Mark as read** right from the notification. Login codes get a
   **Copy code** button.
-- **Quick-reply popup**: new messages pop up over other apps.
-- **Read new messages aloud** (Android). **Say who sent it**: turn off to hear just the message. **Say the chat name**: turn off to hear only the sender's name in group chats, without "in <chat name>". Names: read aloud uses **Pronounce as** from Edit contact, else the **Phonetic name** of the matching phone contact (Samsung Contacts: edit the contact, tap the arrow next to the name). Web links are read as just the website ("link to facebook.com"). New messages are not read aloud while the phone is in **Do Not Disturb**, unless **Read aloud during Do Not Disturb** is on. Chats you mark **Priority** are still read in Do Not Disturb's priority mode: long-press one of the chat's notifications → **Priority**.
-- **Sound per network**: a different sound for WhatsApp, texts, Slack, and so on.
+- **Quick-reply popup** *(2026.12.6)*: new messages pop up over other apps.
+- **Read new messages aloud** (Android), for every chat or just the ones you pick.
+  - **Say who sent it** *(2026.12.21)*: turn off to hear just the message.
+  - **Say the chat name** *(2026.12.21)*: turn off to hear only the sender's name in group
+    chats, without "in <chat name>".
+  - Names *(2026.12.22)*: read aloud uses **Pronounce as** from Edit contact, else the
+    **Phonetic name** of the matching phone contact (Samsung Contacts: edit the
+    contact, tap the arrow next to the name).
+  - Web links are read as just the website ("link to facebook.com") *(2026.12.24)*.
+  - New messages are not read aloud while the phone is in **Do Not Disturb** *(2026.12.25)*,
+    unless **Read aloud during Do Not Disturb** is on. Chats you mark **Priority** are
+    still read in Do Not Disturb's priority mode: long-press one of the chat's
+    notifications → **Priority**.
+- **Sound per network** *(2026.12.4)*: a different sound for WhatsApp, texts, Slack, and so on.
 - **Keyword alerts**: be notified when a word appears in any chat.
 - **Quiet hours on this device**.
-- **Only pinned chats on this device**: only your pinned chats make a sound;
+- **Only pinned chats on this device** *(2026.12.16)*: only your pinned chats make a sound;
   everything else waits silently in the list. Mentions and keyword alerts still
   come through.
 - **Notifications on this device**: turn them off here without affecting your
   other devices.
-- **Notifications for old messages**: how old a message can be and still notify.
+- **Notifications for old messages** *(2026.12.1)*: how old a message can be and still notify.
   Bridges copy in history as new messages; this keeps them quiet.
+  Before 2026.12.26 this was in Settings → Chat.
 
 Keyword alerts and the rules below them apply to all your devices. Everything else on
 the Notifications page is for this device only.
 
 ## Settings, page by page
 
-Each group of settings says where it applies:
+Each group of settings says where it applies *(2026.12.26)*:
 - **This device**: only the phone or computer you are holding. Set it again on your
   other devices if you want the same there.
 - **All your devices**: saved to your account, so it changes everywhere you are signed in.
@@ -250,44 +271,44 @@ Each group of settings says where it applies:
 
 **Notifications**: see [Notifications](#notifications).
 
-**Appearance**
-- *This device*: light/dark/system theme, **App icon** color (Android), message colors,
-  chat background color and font size.
+**Appearance** (called *Change your style* before 2026.12.26)
+- *This device*: light/dark/system theme, **App icon** color (Android) *(2026.12.4)*, font size, the color of
+  your messages, and the received-message and chat background colors *(2026.12.6)*.
 - *All your devices*: **Wallpaper**, with its opacity and blur.
 - *This device*, chat list:
-  - **Line between chats**: a thin line between rows in the chat list (on by default)
-  - **Shade every other chat**: alternate row backgrounds (off by default)
-  - **Message preview on pinned chats**: the bubble with the newest message over a
+  - **Line between chats** *(2026.12.12)*: a thin line between rows in the chat list (on by default)
+  - **Shade every other chat** *(2026.12.12)*: alternate row backgrounds (off by default)
+  - **Message preview on pinned chats** *(2026.12.12)*: the bubble with the newest message over a
     pinned chat; turn it off to see just a bold name and a dot
-  - **Profile picture size**: makes the pictures bigger or smaller everywhere in the
+  - **Profile picture size** *(2026.12.7)*: makes the pictures bigger or smaller everywhere in the
     chat list: rows, pinned chats, folders and the network icons on the left rail
 
 **Chat**
 - *This device*, chat list: **Show unread message counts** (off shows a bold dot
-  instead), **Security codes folder**, **Hide codes after a day**, **Unknown senders
-  folder** and **Promotions folder**
+  instead), **Security codes folder** *(2026.12.10)*, **Hide codes after a day** *(2026.12.16)*,
+  **Unknown senders folder** *(2026.12.16)* and **Promotions folder** *(2026.12.19)*
   (see [Folders](#folders-security-codes-unknown-senders-and-your-own-tags))
-- *This device*, messages: **Link previews**, **formatted messages**, **thumbnails**,
-  **autoplay images**, **Reaction animations**, **hide deleted messages**, **hide
+- *This device*, messages: **Link previews** *(2026.12.1)*, **formatted messages**, **thumbnails**,
+  **autoplay images**, **Reaction animations** *(2026.12.17)*, **hide deleted messages**, **hide
   unknown message formats**
 - *This device*, writing and gestures: **Send on Enter**, **swipe to reply**,
   **double-tap to react**
 - *All your devices*, saved on your account:
-  - **Snippets**: your saved replies (see [Inside a chat](#inside-a-chat))
+  - **Snippets** *(2026.12.16)*: your saved replies (see [Inside a chat](#inside-a-chat))
   - **Custom emojis and stickers**
-  - **Private message search**: your devices build a search index; the server only
+  - **Private message search** *(2026.12.3)*: your devices build a search index; the server only
     stores scrambled tokens and can't read your messages.
 - *This device*, sync and privacy:
-  - **Stay up to date in the background** (phones, on by default): keeps syncing
+  - **Stay up to date in the background** (phones, on by default) *(2026.12.18)*: keeps syncing
     while LegacyChat is in the background, so the chat list is current the moment you
     open it. Turn it off to save a little battery and data; opening then takes a
     second to catch up.
   - **Offline texts** (Android)
-  - **Keep drafts, saved text and notes on the server**: they sync between devices,
+  - **Keep drafts, saved text and notes on the server** *(2026.12.1)*: they sync between devices,
     but are stored unencrypted.
-  - **Trust bridge bots automatically**: skips the key check for your server's bridge bots
+  - **Trust bridge bots automatically** *(2026.12.1)*: skips the key check for your server's bridge bots
 - *This device*, desktop app: **Start with Windows**, **Start minimized**, **Close
-  button hides to tray**, **AI assistant access (MCP)**
+  button hides to tray** *(2026.12.1)*, **AI assistant access (MCP)** *(2026.12.5)*
 - *This device*, advanced: **GIF search key (KLIPY)**, only needed if your server
   doesn't provide GIF search
 
@@ -303,14 +324,14 @@ recovery key somewhere safe.
 
 **Clear cache and resync**: fixes stale chat previews on this device. You stay signed in.
 
-**Check for updates**: the app also tells you when a new version is out.
+**Check for updates** *(2026.12.1)*: the app also tells you when a new version is out.
 
 ## Windows
 
 - Lives in the tray; closing the window keeps it running (if set).
 - **Ctrl+K** searches, **Alt+Up / Alt+Down** jumps to the next unread chat.
 - Spell check with suggestions (right-click the misspelled word).
-- **Pop out** (⋮ menu in a chat): LegacyChat shrinks to a small window with just
+- **Pop out** (⋮ menu in a chat) *(2026.12.16)*: LegacyChat shrinks to a small window with just
   that chat, kept on top of other windows in the corner where it was. **Back to
   full size** in the same menu puts it back.
 
