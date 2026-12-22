@@ -95,6 +95,7 @@ object LocalSms {
                     }
                     // Default texting app (optional, per phone).
                     "isDefaultSms" -> result.success(DefaultSms.isDefault(app))
+                    "defaultSmsPackage" -> result.success(android.provider.Telephony.Sms.getDefaultSmsPackage(app))
                     "requestDefaultSms" -> {
                         val i = DefaultSms.requestIntent(app)
                         val a = activity

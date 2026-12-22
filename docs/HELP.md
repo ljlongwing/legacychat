@@ -195,6 +195,7 @@ LegacyChat once", do that.
 
 **Texts** (in Settings → Networks) relays the texts on your Android phone into
 LegacyChat, so you can read and answer them on your computer too.
+- If your phone's texting app is Google Messages, LegacyChat suggests connecting **Google Messages** instead: it keeps RCS (typing dots, read receipts, full-size photos). You can still continue with Texts.
 - Give it permission for SMS, contacts and phone when asked.
 - Names come from your phone's contacts.
 - **Blocked numbers** shows and edits your phone's block list.

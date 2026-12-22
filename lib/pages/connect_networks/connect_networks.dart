@@ -221,6 +221,36 @@ class _ConnectNetworksState extends State<ConnectNetworks> {
         );
         return;
       }
+      // Google Messages users keep RCS with the Google Messages network.
+      if (loginId == null &&
+          await LocalSms.defaultSmsPackage() ==
+              'com.google.android.apps.messaging') {
+        final gm = (await _bridges)
+            .where((x) => x.api.name == 'gmessages')
+            .firstOrNull;
+        if (gm != null && mounted) {
+          final choice = await showModalActionPopup<String>(
+            context: context,
+            title: 'This phone uses Google Messages',
+            message:
+                'Connecting ${gm.displayName} instead keeps RCS: typing dots, '
+                'read receipts, full-size photos and RCS group chats. '
+                '${b.displayName} only sees regular texts and picture messages.',
+            cancelLabel: 'Cancel',
+            actions: [
+              AdaptiveModalAction(
+                label: 'Use ${gm.displayName}',
+                value: 'gm',
+                isDefaultAction: true,
+              ),
+              AdaptiveModalAction(label: 'Continue anyway', value: 'texts'),
+            ],
+          );
+          if (choice == 'gm') return _connect(gm);
+          if (choice != 'texts' || !mounted) return;
+        }
+      }
+      if (!mounted) return;
       final client = Matrix.of(context).client;
       final result = await showFutureLoadingDialog(
         context: context,

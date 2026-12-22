@@ -148,6 +148,10 @@ abstract class LocalSms {
       supported ? _channel.invokeMethod<String>('takeCompose') : null;
 
   /// Whether LegacyChat is this phone's default texting app.
+  /// The phone's current texting app, e.g. com.google.android.apps.messaging.
+  static Future<String?> defaultSmsPackage() async =>
+      supported ? _channel.invokeMethod<String>('defaultSmsPackage') : null;
+
   static Future<bool> isDefaultSms() async =>
       supported && await _channel.invokeMethod<bool>('isDefaultSms') == true;
 
