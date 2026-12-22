@@ -145,7 +145,21 @@ extension MergedRoomList on List<Room> {
 /// (per-room account data) so it survives merging and unmerging.
 const contactNoteKey = 'tech.mylegacy.note';
 
+/// LJ fork: how read aloud should say this person's name ("Pronounce as").
+const contactPronounceKey = 'tech.mylegacy.pronounce';
+
 extension ContactNote on Room {
+  /// The "Pronounce as" of this chat's person: the first set across a merge.
+  String get contactPronounce => [this, ...client.mergedWith(id)]
+      .map(
+        (r) =>
+            r.roomAccountData[contactPronounceKey]?.content.tryGet<String>(
+              'text',
+            ) ??
+            '',
+      )
+      .firstWhere((n) => n.isNotEmpty, orElse: () => '');
+
   String get ownContactNote =>
       roomAccountData[contactNoteKey]?.content.tryGet<String>('text') ?? '';
 

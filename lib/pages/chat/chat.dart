@@ -1923,9 +1923,14 @@ class ChatController extends State<ChatPageWithRoom>
     inputFocus.requestFocus();
   }
 
-  Future<void> readAloud(List<Event> events) => ReadAloud.speak(context, [
-    for (final e in events) ReadAloud.describe(context, e, timeline!),
-  ]);
+  Future<void> readAloud(List<Event> events) async {
+    final names = [for (final e in events) await ReadAloud.spokenName(e)];
+    if (!mounted || timeline == null) return;
+    await ReadAloud.speak(context, [
+      for (final (i, e) in events.indexed)
+        ReadAloud.describe(context, e, timeline!, name: names[i]),
+    ]);
+  }
 
   void readSelectedAloud() {
     final events = List.of(selectedEvents)

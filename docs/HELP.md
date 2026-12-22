@@ -161,7 +161,7 @@ One person often reaches you on several networks. Merging shows them as one chat
   chat list. Tap it, then **Merge**, or **Not the same** to stop suggesting that pair.
 - Messages from all of them appear in one timeline. Replies go out on the network in
   the pill at the top of the chat.
-- **Edit contact…** (long-press the chat, or the ⋮ menu inside it) shows their networks, phone number, last message and a note
+- **Edit contact…** (long-press the chat, or the ⋮ menu inside it) shows their networks, phone number, last message and a note, and a **Pronounce as** spelling that read aloud uses for their name
   that syncs between your devices. Edit the merge from there (add, remove, rename).
 - Only merge chats with the same person. To group different people (banks,
   stores…), use a [tag folder](#folders-security-codes-unknown-senders-and-your-own-tags).
@@ -217,7 +217,7 @@ straight from the phone.
 - **Reply** and **Mark as read** right from the notification. Login codes get a
   **Copy code** button.
 - **Quick-reply popup**: new messages pop up over other apps.
-- **Read new messages aloud** (Android). **Say who sent it**: turn off to hear just the message. **Say the chat name**: turn off to hear only the sender's name in group chats, without "in <chat name>".
+- **Read new messages aloud** (Android). **Say who sent it**: turn off to hear just the message. **Say the chat name**: turn off to hear only the sender's name in group chats, without "in <chat name>". Names: read aloud uses **Pronounce as** from Edit contact, else the **Phonetic name** of the matching phone contact (Samsung Contacts: edit the contact, tap the arrow next to the name).
 - **Sound per network**: a different sound for WhatsApp, texts, Slack, and so on.
 - **Keyword alerts**: be notified when a word appears in any chat.
 - **Quiet hours on this device**.

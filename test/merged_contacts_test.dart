@@ -56,6 +56,14 @@ void main() {
     expect(client.rooms.collapseMerged(), [facebook, other]);
     // A filter that leaves out the newest chat still shows the person once.
     expect([telegram, slack, other].collapseMerged(), [slack, other]);
+
+    // "Pronounce as" set on one chat of a merged person counts for all.
+    slack.roomAccountData[contactPronounceKey] = BasicEvent(
+      type: contactPronounceKey,
+      content: {'text': 'Shee-oh-bahn'},
+    );
+    expect(telegram.contactPronounce, 'Shee-oh-bahn');
+    expect(other.contactPronounce, '');
   });
 
   test('editing a merged contact adds, removes and moves chats', () {

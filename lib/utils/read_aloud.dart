@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
+import 'package:fluffychat/utils/merged_contacts.dart';
+import 'package:fluffychat/utils/phone_numbers.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
@@ -18,13 +20,41 @@ abstract class ReadAloud {
       e.senderId != me &&
       {EventTypes.Message, EventTypes.Sticker}.contains(e.type);
 
-  /// "Ang, 2:14 PM, running late". [timeline] resolves edits.
-  static String describe(BuildContext context, Event e, Timeline timeline) {
+  /// How to say [e]'s sender: Edit contact's "Pronounce as", else the phone
+  /// contact's phonetic name (Android), else the display name.
+  static Future<String> spokenName(Event e) async {
+    final client = e.room.client;
+    final display = e.senderFromMemoryOrFallback.calcDisplayname();
+    final dmId = e.room.isDirectChat
+        ? e.room.id
+        : client.getDirectChatFromUserId(e.senderId);
+    final own = dmId == null
+        ? ''
+        : client.getRoomById(dmId)?.contactPronounce ?? '';
+    if (own.isNotEmpty) return own;
+    try {
+      final phonetic = await _channel.invokeMethod<String>('phonetic', {
+        'number': client.dialableNumberFor(e.senderId),
+        'name': display,
+      });
+      if (phonetic != null && phonetic.isNotEmpty) return phonetic;
+    } catch (_) {} // no contacts permission / not Android
+    return display;
+  }
+
+  /// "Ang, 2:14 PM, running late". [timeline] resolves edits; [name] from
+  /// [spokenName].
+  static String describe(
+    BuildContext context,
+    Event e,
+    Timeline timeline, {
+    String? name,
+  }) {
     final l10n = L10n.of(context);
     return [
       e.senderId == e.room.client.userID
           ? l10n.you
-          : e.senderFromMemoryOrFallback.calcDisplayname(),
+          : name ?? e.senderFromMemoryOrFallback.calcDisplayname(),
       TimeOfDay.fromDateTime(e.originServerTs).format(context),
       e
           .getDisplayEvent(timeline)
@@ -91,9 +121,11 @@ abstract class ReadAloud {
         }
       }
       found.sort((a, b) => a.$1.originServerTs.compareTo(b.$1.originServerTs));
+      final names = [for (final (e, _) in found) await spokenName(e)];
       if (!context.mounted) return;
       await speak(context, [
-        for (final (e, t) in found) describe(context, e, t),
+        for (final (i, (e, t)) in found.indexed)
+          describe(context, e, t, name: names[i]),
       ]);
     } finally {
       for (final t in timelines) {
@@ -123,7 +155,7 @@ abstract class ReadAloud {
   /// Called for each new notified message; queued behind anything speaking.
   static Future<void> autoRead(Event event, L10n l10n) async {
     if (!isAutoRead(event.room) || event.type == EventTypes.Encrypted) return;
-    final sender = event.senderFromMemoryOrFallback.calcDisplayname();
+    final sender = await spokenName(event);
     final where = event.room.isDirectChat || !AppSettings.autoReadChatName.value
         ? sender
         : '$sender in ${event.room.getLocalizedDisplayname(MatrixLocals(l10n))}';

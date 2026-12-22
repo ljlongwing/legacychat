@@ -41,6 +41,7 @@ class _EditMergedContactDialogState extends State<_EditMergedContactDialog> {
   late final List<String> ids;
   late final TextEditingController name;
   late final TextEditingController note;
+  late final TextEditingController pronounce;
 
   Client get client => widget.room.client;
 
@@ -51,12 +52,14 @@ class _EditMergedContactDialogState extends State<_EditMergedContactDialog> {
     ids = [...original];
     name = TextEditingController(text: client.mergedName(widget.room.id));
     note = TextEditingController(text: widget.room.contactNote);
+    pronounce = TextEditingController(text: widget.room.contactPronounce);
   }
 
   @override
   void dispose() {
     name.dispose();
     note.dispose();
+    pronounce.dispose();
     super.dispose();
   }
 
@@ -87,6 +90,18 @@ class _EditMergedContactDialogState extends State<_EditMergedContactDialog> {
                   RoomId(id),
                   contactNoteKey,
                   {'text': note.text.trim()},
+                ),
+          ]);
+        }
+        if (pronounce.text.trim() != widget.room.contactPronounce) {
+          await Future.wait([
+            for (final id in {...original, ...members})
+              if (client.getRoomById(RoomId(id)) != null)
+                client.setAccountDataPerRoom(
+                  client.userID!,
+                  RoomId(id),
+                  contactPronounceKey,
+                  {'text': pronounce.text.trim()},
                 ),
           ]);
         }
@@ -160,6 +175,14 @@ class _EditMergedContactDialogState extends State<_EditMergedContactDialog> {
             ),
             if (ids.length < 2 && original.length > 1)
               const Text('Fewer than two chats: saving unmerges them.'),
+            if (serverCopiesAllowed())
+              TextField(
+                controller: pronounce,
+                decoration: const InputDecoration(
+                  labelText: 'Pronounce as',
+                  hintText: 'How read aloud says the name, e.g. Shee-oh-bahn',
+                ),
+              ),
             if (serverCopiesAllowed())
               TextField(
                 controller: note,

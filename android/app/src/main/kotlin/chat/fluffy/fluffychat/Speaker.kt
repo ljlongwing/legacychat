@@ -1,6 +1,10 @@
 package chat.fluffy.fluffychat
 
 import android.content.Context
+import android.net.Uri
+import android.provider.ContactsContract.CommonDataKinds.StructuredName
+import android.provider.ContactsContract.Data
+import android.provider.ContactsContract.PhoneLookup
 import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
@@ -42,6 +46,14 @@ object Speaker {
                     }
                     result.success(null)
                 }
+                "phonetic" -> {
+                    val number = call.argument<String>("number")
+                    val name = call.argument<String>("name")
+                    Thread {
+                        val r = phoneticName(app, number, name)
+                        main.post { result.success(r) }
+                    }.start()
+                }
                 "stop" -> {
                     pending.clear()
                     tts?.stop()
@@ -51,6 +63,36 @@ object Speaker {
                 else -> result.notImplemented()
             }
         }
+    }
+
+    /** The phone contact's "Phonetic name", found by number, else by exact name. */
+    private fun phoneticName(c: Context, number: String?, name: String?): String? {
+        try {
+            val cr = c.contentResolver
+            var contactId: Long? = null
+            if (!number.isNullOrBlank()) {
+                cr.query(Uri.withAppendedPath(PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number)),
+                    arrayOf(PhoneLookup.CONTACT_ID), null, null, null)?.use {
+                    if (it.moveToFirst()) contactId = it.getLong(0)
+                }
+            }
+            // shortcut: name fallback (other networks) needs the exact contact name; fuzzy match if that misses too often.
+            val (sel, args) = when {
+                contactId != null -> "${Data.CONTACT_ID} = ? AND ${Data.MIMETYPE} = ?" to
+                    arrayOf(contactId.toString(), StructuredName.CONTENT_ITEM_TYPE)
+                !name.isNullOrBlank() -> "${Data.DISPLAY_NAME} = ? COLLATE NOCASE AND ${Data.MIMETYPE} = ?" to
+                    arrayOf(name, StructuredName.CONTENT_ITEM_TYPE)
+                else -> return null
+            }
+            cr.query(Data.CONTENT_URI, arrayOf(StructuredName.PHONETIC_GIVEN_NAME,
+                StructuredName.PHONETIC_MIDDLE_NAME, StructuredName.PHONETIC_FAMILY_NAME), sel, args, null)?.use { cur ->
+                while (cur.moveToNext()) {
+                    val s = (0..2).mapNotNull { cur.getString(it)?.trim()?.ifEmpty { null } }.joinToString(" ")
+                    if (s.isNotEmpty()) return s
+                }
+            }
+        } catch (_: Exception) {} // no contacts permission
+        return null
     }
 
     private fun finish() {
