@@ -32,6 +32,15 @@ class BridgeSendStatus {
   }
 }
 
+/// The chat's last event says a message of mine failed: not sent from this
+/// device, or the bridge's "not bridged" warning (it is the preview until the
+/// network reports success, see the client's last-event handling).
+bool isFailedSendPreview(Event? last, String? ownUserId) =>
+    last != null &&
+    ((last.senderId == ownUserId && last.status.isError) ||
+        (last.messageType == MessageTypes.Notice &&
+            last.body.contains('Your message was not bridged')));
+
 extension BridgeSendStatusEvent on Event {
   /// Latest bridge status for this (own) message, or null if none arrived.
   BridgeSendStatus? bridgeSendStatus(Timeline timeline) {

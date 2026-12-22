@@ -39,6 +39,10 @@ month or year), **Network** and **From** (who sent it).
 **Pinned chats** show as a row of pictures at the top. Drag to reorder. A new
 message shows as a bubble over the picture (turn that off in Settings → Appearance).
 
+**A red (!) before the preview** means your last message in that chat was not
+sent: either it never left this device, or the network refused it (the preview then
+says why, e.g. "Your message was not bridged"). Open the chat to send it again.
+
 **Swipe a chat** (on phones):
 - Swipe right: **Call** (when the contact has a phone number), **Mute/Unmute**,
   **Read/Unread**.

@@ -8,6 +8,7 @@ import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat_list/active_call_indicator.dart';
 import 'package:fluffychat/pages/chat_list/unread_bubble.dart';
+import 'package:fluffychat/utils/bridge_send_status.dart';
 import 'package:fluffychat/utils/custom_chat_avatar.dart';
 import 'package:fluffychat/utils/matrix_live_kit_calls/matrix_live_kit_call.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
@@ -297,6 +298,19 @@ class ChatListItem extends StatelessWidget {
                           child: CircularProgressIndicator.adaptive(
                             strokeWidth: 2,
                           ),
+                        ),
+                        const SizedBox(width: 4),
+                      ],
+                      if (typingText.isEmpty &&
+                          isFailedSendPreview(
+                            room.lastEvent,
+                            room.client.userID,
+                          )) ...[
+                        Icon(
+                          Icons.error,
+                          size: 16,
+                          color: theme.colorScheme.error,
+                          semanticLabel: 'Not sent',
                         ),
                         const SizedBox(width: 4),
                       ],
