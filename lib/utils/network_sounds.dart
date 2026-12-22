@@ -4,7 +4,10 @@
 
 import 'dart:convert';
 
+import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/config/setting_keys.dart';
+import 'package:fluffychat/utils/always_notify.dart';
+import 'package:fluffychat/utils/merged_contacts.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/room_bridge_extension.dart';
 import 'package:flutter/services.dart';
@@ -63,6 +66,33 @@ abstract class NetworkSounds {
     }
   }
 
+  /// The contact's own channel (own sound, or "Always notify"), or null when
+  /// it has none. [create] makes one so its sound can be set.
+  static Future<String?> androidChatChannelFor(
+    Room room, {
+    bool create = false,
+  }) async => _native.invokeMethod<String>('chatChannel', {
+    'rooms': room.contactRoomIds,
+    'name': room.mergedDisplayname(const MatrixDefaultLocalizations()),
+    'always': room.alwaysNotify,
+    'create': create,
+    'base':
+        await androidChannelFor(room) ?? AppConfig.pushNotificationsChannelId,
+  });
+
+  /// Opens Android's settings for this contact's channel.
+  static Future<void> openAndroidChatChannel(Room room) async =>
+      _native.invokeMethod(
+        'openChannel',
+        await androidChatChannelFor(room, create: true),
+      );
+
+  /// Whether Android lets LegacyChat make channels that ignore Do Not Disturb.
+  static Future<bool> hasDndAccess() async =>
+      await _native.invokeMethod<bool>('dndAccess') ?? false;
+
+  static Future<void> openDndAccess() => _native.invokeMethod('openDndAccess');
+
   static const _native = MethodChannel(
     'io.github.ljlongwing.legacychat/notif_settings',
   );
@@ -93,15 +123,20 @@ abstract class NetworkSounds {
     }
   }
 
-  static String windowsSoundOf(String network) =>
-      _windows[network] ?? 'default';
+  /// [key] is a network's name, or a room id for one chat's own sound.
+  static String windowsSoundOf(String key) => _windows[key] ?? 'default';
 
-  static Future<void> setWindowsSound(String network, String sound) {
+  /// The contact's own sound; 'default' = the same as its network.
+  static String windowsChatSoundOf(Room room) => room.contactRoomIds
+      .map(windowsSoundOf)
+      .firstWhere((s) => s != 'default', orElse: () => 'default');
+
+  static Future<void> setWindowsSound(String key, String sound) {
     final map = _windows;
     if (sound == 'default') {
-      map.remove(network);
+      map.remove(key);
     } else {
-      map[network] = sound;
+      map[key] = sound;
     }
     return AppSettings.networkSounds.setItem(jsonEncode(map));
   }
@@ -109,9 +144,9 @@ abstract class NetworkSounds {
   /// Toast audio for [room], or null for the normal sound.
   static WindowsNotificationAudio? windowsAudioFor(Room room) {
     if (!PlatformInfos.isWindows) return null;
-    final network = networkOf(room);
-    if (network == null) return null;
-    return switch (windowsSoundOf(network)) {
+    var sound = windowsChatSoundOf(room);
+    if (sound == 'default') sound = windowsSoundOf(networkOf(room) ?? '');
+    return switch (sound) {
       'im' => WindowsNotificationAudio.preset(
         sound: WindowsNotificationSound.im,
       ),

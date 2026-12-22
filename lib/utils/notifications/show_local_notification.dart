@@ -5,6 +5,7 @@
 
 import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/utils/always_notify.dart';
 import 'package:fluffychat/utils/client_download_content_extension.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/network_sounds.dart';
@@ -152,6 +153,10 @@ Future<void> showLocalNotification(
       windows: WindowsNotificationDetails(
         timestamp: event.originServerTs,
         audio: NetworkSounds.windowsAudioFor(event.room),
+        // Urgent toasts can get through Windows' Do Not Disturb.
+        scenario: event.room.alwaysNotify
+            ? WindowsNotificationScenario.urgent
+            : null,
         header: WindowsHeader(
           id: '${client.clientName}_$roomId',
           title: title,

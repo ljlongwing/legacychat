@@ -15,7 +15,6 @@ import 'package:fluffychat/pages/chat/chat_app_bar_title.dart';
 import 'package:fluffychat/pages/chat/chat_event_list.dart';
 import 'package:fluffychat/pages/chat/pinned_events.dart';
 import 'package:fluffychat/pages/chat/reply_display.dart';
-import 'package:fluffychat/pages/chat_list/edit_merged_contact_dialog.dart';
 import 'package:fluffychat/utils/account_config.dart';
 import 'package:fluffychat/utils/ai_assist.dart';
 import 'package:fluffychat/utils/matrix_live_kit_calls/matrix_live_kit_call.dart';
@@ -442,14 +441,7 @@ class ChatView extends StatelessWidget {
                           onPopOut: PlatformInfos.isWindows
                               ? togglePopOut
                               : null,
-                          onContactCard: () async {
-                            if (await showEditMergedContactDialog(
-                              context,
-                              controller.room,
-                            )) {
-                              controller.reloadMergedTimelines();
-                            }
-                          },
+                          onMergeChanged: controller.reloadMergedTimelines,
                         ),
                       ],
                     ],

@@ -49,15 +49,18 @@ extension on FluffyChatTester {
 
     // Mute a channel inside the space:
     await longPressOn('Space Channel');
+    await tapOn('Notifications');
     await tapOn('Mute chat');
     await waitFor(Icons.notifications_off_outlined);
     await longPressOn('Space Channel');
+    await tapOn('Notifications');
     await tapOn('Unmute chat');
     await waitUntilGone(Icons.notifications_off_outlined);
 
     // Add an existing chat to the space and remove it again:
     await tapOn(find.byTooltip('Chats'));
     await longPressOn(ChatFlows.groupChatName);
+    await tapOn('Organize');
     await tapOn('Add to space');
     await tapOn(find.text(spaceName).last);
     await tapOn(find.byTooltip(spaceName));

@@ -31,9 +31,11 @@ extension on FluffyChatTester {
 
     // Mute and unmute:
     await longPressOn(chat);
+    await tapOn('Notifications');
     await tapOn('Mute chat');
     await waitFor(Icons.notifications_off_outlined);
     await longPressOn(chat);
+    await tapOn('Notifications');
     await tapOn('Unmute chat');
     await waitUntilGone(Icons.notifications_off_outlined);
 
@@ -60,20 +62,24 @@ extension on FluffyChatTester {
 
     // Low priority:
     await longPressOn(chat);
+    await tapOn('Organize');
     await tapOn('Set low priority');
     await waitFor(Icons.low_priority);
     await longPressOn(chat);
+    await tapOn('Organize');
     await tapOn('Unset low priority');
     await waitUntilGone(Icons.low_priority);
 
     // Tags:
     await longPressOn(chat);
+    await tapOn('Organize');
     await tapOn('Add tag');
     await enterText(DialogTextField, 'Work');
     await tapOn('Ok');
     await tapOn('Work');
     await waitFor(chat);
     await longPressOn(chat);
+    await tapOn('Organize');
     await tapOn('Remove tag');
     await waitUntilGone('Work');
   }

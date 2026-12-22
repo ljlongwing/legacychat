@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/utils/always_notify.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/merged_contacts.dart';
 import 'package:fluffychat/utils/phone_numbers.dart';
@@ -172,7 +173,8 @@ abstract class ReadAloud {
   /// Called for each new notified message; queued behind anything speaking.
   static Future<void> autoRead(Event event, L10n l10n) async {
     if (!isAutoRead(event.room) || event.type == EventTypes.Encrypted) return;
-    if (!AppSettings.autoReadInDnd.value &&
+    if (!event.room.alwaysNotify &&
+        !AppSettings.autoReadInDnd.value &&
         await _channel
                 .invokeMethod<bool>('dnd', event.room.id)
                 .catchError((_) => false) ==

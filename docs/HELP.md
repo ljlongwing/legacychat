@@ -55,17 +55,35 @@ notification (not while that chat is open on screen). Open the chat to send it a
   **Read/Unread**.
 - Swipe left: **Pin/Unpin**, **Archive/Unarchive**.
 
-**Long-press a chat** (right-click on a computer) for everything else:
-- **Pin**, **Mark as unread**, **Mute**, **Set low priority**
+**Long-press a chat** (right-click on a computer) for everything else. Since
+*(2026.12.27)* the menu is shorter, with four submenus (marked **›**). The same
+submenus are in the ⋮ menu inside a chat.
+- **Pin**, **Mark as unread**
 - **Archive**: hides the chat until a new message arrives
-- **Snooze…**: archives it until a time you pick, then brings it back as unread
-- **Remind me…**: keeps the chat where it is and notifies you at a time you pick *(2026.12.4)*
-- **Add tag / Remove tag**: your own labels, e.g. "Banks" or "Family"
-- **Add to space**: Matrix spaces, shown on the left rail
-- **Merge with…** and **Edit contact…**: see [Merged contacts](#merged-contacts)
-- **Choose image… / Reset image**: your own picture for that chat
-- **Block** just this chat, or on the network *(2026.12.6)*; **Delete on <network>** *(2026.12.6)*; **Leave**
-- On Android: **Read aloud**, and read new messages in this chat aloud automatically
+- **Read unread aloud** (Android, when something is unread)
+- **Edit contact…**: see [Merged contacts](#merged-contacts)
+- **Notifications ›**
+  - **Mute**
+  - **Always notify** *(2026.12.27)*: this person or chat gets through Do Not Disturb,
+    quiet hours and *Only pinned chats*, on all your devices
+    (see [Notifications](#notifications))
+  - **Notification sound…** *(2026.12.27)*: their own sound, on this device (Android
+    and Windows)
+  - **Auto-read this chat aloud** (Android): reads new messages as they arrive
+- **Remind or snooze ›**
+  - **Remind me…**: keeps the chat where it is and notifies you at a time you pick *(2026.12.4)*
+  - **Snooze…**: archives it until a time you pick, then brings it back as unread
+- **Organize ›**
+  - **Add tag / Remove tag**: your own labels, e.g. "Banks" or "Family"
+  - **Set low priority**
+  - **Add to space**: Matrix spaces, shown on the left rail
+  - **Merge with…**: see [Merged contacts](#merged-contacts)
+  - **Choose image… / Reset image**: your own picture for that chat
+- **Block or leave ›**
+  - **Block** just this chat, or on the network *(2026.12.6)*
+  - **Block & report spam** and **Delete on <network>** *(2026.12.6)*, where the network
+    allows it
+  - **Leave**
 
 **Archived and Blocked chats** are on the left rail, just under Chats.
 
@@ -112,7 +130,7 @@ you want in the main list? Open the folder, long-press it and choose **Not a
 promotion**. Turn it off in Settings → Chat → **Promotions folder**.
 
 **Your own tags.** Any tag can become a folder *(2026.12.11)*:
-1. Long-press each chat → **Add tag** → e.g. "Banks".
+1. Long-press each chat → **Organize** → **Add tag** → e.g. "Banks".
 2. Open the filter menu at the top and tap the folder icon next to "Banks".
    The tagged chats now show as one *Banks* row in All chats.
 3. To undo, tap the folder icon again, or long-press the *Banks* row →
@@ -168,7 +186,7 @@ folders are switched on or off on each device.
 
 One person often reaches you on several networks. Merging shows them as one chat.
 
-- Long-press a chat → **Merge with…** and pick their other chats, or a network contact
+- Long-press a chat → **Organize** → **Merge with…** and pick their other chats, or a network contact
   you have no chat with yet *(2026.12.8)*.
 - **Possible merges** *(2026.12.16)*: when the same name or phone number shows up on two
   networks (say texts and Facebook), a *Possible merges* row appears above the
@@ -246,6 +264,18 @@ straight from the phone.
     still read in Do Not Disturb's priority mode: long-press one of the chat's
     notifications → **Priority**.
 - **Sound per network** *(2026.12.4)*: a different sound for WhatsApp, texts, Slack, and so on.
+- **Always notify** *(2026.12.27)*: for people you never want to miss. Long-press their
+  chat → **Notifications** → **Always notify**. It covers every network of a merged contact and all your
+  devices.
+  - On Android, the first time, allow LegacyChat under Do Not Disturb access. Each
+    phone needs that once. Do Not Disturb set to total silence still blocks everything.
+  - On Windows, Windows may ask whether LegacyChat can send important notifications.
+  - New messages from them are also read aloud during Do Not Disturb, if you have
+    their messages read aloud.
+  - Muted chats stay muted, and **Notifications on this device** still turns off
+    everything.
+- **Notification sound…** *(2026.12.27)*: long-press a chat → **Notifications** →
+  **Notification sound…** to give that person their own sound. Without one, they use their network's sound.
 - **Keyword alerts**: be notified when a word appears in any chat.
 - **Quiet hours on this device**.
 - **Only pinned chats on this device** *(2026.12.16)*: only your pinned chats make a sound;

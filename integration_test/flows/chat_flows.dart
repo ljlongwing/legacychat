@@ -41,6 +41,7 @@ extension ChatFlows on FluffyChatTester {
     await ensureGroupChatCreated();
     await tapOn(groupChatName);
     await tapOn(ChatSettingsPopupMenu);
+    await tapOn('Block or leave');
     await tapOn('Leave');
     await waitFor('Are you sure?');
     await tapOn('Leave');

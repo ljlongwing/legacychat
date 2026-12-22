@@ -6,31 +6,23 @@
 import 'dart:async';
 
 import 'package:fluffychat/l10n/l10n.dart';
-import 'package:fluffychat/utils/bridge_chat_actions.dart';
 import 'package:fluffychat/utils/hidden_messages.dart';
 import 'package:fluffychat/utils/pop_out_window.dart'
     if (dart.library.js_interop) 'package:fluffychat/utils/web_stubs.dart';
-import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
+import 'package:fluffychat/widgets/chat_actions.dart';
 import 'package:fluffychat/widgets/future_loading_dialog.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 
 import 'matrix.dart';
-import 'network_block_dialogs.dart';
 
 enum ChatPopupMenuActions {
   details,
   encryption,
-  leave,
   search,
   readAloud,
   showHidden,
-  block,
-  blockAndReport,
-  unblock,
-  deleteOnNetwork,
-  contactCard,
   catchUp,
   popOut,
 }
@@ -40,8 +32,8 @@ class ChatSettingsPopupMenu extends StatefulWidget {
   final bool displayChatDetails;
   final VoidCallback? onReadUnreadAloud;
 
-  /// LJ fork: opens Edit contact (name, add/remove chats).
-  final VoidCallback? onContactCard;
+  /// LJ fork: the merged chats may have changed (Edit contact, Merge with).
+  final VoidCallback? onMergeChanged;
 
   /// LJ fork: AI summary of the unread (or recent) messages.
   final VoidCallback? onCatchUp;
@@ -55,7 +47,7 @@ class ChatSettingsPopupMenu extends StatefulWidget {
     this.onReadUnreadAloud,
     this.onCatchUp,
     this.onPopOut,
-    this.onContactCard,
+    this.onMergeChanged,
     super.key,
   });
 
@@ -87,32 +79,10 @@ class ChatSettingsPopupMenuState extends State<ChatSettingsPopupMenu> {
       alignment: Alignment.center,
       children: [
         const SizedBox.shrink(),
-        PopupMenuButton<ChatPopupMenuActions>(
+        PopupMenuButton<Enum>(
           useRootNavigator: true,
           onSelected: (choice) async {
             switch (choice) {
-              case ChatPopupMenuActions.leave:
-                final l10n = L10n.of(context);
-                final router = GoRouter.of(context);
-                final confirmed = await showOkCancelAlertDialog(
-                  context: context,
-                  title: l10n.areYouSure,
-                  message: l10n.archiveRoomDescription,
-                  okLabel: l10n.leave,
-                  cancelLabel: l10n.cancel,
-                  isDestructive: true,
-                );
-                if (confirmed != OkCancelResult.ok) return;
-                if (!context.mounted) return;
-                final result = await showFutureLoadingDialog(
-                  context: context,
-                  future: () => widget.room.leave(),
-                );
-                if (result.error == null) {
-                  router.go('/rooms');
-                }
-
-                break;
               case ChatPopupMenuActions.details:
                 _showChatDetails();
                 break;
@@ -121,9 +91,6 @@ class ChatSettingsPopupMenuState extends State<ChatSettingsPopupMenu> {
                 break;
               case ChatPopupMenuActions.readAloud:
                 widget.onReadUnreadAloud?.call();
-                break;
-              case ChatPopupMenuActions.contactCard:
-                widget.onContactCard?.call();
                 break;
               case ChatPopupMenuActions.catchUp:
                 widget.onCatchUp?.call();
@@ -140,14 +107,8 @@ class ChatSettingsPopupMenuState extends State<ChatSettingsPopupMenu> {
               case ChatPopupMenuActions.encryption:
                 context.go('/rooms/${widget.room.id}/encryption');
                 break;
-              case ChatPopupMenuActions.block:
-              case ChatPopupMenuActions.blockAndReport:
-              case ChatPopupMenuActions.unblock:
-                await _block(choice);
-                break;
-              case ChatPopupMenuActions.deleteOnNetwork:
-                await _deleteOnNetwork();
-                break;
+              case ChatContextAction():
+                await _chatAction(choice);
             }
           },
           itemBuilder: (BuildContext context) => [
@@ -190,12 +151,6 @@ class ChatSettingsPopupMenuState extends State<ChatSettingsPopupMenu> {
                   ],
                 ),
               ),
-            if (widget.onContactCard != null)
-              _item(
-                ChatPopupMenuActions.contactCard,
-                Icons.contacts_outlined,
-                'Edit contact…',
-              ),
             if (widget.displayChatDetails && widget.room.membership == .join)
               PopupMenuItem<ChatPopupMenuActions>(
                 value: ChatPopupMenuActions.details,
@@ -229,48 +184,12 @@ class ChatSettingsPopupMenuState extends State<ChatSettingsPopupMenu> {
                   ],
                 ),
               ),
-            if (widget.room.membership == .join &&
-                widget.room.canBlockUser) ...[
-              if (widget.room.blockedHere)
-                _item(
-                  ChatPopupMenuActions.unblock,
-                  Icons.check_circle_outline,
-                  'Unblock',
-                )
-              else ...[
-                _item(ChatPopupMenuActions.block, Icons.block, 'Block'),
-                if (widget.room.canReportSpam)
-                  _item(
-                    ChatPopupMenuActions.blockAndReport,
-                    Icons.report_outlined,
-                    'Block & report spam',
-                  ),
-              ],
-            ],
-            if (widget.room.membership == .join &&
-                widget.room.canDeleteChatOnNetwork)
-              _item(
-                ChatPopupMenuActions.deleteOnNetwork,
-                Icons.delete_forever_outlined,
-                'Delete on $_network',
-              ),
-            PopupMenuItem<ChatPopupMenuActions>(
-              value: ChatPopupMenuActions.leave,
-              child: Row(
-                children: [
-                  const Icon(Icons.delete_outlined),
-                  const SizedBox(width: 12),
-                  Text(L10n.of(context).leave),
-                ],
-              ),
-            ),
+            ...sharedChatMenuItems(context, widget.room),
           ],
         ),
       ],
     );
   }
-
-  String get _network => networkName(widget.room);
 
   PopupMenuItem<ChatPopupMenuActions> _item(
     ChatPopupMenuActions value,
@@ -281,19 +200,33 @@ class ChatSettingsPopupMenuState extends State<ChatSettingsPopupMenu> {
     child: Row(children: [Icon(icon), const SizedBox(width: 12), Text(label)]),
   );
 
-  Future<void> _block(ChatPopupMenuActions choice) async {
-    await confirmNetworkBlock(
+  /// LJ fork: the same actions as the chat list's long-press menu.
+  Future<void> _chatAction(ChatContextAction picked) async {
+    final router = GoRouter.of(context);
+    final button = context.findRenderObject() as RenderBox;
+    final overlay =
+        Navigator.of(context).overlay!.context.findRenderObject() as RenderBox;
+    final position = RelativeRect.fromRect(
+      button.localToGlobal(Offset.zero, ancestor: overlay) & button.size,
+      Offset.zero & overlay.size,
+    );
+    final action = await openChatSubmenu(
       context,
       widget.room,
-      block: choice != ChatPopupMenuActions.unblock,
-      report: choice == ChatPopupMenuActions.blockAndReport,
+      picked,
+      position,
     );
+    if (action == null || !mounted) return;
+    await performChatAction(
+      context,
+      widget.room,
+      action,
+      onGone: () => router.go('/rooms'),
+    );
+    if (action case ChatContextAction.editMerged || ChatContextAction.merge) {
+      widget.onMergeChanged?.call();
+    }
     if (mounted) setState(() {});
-  }
-
-  Future<void> _deleteOnNetwork() async {
-    final router = GoRouter.of(context);
-    if (await confirmDeleteOnNetwork(context, widget.room)) router.go('/rooms');
   }
 
   void _showChatDetails() {

@@ -307,10 +307,20 @@ Future<void> _tryPushHelper(
   final roomName = event.room.getLocalizedDisplayname(MatrixLocals(l10n));
 
   // LJ fork: each bridged network has its own channel (own sound).
+  // A contact with an own sound or "Always notify" has one too.
+  final chatChannel = PlatformInfos.isAndroid
+      ? await NetworkSounds.androidChatChannelFor(event.room).catchError((e) {
+          // Better the normal sound than no notification.
+          Logs().w('No own channel for this chat', e);
+          return null;
+        })
+      : null;
   final networkChannel = await NetworkSounds.androidChannelFor(event.room);
   final androidPlatformChannelSpecifics = AndroidNotificationDetails(
-    networkChannel ?? AppConfig.pushNotificationsChannelId,
-    networkChannel == null
+    chatChannel ?? networkChannel ?? AppConfig.pushNotificationsChannelId,
+    chatChannel != null
+        ? roomName
+        : networkChannel == null
         ? l10n.incomingMessages
         : '${NetworkSounds.networkOf(event.room)} messages',
     number: notification.counts?.unread,
