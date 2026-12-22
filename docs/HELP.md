@@ -217,7 +217,7 @@ straight from the phone.
 - **Reply** and **Mark as read** right from the notification. Login codes get a
   **Copy code** button.
 - **Quick-reply popup**: new messages pop up over other apps.
-- **Read new messages aloud** (Android). **Say who sent it**: turn off to hear just the message, without the sender and chat name.
+- **Read new messages aloud** (Android). **Say who sent it**: turn off to hear just the message. **Say the chat name**: turn off to hear only the sender's name in group chats, without "in <chat name>".
 - **Sound per network**: a different sound for WhatsApp, texts, Slack, and so on.
 - **Keyword alerts**: be notified when a word appears in any chat.
 - **Quiet hours on this device**.

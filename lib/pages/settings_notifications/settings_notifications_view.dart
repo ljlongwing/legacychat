@@ -159,8 +159,15 @@ class SettingsNotificationsView extends StatelessWidget {
                     SettingsSwitchListTile.adaptive(
                       title: 'Say who sent it',
                       subtitle:
-                          'When reading new messages aloud, say the sender and chat name first. Off = just the message.',
+                          'When reading new messages aloud, say the sender first. Off = just the message.',
                       setting: AppSettings.autoReadSender,
+                    ),
+                  if (PlatformInfos.isAndroid)
+                    SettingsSwitchListTile.adaptive(
+                      title: 'Say the chat name',
+                      subtitle:
+                          'For group chats, add "in <chat name>" after the sender. Off = just the sender\'s name.',
+                      setting: AppSettings.autoReadChatName,
                     ),
                   if (kIsWeb)
                     SettingsSwitchListTile.adaptive(

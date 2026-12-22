@@ -124,7 +124,7 @@ abstract class ReadAloud {
   static Future<void> autoRead(Event event, L10n l10n) async {
     if (!isAutoRead(event.room) || event.type == EventTypes.Encrypted) return;
     final sender = event.senderFromMemoryOrFallback.calcDisplayname();
-    final where = event.room.isDirectChat
+    final where = event.room.isDirectChat || !AppSettings.autoReadChatName.value
         ? sender
         : '$sender in ${event.room.getLocalizedDisplayname(MatrixLocals(l10n))}';
     final body = event.calcLocalizedBody(
