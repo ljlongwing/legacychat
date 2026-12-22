@@ -169,6 +169,13 @@ class SettingsNotificationsView extends StatelessWidget {
                           'For group chats, add "in <chat name>" after the sender. Off = just the sender\'s name.',
                       setting: AppSettings.autoReadChatName,
                     ),
+                  if (PlatformInfos.isAndroid)
+                    SettingsSwitchListTile.adaptive(
+                      title: 'Read aloud during Do Not Disturb',
+                      subtitle:
+                          'Off = new messages are not read aloud while Do Not Disturb is on.',
+                      setting: AppSettings.autoReadInDnd,
+                    ),
                   if (kIsWeb)
                     SettingsSwitchListTile.adaptive(
                       title: L10n.of(context).playSoundOnNotification,

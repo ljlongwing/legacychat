@@ -172,6 +172,13 @@ abstract class ReadAloud {
   /// Called for each new notified message; queued behind anything speaking.
   static Future<void> autoRead(Event event, L10n l10n) async {
     if (!isAutoRead(event.room) || event.type == EventTypes.Encrypted) return;
+    if (!AppSettings.autoReadInDnd.value &&
+        await _channel
+                .invokeMethod<bool>('dnd', event.room.id)
+                .catchError((_) => false) ==
+            true) {
+      return;
+    }
     final sender = await spokenName(event);
     final where = event.room.isDirectChat || !AppSettings.autoReadChatName.value
         ? sender

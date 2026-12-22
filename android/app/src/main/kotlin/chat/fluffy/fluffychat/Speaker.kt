@@ -46,6 +46,18 @@ object Speaker {
                     }
                     result.success(null)
                 }
+                "dnd" -> {
+                    // True = stay quiet. In "priority only" mode a chat marked Priority in
+                    // Android (long-press its notification → Priority) still gets through.
+                    val nm = app.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+                    val filter = nm.currentInterruptionFilter
+                    val roomId = call.arguments<String>()
+                    val priority = filter == android.app.NotificationManager.INTERRUPTION_FILTER_PRIORITY &&
+                        roomId != null && android.os.Build.VERSION.SDK_INT >= 30 &&
+                        // shortcut: assumes the phone's priority mode lets priority conversations through (Android's default).
+                        nm.notificationChannels.any { it.conversationId == roomId && it.isImportantConversation }
+                    result.success(filter > android.app.NotificationManager.INTERRUPTION_FILTER_ALL && !priority)
+                }
                 "phonetic" -> {
                     val number = call.argument<String>("number")
                     val name = call.argument<String>("name")

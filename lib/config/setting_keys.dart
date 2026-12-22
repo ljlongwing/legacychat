@@ -91,6 +91,7 @@ enum AppSettings<T> {
   autoReadRooms<String>('io.github.ljlongwing.auto_read_rooms', '[]'),
   autoReadSender<bool>('io.github.ljlongwing.auto_read_sender', true),
   autoReadChatName<bool>('io.github.ljlongwing.auto_read_chat_name', true),
+  autoReadInDnd<bool>('io.github.ljlongwing.auto_read_in_dnd', false),
   // LJ fork: offline texts (lib/utils/local_sms.dart); keys read by LocalSms.kt too.
   offlineSms<bool>('io.github.ljlongwing.offline_sms', false),
   smsNames<String>('io.github.ljlongwing.sms_names', '{}'),
