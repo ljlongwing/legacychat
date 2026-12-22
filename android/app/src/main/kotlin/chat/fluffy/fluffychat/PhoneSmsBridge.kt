@@ -311,14 +311,18 @@ class PhoneSmsService : Service() {
                         if (box != Telephony.Mms.MESSAGE_BOX_INBOX && box != Telephony.Mms.MESSAGE_BOX_SENT) continue
                         val addrs = LocalSms.mmsAddresses(this, id)
                         val from = addrs.firstOrNull { it.second == 137 }?.first ?: ""
-                        val others = addrs.map { it.first }.filter { a -> own.none { sameNumber(it, a) } }.distinct()
+                        val notOwn = addrs.map { it.first }.filter { a -> own.none { sameNumber(it, a) } }.distinct()
+                        // Email-to-text (e.g. number@tmomail.net) arrives as an MMS from your own
+                        // number: keep it, in a chat with that number, like the phone's own app.
+                        val selfOnly = notOwn.isEmpty() && box == Telephony.Mms.MESSAGE_BOX_INBOX
+                        val others = if (selfOnly) listOf(from.ifEmpty { addrs.firstOrNull()?.first ?: "" }).filter { it.isNotEmpty() } else notOwn
                         if (others.isEmpty()) continue
                         val (body, parts) = mmsContent(id)
                         if (box == Telephony.Mms.MESSAGE_BOX_SENT && parts.length() == 0 && sending.contains(body)) continue
                         batch.put(JSONObject()
                             .put("id", "mms:$id").put("ts", ts)
                             .put("addresses", JSONArray(others))
-                            .put("from", if (box == Telephony.Mms.MESSAGE_BOX_INBOX && own.none { sameNumber(it, from) }) from else "")
+                            .put("from", if (selfOnly) others[0] else if (box == Telephony.Mms.MESSAGE_BOX_INBOX && own.none { sameNumber(it, from) }) from else "")
                             .put("body", body).put("parts", parts))
                         mmsInBatch++
                     }

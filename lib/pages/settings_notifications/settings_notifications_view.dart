@@ -155,6 +155,13 @@ class SettingsNotificationsView extends StatelessWidget {
                           'Every chat, on this device (e.g. while driving). For single chats: long-press the chat in the list.',
                       setting: AppSettings.autoReadAloud,
                     ),
+                  if (PlatformInfos.isAndroid)
+                    SettingsSwitchListTile.adaptive(
+                      title: 'Say who sent it',
+                      subtitle:
+                          'When reading new messages aloud, say the sender and chat name first. Off = just the message.',
+                      setting: AppSettings.autoReadSender,
+                    ),
                   if (kIsWeb)
                     SettingsSwitchListTile.adaptive(
                       title: L10n.of(context).playSoundOnNotification,

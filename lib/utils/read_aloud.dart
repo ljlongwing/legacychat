@@ -135,7 +135,11 @@ abstract class ReadAloud {
       removeMarkdown: true,
     );
     try {
-      await _channel.invokeMethod('enqueue', '$where: $body');
+      // Parts are spoken with a pause between them, and after the message.
+      await _channel.invokeMethod('enqueue', [
+        if (AppSettings.autoReadSender.value) where,
+        body,
+      ]);
     } catch (e) {
       Logs().w('Auto read aloud failed', e);
     }

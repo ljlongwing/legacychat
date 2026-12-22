@@ -32,9 +32,13 @@ object Speaker {
             when (call.method) {
                 "speak" -> speak(app, call.arguments<List<String>>() ?: emptyList(), result)
                 "enqueue" -> {
-                    val text = call.arguments<String>()
-                    if (!text.isNullOrBlank()) withTts(app) {
-                        tts?.speak(text, TextToSpeech.QUEUE_ADD, null, "q${seq++}")
+                    // [who/where, message]: pause between the parts and after the message.
+                    val parts = (call.arguments<List<String>>() ?: emptyList()).filter { it.isNotBlank() }
+                    if (parts.isNotEmpty()) withTts(app) {
+                        parts.forEachIndexed { i, s ->
+                            tts?.speak(s, TextToSpeech.QUEUE_ADD, null, "q${seq++}")
+                            tts?.playSilentUtterance(if (i == parts.size - 1) 1200 else 500, TextToSpeech.QUEUE_ADD, "q${seq++}")
+                        }
                     }
                     result.success(null)
                 }
