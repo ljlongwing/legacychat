@@ -81,13 +81,9 @@ abstract class PlatformInfos {
       applicationLegalese:
           'Based on FluffyChat by Christian Kußowski and contributors. '
           'Licensed under the GNU AGPL-3.0.',
+      // Shown under the app name, where the dialog lays it out properly.
+      applicationVersion: l10n.versionWithNumber(version),
       children: [
-        Text(l10n.versionWithNumber(version)),
-        TextButton.icon(
-          onPressed: () => launchUrlString(AppConfig.upstreamUrl),
-          icon: const Icon(Icons.call_split_outlined),
-          label: const Text('FluffyChat'),
-        ),
         TextButton.icon(
           onPressed: () => launchUrlString(AppConfig.sourceCodeUrl),
           icon: const Icon(Icons.source_outlined),

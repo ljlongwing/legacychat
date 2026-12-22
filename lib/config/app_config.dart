@@ -36,7 +36,6 @@ abstract class AppConfig {
 
   static const String sourceCodeUrl =
       'https://github.com/ljlongwing/legacychat';
-  static const String upstreamUrl = 'https://github.com/krille-chan/fluffychat';
   static const String supportUrl =
       'https://github.com/ljlongwing/legacychat/issues';
   static const String changelogUrl =
