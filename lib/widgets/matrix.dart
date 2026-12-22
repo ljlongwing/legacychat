@@ -11,6 +11,7 @@ import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat/gif_picker.dart';
 import 'package:fluffychat/utils/chat_reminders.dart';
 import 'package:fluffychat/utils/client_manager.dart';
+import 'package:fluffychat/utils/failed_sends.dart';
 import 'package:fluffychat/utils/init_with_restore.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_file_extension.dart';
 import 'package:fluffychat/utils/mcp_server.dart';
@@ -191,6 +192,7 @@ class MatrixState extends State<Matrix> {
   final onNotification = <String, StreamSubscription>{};
   final onReceipts = <String, StreamSubscription>{};
   final onOutbox = <String, StreamSubscription>{};
+  final onFailedSends = <String, StreamSubscription>{};
   final onLogoutSub = <String, StreamSubscription<LoginState>>{};
   final onUiaRequest = <String, StreamSubscription<UiaRequest>>{};
 
@@ -219,6 +221,7 @@ class MatrixState extends State<Matrix> {
   void initState() {
     super.initState();
     Outbox.init(store);
+    FailedSends.init(store);
     _listener = AppLifecycleListener(onStateChange: didChangeAppLifecycleState);
     initMatrix();
   }
@@ -287,6 +290,12 @@ class MatrixState extends State<Matrix> {
           );
         });
     onOutbox[name] ??= Outbox.attach(c);
+    onFailedSends[name] ??= FailedSends.attach(
+      c,
+      (roomId) =>
+          _lifecycleState == AppLifecycleState.resumed &&
+          activeRoomId == roomId,
+    );
     onLogoutSub[name] ??= c.onLoginStateChanged.stream
         .where((state) => state == LoginState.loggedOut)
         .listen((_) {
@@ -367,6 +376,8 @@ class MatrixState extends State<Matrix> {
     onReceipts.remove(name);
     onOutbox[name]?.cancel();
     onOutbox.remove(name);
+    onFailedSends[name]?.cancel();
+    onFailedSends.remove(name);
   }
 
   Future<void> initMatrix() async {
@@ -531,6 +542,10 @@ class MatrixState extends State<Matrix> {
       sub.cancel();
     }
     onOutbox.clear();
+    for (final sub in onFailedSends.values) {
+      sub.cancel();
+    }
+    onFailedSends.clear();
     onRoomKeyRequestSub.clear();
     onKeyVerificationRequestSub.clear();
     onLogoutSub.clear();

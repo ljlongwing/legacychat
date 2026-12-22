@@ -10,6 +10,7 @@ import 'package:fluffychat/pages/chat_list/active_call_indicator.dart';
 import 'package:fluffychat/pages/chat_list/unread_bubble.dart';
 import 'package:fluffychat/utils/bridge_send_status.dart';
 import 'package:fluffychat/utils/custom_chat_avatar.dart';
+import 'package:fluffychat/utils/failed_sends.dart';
 import 'package:fluffychat/utils/matrix_live_kit_calls/matrix_live_kit_call.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/merged_contacts.dart';
@@ -302,10 +303,11 @@ class ChatListItem extends StatelessWidget {
                         const SizedBox(width: 4),
                       ],
                       if (typingText.isEmpty &&
-                          isFailedSendPreview(
-                            room.lastEvent,
-                            room.client.userID,
-                          )) ...[
+                          (FailedSends.has(room) ||
+                              isFailedSendPreview(
+                                room.lastEvent,
+                                room.client.userID,
+                              ))) ...[
                         Icon(
                           Icons.error,
                           size: 16,
