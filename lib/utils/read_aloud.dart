@@ -56,16 +56,33 @@ abstract class ReadAloud {
           ? l10n.you
           : name ?? e.senderFromMemoryOrFallback.calcDisplayname(),
       TimeOfDay.fromDateTime(e.originServerTs).format(context),
-      e
-          .getDisplayEvent(timeline)
-          .calcLocalizedBody(
-            MatrixLocals(l10n),
-            hideReply: true,
-            plaintextBody: true,
-            removeMarkdown: true,
-          ),
+      speakableLinks(
+        e
+            .getDisplayEvent(timeline)
+            .calcLocalizedBody(
+              MatrixLocals(l10n),
+              hideReply: true,
+              plaintextBody: true,
+              removeMarkdown: true,
+            ),
+      ),
     ].join(', ');
   }
+
+  static final _url = RegExp(
+    r'\b(?:https?://|www\.)[^\s<>"]*[^\s<>".,!?;:)\]]',
+    caseSensitive: false,
+  );
+
+  /// Web addresses become "link to facebook.com": nobody wants the path spelled out.
+  static String speakableLinks(String text) => text.replaceAllMapped(_url, (m) {
+    final raw = m[0]!;
+    final host = Uri.tryParse(
+      raw.toLowerCase().startsWith('www.') ? 'https://$raw' : raw,
+    )?.host;
+    if (host == null || host.isEmpty) return 'a link';
+    return 'link to ${host.replaceFirst(RegExp(r'^www\.'), '')}';
+  });
 
   /// Speaks [texts] with a "Stop" snackbar; returns when done or stopped.
   static Future<void> speak(BuildContext context, List<String> texts) async {
@@ -159,12 +176,14 @@ abstract class ReadAloud {
     final where = event.room.isDirectChat || !AppSettings.autoReadChatName.value
         ? sender
         : '$sender in ${event.room.getLocalizedDisplayname(MatrixLocals(l10n))}';
-    final body = event.calcLocalizedBody(
-      MatrixLocals(l10n),
-      plaintextBody: true,
-      hideReply: true,
-      hideEdit: true,
-      removeMarkdown: true,
+    final body = speakableLinks(
+      event.calcLocalizedBody(
+        MatrixLocals(l10n),
+        plaintextBody: true,
+        hideReply: true,
+        hideEdit: true,
+        removeMarkdown: true,
+      ),
     );
     try {
       // Parts are spoken with a pause between them, and after the message.

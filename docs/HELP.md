@@ -218,7 +218,7 @@ straight from the phone.
 - **Reply** and **Mark as read** right from the notification. Login codes get a
   **Copy code** button.
 - **Quick-reply popup**: new messages pop up over other apps.
-- **Read new messages aloud** (Android). **Say who sent it**: turn off to hear just the message. **Say the chat name**: turn off to hear only the sender's name in group chats, without "in <chat name>". Names: read aloud uses **Pronounce as** from Edit contact, else the **Phonetic name** of the matching phone contact (Samsung Contacts: edit the contact, tap the arrow next to the name).
+- **Read new messages aloud** (Android). **Say who sent it**: turn off to hear just the message. **Say the chat name**: turn off to hear only the sender's name in group chats, without "in <chat name>". Names: read aloud uses **Pronounce as** from Edit contact, else the **Phonetic name** of the matching phone contact (Samsung Contacts: edit the contact, tap the arrow next to the name). Web links are read as just the website ("link to facebook.com").
 - **Sound per network**: a different sound for WhatsApp, texts, Slack, and so on.
 - **Keyword alerts**: be notified when a word appears in any chat.
 - **Quiet hours on this device**.
