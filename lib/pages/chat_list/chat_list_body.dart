@@ -45,7 +45,7 @@ class ChatListViewBody extends StatelessWidget {
 
     final client = Matrix.of(context).client;
     final activeSpace = controller.activeSpaceId;
-    if (activeSpace != null) {
+    if (activeSpace != null && !controller.isNetworkSpaceActive) {
       return SpaceView(
         key: ValueKey(activeSpace),
         spaceId: activeSpace,
@@ -84,7 +84,8 @@ class ChatListViewBody extends StatelessWidget {
         final rooms = controller.filteredRooms
             .where(
               (room) =>
-                  (!AppSettings.hideRoomsInSpaces.value ||
+                  (controller.isNetworkSpaceActive ||
+                      !AppSettings.hideRoomsInSpaces.value ||
                       spaceDelegateCandidates[room.id] == null) &&
                   // LJ fork: drop non-matches here, not as zero-height rows:
                   // those made the list build every chat (~1000) and leaving

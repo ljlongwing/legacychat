@@ -71,7 +71,7 @@ notification (not while that chat is open on screen). Open the chat to send it a
 **Message several chats**: from the new-chat (pencil) button, write once and send to
 several chats.
 
-**Left rail**: Chats, Archived, Blocked, your spaces, and **+** to connect a network.
+**Left rail**: Chats, Archived, Blocked, one icon per connected network (tap it for just that network's chats, newest first, with the same long-press menu), your other spaces, and **+** to connect a network.
 
 **Zoom**: pinch the chat list (or Ctrl + mouse wheel) to make text bigger or
 smaller. Profile picture size is in Settings → Appearance.

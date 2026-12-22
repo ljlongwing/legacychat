@@ -238,8 +238,30 @@ class ChatListController extends State<ChatList>
       // even ones with no history they can show (e.g. Messenger encrypted
       // chats after a PIN reset). Hide those until a message arrives.
       .where((room) => !_isEmptyBridgedChat(room))
+      .where((room) => _networkSpaceChats?.contains(room.id) ?? true)
       .toList()
       .collapseMerged();
+
+  /// LJ fork: a network's space (made by its bridge bot, e.g. "Texts") shows
+  /// as the normal chat list cut down to its chats: newest first, all of
+  /// them, with the usual long-press menu. Other spaces keep the space view.
+  bool get isNetworkSpaceActive => _networkSpaceChats != null;
+
+  Set<String>? get _networkSpaceChats {
+    final id = _activeSpaceId;
+    if (id == null) return null;
+    final space = Matrix.of(context).client.getRoomById(RoomId(id));
+    final creator = space?.getState(EventTypes.RoomCreate)?.senderId;
+    if (space == null ||
+        creator == null ||
+        !RegExp(r'^@[a-z0-9_]*bot:').hasMatch(creator)) {
+      return null;
+    }
+    return {
+      for (final c in space.spaceChildren)
+        if (c.roomId != null) c.roomId!,
+    };
+  }
 
   bool _isEmptyBridgedChat(Room room) =>
       room.membership == Membership.join &&
