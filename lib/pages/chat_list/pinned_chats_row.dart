@@ -117,8 +117,11 @@ class _PinnedChat extends StatelessWidget {
         room.client
             .mergedWith(room.id)
             .any((r) => r.id == controller.activeChat);
-    final group = [room, ...room.client.mergedWith(room.id)];
-    final unreadRooms = group.where((r) => r.isUnread).toList();
+    // In one network's view, only that network's messages count.
+    final unreadRooms = [
+      room,
+      ...room.client.mergedWith(room.id).where(controller.isInActiveNetwork),
+    ].where((r) => r.isUnread).toList();
     final unread = unreadRooms.isNotEmpty;
     final count = unreadRooms.fold<int>(
       0,

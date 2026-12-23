@@ -3,11 +3,13 @@ import 'dart:convert';
 
 import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/pages/chat/send_later_dialog.dart';
 import 'package:fluffychat/utils/always_notify.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/merged_contacts.dart';
 import 'package:fluffychat/utils/phone_numbers.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 
@@ -43,6 +45,27 @@ abstract class ReadAloud {
     return display;
   }
 
+  /// [body] with the sender's name at its start said as [spoken]: "Robert
+  /// Rivera reacted with ❤️", "🖼️ Robert Rivera sent a picture".
+  ///
+  /// Pass what they [typed] when the name was just said: then it's left out
+  /// ("reacted with ❤️"), unless they wrote it themselves ("Robert here").
+  static String sayName(
+    String body,
+    String display,
+    String spoken, {
+    String? typed,
+  }) {
+    final drop = typed != null && !typed.contains(display);
+    return body.replaceFirstMapped(
+      RegExp(
+        '^([^\\p{L}\\p{N}]*)${RegExp.escape(display)}(?![\\p{L}\\p{N}])( ?)',
+        unicode: true,
+      ),
+      (m) => drop ? m[1]! : '${m[1]}$spoken${m[2]}',
+    );
+  }
+
   /// "Ang, 2:14 PM, running late". [timeline] resolves edits; [name] from
   /// [spokenName].
   static String describe(
@@ -52,20 +75,23 @@ abstract class ReadAloud {
     String? name,
   }) {
     final l10n = L10n.of(context);
+    final display = e.senderFromMemoryOrFallback.calcDisplayname();
+    final shown = e.getDisplayEvent(timeline);
     return [
-      e.senderId == e.room.client.userID
-          ? l10n.you
-          : name ?? e.senderFromMemoryOrFallback.calcDisplayname(),
+      e.senderId == e.room.client.userID ? l10n.you : name ?? display,
       TimeOfDay.fromDateTime(e.originServerTs).format(context),
       speakableLinks(
-        e
-            .getDisplayEvent(timeline)
-            .calcLocalizedBody(
-              MatrixLocals(l10n),
-              hideReply: true,
-              plaintextBody: true,
-              removeMarkdown: true,
-            ),
+        sayName(
+          shown.calcLocalizedBody(
+            MatrixLocals(l10n),
+            hideReply: true,
+            plaintextBody: true,
+            removeMarkdown: true,
+          ),
+          display,
+          name ?? display,
+          typed: shown.body,
+        ),
       ),
     ].join(', ');
   }
@@ -170,38 +196,112 @@ abstract class ReadAloud {
     return AppSettings.autoReadRooms.setItem(jsonEncode(ids.toList()));
   }
 
+  /// Whether any chat's new messages are read aloud on this device.
+  static bool get inUse =>
+      AppSettings.autoReadAloud.value || _autoReadRooms.isNotEmpty;
+
+  static DateTime? get pausedUntil {
+    final until = DateTime.fromMillisecondsSinceEpoch(
+      AppSettings.autoReadPausedUntil.value,
+    );
+    return until.isAfter(DateTime.now()) ? until : null;
+  }
+
+  /// "paused until Wed 3:15 PM", or null.
+  static String? get pausedLabel => switch (pausedUntil) {
+    final until? => 'paused until ${DateFormat('EEE h:mm a').format(until)}',
+    null => null,
+  };
+
+  static Future<void> pauseUntil(DateTime? until) async {
+    await AppSettings.autoReadPausedUntil.setItem(
+      until?.millisecondsSinceEpoch ?? 0,
+    );
+    if (until != null) await stop();
+  }
+
+  /// Asks for how long, or resumes if it's paused.
+  static Future<void> togglePause(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    DateTime? until;
+    if (pausedUntil == null) {
+      until = await showSendLaterDialog(
+        context,
+        title: 'Pause read aloud until',
+        icon: Icons.voice_over_off_outlined,
+        note: 'New messages still notify you.',
+      );
+      if (until == null) return;
+    }
+    await pauseUntil(until);
+    messenger.showSnackBar(
+      SnackBar(content: Text('Read aloud ${pausedLabel ?? 'is back on'}')),
+    );
+  }
+
+  /// Silences new messages being read or waiting: all of them, or only those
+  /// from [rooms].
+  static Future<void> stop([Iterable<String>? rooms]) async {
+    try {
+      await _channel.invokeMethod('stop', rooms?.toList());
+    } on MissingPluginException {
+      // Not Android, or the app isn't running, so nothing is being read.
+    }
+  }
+
   /// Called for each new notified message; queued behind anything speaking.
-  static Future<void> autoRead(Event event, L10n l10n) async {
-    if (!isAutoRead(event.room) || event.type == EventTypes.Encrypted) return;
+  /// True if it will be read.
+  static Future<bool> autoRead(Event event, L10n l10n) async {
+    // The push handler can outlive the app and hold on to old settings.
+    await AppSettings.store.reload();
+    if (!isAutoRead(event.room) ||
+        event.type == EventTypes.Encrypted ||
+        pausedUntil != null) {
+      return false;
+    }
+    if (AppSettings.autoReadHeadphones.value &&
+        await _channel
+                .invokeMethod<bool>('headphones')
+                .catchError((_) => false) !=
+            true) {
+      return false;
+    }
     if (!event.room.alwaysNotify &&
         !AppSettings.autoReadInDnd.value &&
         await _channel
                 .invokeMethod<bool>('dnd', event.room.id)
                 .catchError((_) => false) ==
             true) {
-      return;
+      return false;
     }
     final sender = await spokenName(event);
     final where = event.room.isDirectChat || !AppSettings.autoReadChatName.value
         ? sender
         : '$sender in ${event.room.getLocalizedDisplayname(MatrixLocals(l10n))}';
     final body = speakableLinks(
-      event.calcLocalizedBody(
-        MatrixLocals(l10n),
-        plaintextBody: true,
-        hideReply: true,
-        hideEdit: true,
-        removeMarkdown: true,
+      sayName(
+        event.calcLocalizedBody(
+          MatrixLocals(l10n),
+          plaintextBody: true,
+          hideReply: true,
+          hideEdit: true,
+          removeMarkdown: true,
+        ),
+        event.senderFromMemoryOrFallback.calcDisplayname(),
+        sender,
+        typed: AppSettings.autoReadSender.value ? event.body : null,
       ),
     );
     try {
       // Parts are spoken with a pause between them, and after the message.
-      await _channel.invokeMethod('enqueue', [
-        if (AppSettings.autoReadSender.value) where,
-        body,
-      ]);
+      await _channel.invokeMethod('enqueue', {
+        'room': event.room.id,
+        'parts': [if (AppSettings.autoReadSender.value) where, body],
+      });
+      return true;
     } catch (e) {
       Logs().w('Auto read aloud failed', e);
+      return false;
     }
   }
 }

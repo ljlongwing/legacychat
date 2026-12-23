@@ -71,6 +71,25 @@ void main() {
       ChatContextAction.removeMenu,
     });
 
+    // The same Block choices show inside the chat list's folders.
+    List<ChatContextAction> block() => [
+      for (final (action, _, _) in blockChoices(context, room)) action,
+    ];
+    expect(block(), [ChatContextAction.blockChat]);
+    // ignore: invalid_use_of_internal_member
+    room.setState(
+      StrippedStateEvent(
+        type: 'com.beeper.room_features',
+        content: {'block_user': true, 'report_spam': true},
+        senderId: UserId('@bridgebot:example.org'),
+        stateKey: 'bridge',
+      ),
+    );
+    expect(block(), [
+      ChatContextAction.networkBlock,
+      ChatContextAction.networkBlockReport,
+    ]);
+
     for (final (menu, item) in [
       ('Notifications', 'Mute chat'),
       ('Remind or snooze', 'Snooze…'),

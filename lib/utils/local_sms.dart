@@ -67,6 +67,20 @@ bool textBelongsTo(
       a.containsAll(roomNumbers);
 }
 
+/// Whether an offline-text notification with [tag] (set in LocalSms.kt) is from
+/// the chat with [roomNumbers] (keys). A group's tag has only the sender, or
+/// nothing when Android didn't say who.
+bool offlineTextIsFor(
+  String? tag,
+  Set<String> roomNumbers, {
+  required bool group,
+}) {
+  final prefix = group ? 'smsgroup:' : 'sms:';
+  if (tag == null || !tag.startsWith(prefix)) return false;
+  final number = tag.substring(prefix.length);
+  return number.isEmpty ? group : roomNumbers.contains(number);
+}
+
 // The analyzer does not know \p{Extended_Pictographic}; Dart does (tested).
 final _emojiOnly = RegExp(
   // ignore: valid_regexps

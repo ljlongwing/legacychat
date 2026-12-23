@@ -4,19 +4,20 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/utils/local_sms.dart';
 import 'package:fluffychat/utils/notifications/push_helper.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:matrix/matrix_api_lite/model/sync_update.dart';
-import 'package:matrix/matrix_api_lite/utils/try_get_map_extension.dart';
+import 'package:matrix/matrix.dart';
 
 Future<void> cancelNotificationsOnSync(
   SyncUpdate syncUpdate,
-  String clientName,
-  String userId,
+  Client client,
   L10n l10n,
   FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin,
 ) async {
+  final clientName = client.clientName;
+  final userId = client.userID!;
   final newReadRoomIds = <String>{
     ...?syncUpdate.rooms?.join?.entries
         .where(
@@ -75,10 +76,34 @@ Future<void> cancelNotificationsOnSync(
   }
 
   if (PlatformInfos.isAndroid) {
+    await cancelOfflineTexts(
+      newReadRoomIds.map((id) => client.getRoomById(RoomId(id))).nonNulls,
+      flutterLocalNotificationsPlugin,
+    );
     await updateSummaryNotification(
       clientName: clientName,
       flutterLocalNotificationsPlugin: flutterLocalNotificationsPlugin,
       l10n: l10n,
     );
+  }
+}
+
+/// LJ fork: clears the "Offline texts" notifications (LocalSms.kt) of the chats
+/// in [readRooms]; they have their own ids, not the chat's.
+Future<void> cancelOfflineTexts(
+  Iterable<Room> readRooms,
+  FlutterLocalNotificationsPlugin plugin,
+) async {
+  final offline = (await plugin.getActiveNotifications()).where(
+    (n) => n.id != null && n.channelId == 'offline_sms',
+  );
+  if (offline.isEmpty) return;
+  for (final room in readRooms.where((r) => r.isSmsRoom)) {
+    final numbers = room.smsNumbers.keys.toSet();
+    for (final n in offline) {
+      if (offlineTextIsFor(n.tag, numbers, group: !room.isDirectChat)) {
+        await plugin.cancel(id: n.id!, tag: n.tag);
+      }
+    }
   }
 }

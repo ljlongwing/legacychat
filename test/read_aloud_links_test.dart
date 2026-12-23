@@ -15,4 +15,23 @@ void main() {
     );
     expect(ReadAloud.speakableLinks('no links here'), 'no links here');
   });
+
+  test('Pronounce as is also used inside the message', () {
+    String say(String body, [String display = 'Robert (AC) Rivera']) =>
+        ReadAloud.sayName(body, display, 'Bob');
+    expect(say('Robert (AC) Rivera reacted with ❤️'), 'Bob reacted with ❤️');
+    expect(
+      say('🖼️ Robert (AC) Rivera sent a picture'),
+      '🖼️ Bob sent a picture',
+    );
+    // Name just said: not again, unless they typed it.
+    String after(String body, String typed) =>
+        ReadAloud.sayName(body, 'Robert', 'Bob', typed: typed);
+    expect(after('Robert reacted with ❤️', ''), 'reacted with ❤️');
+    expect(after('🖼️ Robert sent a picture', 'a.jpg'), '🖼️ sent a picture');
+    expect(after('Robert here', 'Robert here'), 'Bob here');
+    // Someone called Ang: other words stay as they are.
+    expect(say('Angry birds', 'Ang'), 'Angry birds');
+    expect(say('running late', 'Ang'), 'running late');
+  });
 }

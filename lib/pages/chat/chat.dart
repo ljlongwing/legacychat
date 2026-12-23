@@ -25,6 +25,7 @@ import 'package:fluffychat/pages/chat/utils/web_file_to_x_file.dart';
 import 'package:fluffychat/pages/chat_details/chat_details.dart';
 import 'package:fluffychat/utils/adaptive_bottom_sheet.dart';
 import 'package:fluffychat/utils/ai_assist.dart';
+import 'package:fluffychat/utils/always_notify.dart';
 import 'package:fluffychat/utils/draft_sync.dart';
 import 'package:fluffychat/utils/emoticons.dart';
 import 'package:fluffychat/utils/error_reporter.dart';
@@ -765,6 +766,9 @@ class ChatController extends State<ChatPageWithRoom>
     scrollController.addListener(_updateScrollController);
     inputFocus.addListener(_inputFocusListener);
     LocalSms.changes.addListener(_onSmsChange);
+    if (PlatformInfos.isAndroid) {
+      unawaited(ReadAloud.stop(widget.room.contactRoomIds));
+    }
     if (PlatformInfos.isWindows) {
       _awayRecheck = Timer.periodic(const Duration(seconds: 30), (_) {
         if (room.notificationCount > 0 || room.hasNewMessages) setReadMarker();
@@ -875,6 +879,15 @@ class ChatController extends State<ChatPageWithRoom>
         scrollToEventId(readMarkerEventId, highlightEvent: false);
       } else if (readMarkerEventId.isNotEmpty && readMarkerEventIndex == -1) {
         _showScrollUpMaterialBanner(readMarkerEventId);
+      }
+
+      // LJ fork: whichever of a merged contact's chats was opened (e.g. from
+      // one network's view), start on the network they last wrote on. Not
+      // when sharing: that goes to the chat that was picked.
+      if (!mounted) return;
+      if (widget.shareItems?.isEmpty ?? true) {
+        _followedUntil = DateTime(0);
+        _followNetwork();
       }
 
       // Mark room as read on first visit if requirements are fulfilled

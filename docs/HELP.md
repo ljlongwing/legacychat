@@ -90,9 +90,11 @@ submenus are in the ⋮ menu inside a chat.
 
 **Archived and Blocked chats** are on the left rail, just under Chats.
 
-**Profile picture menu** (top left): Incognito, Saved messages, your accounts.
+**Profile picture menu** (top left): Incognito, Saved messages, Pause read aloud, your accounts.
 - **Incognito** *(2026.12.4)*: opening chats no longer marks them read or sends read receipts.
 - **Saved messages**: messages you saved, searchable *(2026.12.4)*.
+- **Pause read aloud…** (Android, when read aloud is on) *(2026.12.29)*: for an hour, until
+  tomorrow, or a time you pick. Tap it again to resume early.
 
 **Message several chats** *(2026.12.4)*: from the new-chat (pencil) button, write once and send to
 several chats.
@@ -110,7 +112,8 @@ are unread. Tap it to see its chats.
 - Archive a whole folder *(2026.12.18)*: swipe it left → **Archive**, or long-press (right-click
   on a PC) → **Archive all**. A new message brings a chat back, as usual.
 - Archive one chat inside the codes or unknown senders folder *(2026.12.18)*: open the folder,
-  long-press the chat → **Archive**.
+  long-press the chat → **Archive**. **Block**, and **Block & report spam** where the
+  network allows it, are there too *(2026.12.29)*.
 
 **Security codes** *(2026.12.10)*. Texts with a login or verification code from short-code
 numbers (like 72975) go into one *Security codes* row. The copy button copies the
@@ -145,6 +148,9 @@ folders are switched on or off on each device.
 ## Inside a chat
 
 - **Reply / react**: hover a message (or swipe it) for the reply and reaction bar.
+  On a phone, long-press it for the reaction bar. Both offer your five most used
+  reactions, the same on every device; press one again to take it back. The smiley
+  button opens the full emoji list *(2026.12.29)*.
   Double-tap reacts, if turned on in Settings → Chat.
 - **Reaction animations** *(2026.12.17)*: a reaction that just arrived (yours or theirs) pops on
   the message, with a few copies floating up. Turn it off in Settings → Chat →
@@ -185,7 +191,8 @@ folders are switched on or off on each device.
 - **Network pill**: in a merged chat, the pill at the top shows which network your
   reply goes out on. Tap to choose another. When they write to you on a different
   network, the pill switches to it by itself *(2026.12.28)*, but not while you have
-  something typed or are replying to a message.
+  something typed or are replying to a message. Opening the chat also starts on the
+  network they last wrote on, even from another network's view *(2026.12.29)*.
 
 ## Merged contacts
 
@@ -212,8 +219,14 @@ Messenger, Instagram, Signal, Telegram, Discord, Slack, LinkedIn, X, Bluesky and
 
 - Tap a network → **Connect**, then follow the steps: scan a QR code, type a code,
   or sign in on the network's own page.
+- If the network sends you a code and it arrives in LegacyChat, a **Use code** button
+  appears on the sign-in page, so you don't have to leave it *(2026.12.29)*. WhatsApp only
+  shows its security codes in the WhatsApp app, so pick a text message or email instead.
 - Tap a connected network to see its status, sign it out, or open its help.
 - Connection problems show as a warning on the chat list.
+- When a network signs you out, a notification with a **Reconnect** button takes you to
+  Settings → Networks *(2026.12.29)*. It waits for quiet hours to end, and needs LegacyChat
+  running (in the background is fine).
 - When a network first connects, it copies in recent history. Old messages don't
   notify you or jump chats to the top.
 
@@ -253,11 +266,16 @@ message goes away once a text is sent. If the phone sends the stuck text after a
 its *Not sent* changes to sent, so **Retry** asks first: they could get it twice.
 
 **Offline texts** (Settings → Chat): with no data connection, shows and sends texts
-straight from the phone.
+straight from the phone. Their notifications clear once you read the chat
+*(2026.12.29)*.
 
 ## Notifications
 
 - Android push works without installing anything else *(2026.12.1)*.
+- "New message in LegacyChat" instead of the text means the message's key hadn't reached
+  the phone yet; the alert now waits up to 4 seconds for it *(2026.12.29)*.
+- A picture or file sent with a message shows that message in the alert, not just
+  "sent a picture" *(2026.12.29)*.
 - **Reply** and **Mark as read** right from the notification. Login codes get a
   **Copy code** button.
 - **Quick-reply popup** *(2026.12.6)*: new messages pop up over other apps.
@@ -268,7 +286,19 @@ straight from the phone.
   - Names *(2026.12.22)*: read aloud uses **Pronounce as** from Edit contact, else the
     **Phonetic name** of the matching phone contact (Samsung Contacts: edit the
     contact, tap the arrow next to the name).
+    Reactions and "sent a picture" use it too, and don't repeat a name that was just
+    said *(2026.12.29)*.
   - Web links are read as just the website ("link to facebook.com") *(2026.12.24)*.
+  - **Stop reading** *(2026.12.29)*, on the message's notification, silences it and anything
+    waiting behind it. Opening that chat, tapping **Mark as read** or dismissing the
+    notification (on your watch too) stops that chat only.
+    It takes the place of **Mute** there; mute the chat from its menu instead.
+  - **Only with headphones connected** *(2026.12.29)*: never reads out loud on the phone's
+    speaker. Hearing aids, earbuds, a car and Bluetooth speakers count as headphones; a watch
+    doesn't. Taking your headphones off mid-message always stops the reading.
+  - **Pause read aloud** *(2026.12.29)*: for a while, here or from your profile picture menu.
+  - Music and audiobooks pause while a message is read, then carry on *(2026.12.29)*. Press
+    play on your headphones or hearing aids to skip the message and go back to them.
   - New messages are not read aloud while the phone is in **Do Not Disturb** *(2026.12.25)*,
     unless **Read aloud during Do Not Disturb** is on. Chats you mark **Priority** are
     still read in Do Not Disturb's priority mode: long-press one of the chat's

@@ -300,27 +300,8 @@ List<PopupMenuEntry<ChatContextAction>>? chatSubmenuItems(
       ],
     ],
     ChatContextAction.removeMenu => [
-      if (!room.canBlockUser)
-        _item(
-          ChatContextAction.blockChat,
-          room.isBlocked ? Icons.check_circle_outline : Icons.block_outlined,
-          room.isBlocked ? l10n.unblock : l10n.block,
-        )
-      else if (room.blockedHere)
-        _item(
-          ChatContextAction.networkUnblock,
-          Icons.check_circle_outline,
-          'Unblock',
-        )
-      else ...[
-        _item(ChatContextAction.networkBlock, Icons.block_outlined, 'Block'),
-        if (room.canReportSpam)
-          _item(
-            ChatContextAction.networkBlockReport,
-            Icons.report_outlined,
-            'Block & report spam',
-          ),
-      ],
+      for (final (action, icon, label) in blockChoices(context, room))
+        _item(action, icon, label),
       if (room.canDeleteChatOnNetwork)
         _item(
           ChatContextAction.deleteOnNetwork,
@@ -336,6 +317,44 @@ List<PopupMenuEntry<ChatContextAction>>? chatSubmenuItems(
     ],
     _ => null,
   };
+}
+
+/// Block or unblock, on the network where its bridge can, also used inside
+/// the chat list's folders.
+List<(ChatContextAction, IconData, String)> blockChoices(
+  BuildContext context,
+  Room room,
+) {
+  final l10n = L10n.of(context);
+  if (!room.canBlockUser) {
+    return [
+      room.isBlocked
+          ? (
+              ChatContextAction.blockChat,
+              Icons.check_circle_outline,
+              l10n.unblock,
+            )
+          : (ChatContextAction.blockChat, Icons.block_outlined, l10n.block),
+    ];
+  }
+  if (room.blockedHere) {
+    return [
+      (
+        ChatContextAction.networkUnblock,
+        Icons.check_circle_outline,
+        l10n.unblock,
+      ),
+    ];
+  }
+  return [
+    (ChatContextAction.networkBlock, Icons.block_outlined, l10n.block),
+    if (room.canReportSpam)
+      (
+        ChatContextAction.networkBlockReport,
+        Icons.report_outlined,
+        'Block & report spam',
+      ),
+  ];
 }
 
 /// Opens the submenu when [picked] is one; otherwise returns [picked].
@@ -491,12 +510,14 @@ Future<void> performChatAction(
     case ChatContextAction.networkBlock:
     case ChatContextAction.networkBlockReport:
     case ChatContextAction.networkUnblock:
-      await confirmNetworkBlock(
+      final block = action != ChatContextAction.networkUnblock;
+      final done = await confirmNetworkBlock(
         context,
         room,
-        block: action != ChatContextAction.networkUnblock,
+        block: block,
         report: action == ChatContextAction.networkBlockReport,
       );
+      if (done && block) onGone();
       return;
     case ChatContextAction.deleteOnNetwork:
       if (await confirmDeleteOnNetwork(context, room)) onGone();

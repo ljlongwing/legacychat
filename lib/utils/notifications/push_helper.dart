@@ -129,6 +129,21 @@ Future<void> pushHelper(
   }
 }
 
+/// LJ fork: a chat's new key often lands just after the push for the first
+/// message using it, so try again for up to 4 seconds before giving up and
+/// showing "New message in LegacyChat".
+Future<Event> decryptOnceKeyArrives(
+  Event event,
+  Future<Event> Function(Event) decrypt, {
+  Duration gap = const Duration(milliseconds: 250),
+}) async {
+  for (var i = 0; i < 16 && event.canRequestSessionKey; i++) {
+    await Future.delayed(gap);
+    event = await decrypt(event);
+  }
+  return event;
+}
+
 Future<void> _tryPushHelper(
   PushNotification notification, {
   List<Client>? clients,
@@ -161,10 +176,13 @@ Future<void> _tryPushHelper(
   l10n ??= await L10n.delegate.load(PlatformDispatcher.instance.locale);
 
   Logs().v('Load event...');
-  final event = await client.getEventByPushNotification(
+  var event = await client.getEventByPushNotification(
     notification,
     storeInDatabase: false,
   );
+  if (client.encryption case final encryption? when event != null) {
+    event = await decryptOnceKeyArrives(event, encryption.decryptRoomEvent);
+  }
 
   updateAppBadge(notification.counts?.unread ?? 0);
 
@@ -182,8 +200,7 @@ Future<void> _tryPushHelper(
           .catchError((_) => null);
       await cancelNotificationsOnSync(
         client.onSync.value!,
-        clientName!,
-        client.userID!,
+        client,
         l10n,
         flutterLocalNotificationsPlugin,
       );
@@ -197,6 +214,10 @@ Future<void> _tryPushHelper(
             );
           }
         }
+        await cancelOfflineTexts(
+          client.rooms.where((room) => room.notificationCount == 0),
+          flutterLocalNotificationsPlugin,
+        );
       }
     }
     return;
@@ -231,7 +252,8 @@ Future<void> _tryPushHelper(
   }
 
   // LJ fork: driving mode; also speaks when that chat is open on screen.
-  if (PlatformInfos.isAndroid) await ReadAloud.autoRead(event, l10n);
+  final reading =
+      PlatformInfos.isAndroid && await ReadAloud.autoRead(event, l10n);
 
   if (notification.roomId != null &&
       event.room.contactRoomIds.contains(activeRoomId) &&
@@ -359,6 +381,8 @@ Future<void> _tryPushHelper(
     priority: Priority.max,
     groupKey: client.clientName,
     visibility: .private,
+    // Dismissing it, on a watch too, stops the reading.
+    dismissIsolate: reading ? NotificationDismissedIsolate.main : null,
     actions: switch (event.type) {
       EventTypes.Message ||
       EventTypes.Encrypted ||
@@ -367,6 +391,13 @@ Future<void> _tryPushHelper(
           AndroidNotificationAction(
             '$copyCodeActionPrefix$code',
             'Copy $code',
+            cancelNotification: false,
+          ),
+        // Android shows three buttons, so this takes Mute's place.
+        if (reading)
+          const AndroidNotificationAction(
+            stopReadingAction,
+            'Stop reading',
             cancelNotification: false,
           ),
         AndroidNotificationAction(
@@ -381,11 +412,12 @@ Future<void> _tryPushHelper(
           l10n.markAsRead,
           semanticAction: SemanticAction.markAsRead,
         ),
-        AndroidNotificationAction(
-          FluffyChatNotificationActions.mute.name,
-          l10n.mute,
-          semanticAction: SemanticAction.mute,
-        ),
+        if (!reading)
+          AndroidNotificationAction(
+            FluffyChatNotificationActions.mute.name,
+            l10n.mute,
+            semanticAction: SemanticAction.mute,
+          ),
       ],
       RtcNotificationContent.eventType => [
         AndroidNotificationAction(

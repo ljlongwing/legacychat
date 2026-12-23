@@ -15,6 +15,8 @@ import 'package:fluffychat/utils/client_manager.dart';
 import 'package:fluffychat/utils/local_sms.dart';
 import 'package:fluffychat/utils/notifications/push_helper.dart';
 import 'package:fluffychat/utils/outbox.dart';
+import 'package:fluffychat/utils/read_aloud.dart';
+import 'package:fluffychat/utils/signed_out_networks.dart';
 import 'package:fluffychat/utils/verification_code.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_vodozemac/flutter_vodozemac.dart' as vod;
@@ -69,7 +71,7 @@ Future<void> notificationTapBackground(
     return;
   }
   // No main app running: best effort with Flutter's clipboard.
-  if (await _copiedCode(notificationResponse)) return;
+  if (await _quickAction(notificationResponse)) return;
   Logs().i(
     'Main isolate no up - Create temporary client for notification tap intend!',
   );
@@ -124,7 +126,11 @@ Future<void> notificationTap(
     'Notification action handler started',
     notificationResponse.notificationResponseType.name,
   );
-  if (await _copiedCode(notificationResponse)) return;
+  if (await _quickAction(notificationResponse)) return;
+  if (notificationResponse.payload == networksPayload) {
+    router?.go('/rooms/settings/networks');
+    return;
+  }
   final payload = FluffyChatPushPayload.fromString(
     notificationResponse.payload ?? '',
   );
@@ -150,6 +156,7 @@ Future<void> notificationTap(
         return;
       }
       Logs().v('Open room from notification tap', roomId);
+      await ReadAloud.stop([roomId]);
       await client.roomsLoading;
       await client.accountDataLoading;
       if (client.getRoomById(RoomId(roomId)) == null) {
@@ -180,6 +187,7 @@ Future<void> notificationTap(
       }
       switch (actionType) {
         case FluffyChatNotificationActions.markAsRead:
+          await ReadAloud.stop([roomId]);
           await room.setReadMarker(
             EventId(payload.eventId ?? room.lastEvent!.eventId),
             mRead: payload.eventId ?? room.lastEvent!.eventId,
@@ -210,7 +218,7 @@ Future<void> notificationTap(
           router?.go('/rooms/$roomId?client=${client.clientName}&action=call');
       }
     case NotificationResponseType.notificationDismissed:
-      return;
+      if (payload.roomId case final roomId?) await ReadAloud.stop([roomId]);
   }
 }
 
@@ -231,9 +239,15 @@ Future<bool> _sentAsLocalSms(Room room, String text) async {
 
 /// LJ fork: action id = prefix + the code itself (see push_helper).
 const copyCodeActionPrefix = 'copyCode:';
+const stopReadingAction = 'stopReading';
 
-Future<bool> _copiedCode(NotificationResponse response) async {
+/// Buttons that need no account: true if [response] was one.
+Future<bool> _quickAction(NotificationResponse response) async {
   final id = response.actionId;
+  if (id == stopReadingAction) {
+    await ReadAloud.stop();
+    return true;
+  }
   if (id == null || !id.startsWith(copyCodeActionPrefix)) return false;
   await VerificationCode.copy(id.substring(copyCodeActionPrefix.length));
   return true;

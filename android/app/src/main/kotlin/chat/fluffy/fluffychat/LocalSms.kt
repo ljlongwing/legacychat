@@ -144,8 +144,15 @@ object LocalSms {
 
     fun isOnline(c: Context): Boolean {
         val cm = c.getSystemService(ConnectivityManager::class.java) ?: return false
-        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
-        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+        // Not activeNetwork: that is null while Android blocks this app's data in
+        // the background, which made a connected phone look offline.
+        @Suppress("DEPRECATION")
+        return cm.allNetworks.any { n ->
+            val caps = cm.getNetworkCapabilities(n) ?: return@any false
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) &&
+                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+        }
     }
 
     /** Texts newer than [since] (ms): {id, inbound, addresses, body, ts}. */
@@ -302,6 +309,8 @@ class LocalSmsReceiver : BroadcastReceiver() {
             PendingIntent.FLAG_IMMUTABLE,
         )
         nm.notify(
+            // Lets Dart clear it once the chat is read (offlineTextIsFor).
+            (if (group) "smsgroup:" else "sms:") + number.filter { it.isDigit() }.takeLast(10),
             (title + body).hashCode(),
             NotificationCompat.Builder(context, "offline_sms")
                 .setSmallIcon(R.drawable.notifications_icon)

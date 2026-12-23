@@ -11,6 +11,7 @@ import 'package:fluffychat/utils/notifications/background_push.dart';
 import 'package:fluffychat/utils/notifications/push_helper.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/quick_reply_popup.dart';
+import 'package:fluffychat/utils/read_aloud.dart';
 import 'package:fluffychat/widgets/always_notify_list.dart';
 import 'package:fluffychat/widgets/layouts/max_width_body.dart';
 import 'package:fluffychat/widgets/network_sounds_dialog.dart';
@@ -211,6 +212,29 @@ class SettingsNotificationsView extends StatelessWidget {
                       subtitle:
                           'Off = new messages are not read aloud while Do Not Disturb is on.',
                       setting: AppSettings.autoReadInDnd,
+                    ),
+                  if (PlatformInfos.isAndroid)
+                    SettingsSwitchListTile.adaptive(
+                      title: 'Only with headphones connected',
+                      subtitle:
+                          'Never out loud on the phone\'s speaker. Hearing aids, earbuds, car and Bluetooth speakers count as headphones.',
+                      setting: AppSettings.autoReadHeadphones,
+                    ),
+                  if (PlatformInfos.isAndroid)
+                    StatefulBuilder(
+                      builder: (context, setState) => ListTile(
+                        title: const Text('Pause read aloud'),
+                        subtitle: Text(switch (ReadAloud.pausedLabel) {
+                          final label? =>
+                            '${label[0].toUpperCase()}${label.substring(1)}. Tap to resume.',
+                          null =>
+                            'For an hour, until tomorrow, or a time you pick. Also in your profile picture menu.',
+                        }),
+                        onTap: () async {
+                          await ReadAloud.togglePause(context);
+                          if (context.mounted) setState(() {});
+                        },
+                      ),
                     ),
                   Divider(color: theme.dividerColor),
                   const SettingsSectionHeader.allDevices('People and keywords'),

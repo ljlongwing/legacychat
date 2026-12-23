@@ -230,6 +230,9 @@
         <service android:name=".PhoneSmsService"
             android:foregroundServiceType="remoteMessaging"
             android:exported="false" />
+        <service android:name=".SpeakService"
+            android:foregroundServiceType="remoteMessaging"
+            android:exported="false" />
         <receiver android:name=".PhoneSmsBootReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

@@ -7,7 +7,7 @@ void main() {
     expect(isPhoneNumberName('+1 832 343 8307'), true);
     expect(isPhoneNumberName('+18323438307'), true);
     expect(isPhoneNumberName('72975'), false); // short code
-    expect(isPhoneNumberName('Duane'), false);
+    expect(isPhoneNumberName('Robert'), false);
     expect(isPhoneNumberName('Mom 2'), false);
   });
 }

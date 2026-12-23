@@ -226,7 +226,7 @@ class ChatListController extends State<ChatList>
       // even ones with no history they can show (e.g. Messenger encrypted
       // chats after a PIN reset). Hide those until a message arrives.
       .where((room) => !_isEmptyBridgedChat(room))
-      .where((room) => _networkSpaceChats?.contains(room.id) ?? true)
+      .where(isInActiveNetwork)
       .toList()
       .collapseMerged();
 
@@ -234,6 +234,11 @@ class ChatListController extends State<ChatList>
   /// as the normal chat list cut down to its chats: newest first, all of
   /// them, with the usual long-press menu. Other spaces keep the space view.
   bool get isNetworkSpaceActive => _networkSpaceChats != null;
+
+  /// Whether [room] belongs in the network view that is open (always true
+  /// outside one).
+  bool isInActiveNetwork(Room room) =>
+      _networkSpaceChats?.contains(room.id) ?? true;
 
   Set<String>? get _networkSpaceChats {
     final id = _activeSpaceId;
@@ -780,6 +785,7 @@ class ChatListController extends State<ChatList>
     Room room,
     ChatContextAction action, [
     Room? space,
+    VoidCallback? onGone,
   ]) async {
     if (action == ChatContextAction.goToSpace) {
       return setActiveSpace(space!.id);
@@ -789,7 +795,10 @@ class ChatListController extends State<ChatList>
       room,
       action,
       activeTag: activeTag,
-      onGone: () => _closeIfOpen(room),
+      onGone: () {
+        onGone?.call();
+        _closeIfOpen(room);
+      },
     );
     if (mounted) setState(() {});
   }

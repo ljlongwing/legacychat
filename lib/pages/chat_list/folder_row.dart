@@ -17,6 +17,7 @@ import 'package:fluffychat/utils/merged_contacts.dart';
 import 'package:fluffychat/utils/room_hide_extension.dart';
 import 'package:fluffychat/utils/unknown_senders.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_modal_action_popup.dart';
+import 'package:fluffychat/widgets/chat_actions.dart';
 import 'package:fluffychat/widgets/future_loading_dialog.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
@@ -262,7 +263,17 @@ class FolderRow extends StatelessWidget {
     Room room,
     StateSetter setSheet,
   ) async {
-    final action = await showModalActionPopup<String>(
+    void takeOut() {
+      if (!sheet.mounted) return;
+      _gone.add(room.id);
+      if (rooms.every((r) => _gone.contains(r.id))) {
+        Navigator.of(sheet).pop();
+      } else {
+        setSheet(() {});
+      }
+    }
+
+    final action = await showModalActionPopup<Object>(
       context: context,
       title: room.getLocalizedDisplayname(),
       cancelLabel: 'Cancel',
@@ -276,9 +287,15 @@ class FolderRow extends StatelessWidget {
               : 'Known (show in the main list)',
           value: 'out',
         ),
+        for (final (action, _, label) in blockChoices(context, room))
+          AdaptiveModalAction(label: label, value: action, isDestructive: true),
       ],
     );
     if (action == null || !context.mounted) return;
+    if (action is ChatContextAction) {
+      await controller.runChatAction(room, action, null, takeOut);
+      return;
+    }
     final result = await showFutureLoadingDialog(
       context: context,
       future: () => action == 'archive'
@@ -294,13 +311,7 @@ class FolderRow extends StatelessWidget {
           ? room.setNotPromotionSender()
           : room.setKnownSender(),
     );
-    if (result.error != null || !sheet.mounted) return;
-    _gone.add(room.id);
-    if (rooms.every((r) => _gone.contains(r.id))) {
-      Navigator.of(sheet).pop();
-    } else {
-      setSheet(() {});
-    }
+    if (result.error == null) takeOut();
   }
 }
 

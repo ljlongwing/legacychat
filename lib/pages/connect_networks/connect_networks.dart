@@ -11,6 +11,7 @@ import 'package:fluffychat/pages/connect_networks/remote_signin_page.dart';
 import 'package:fluffychat/utils/local_sms.dart';
 import 'package:fluffychat/utils/phone_sms_bridge.dart';
 import 'package:fluffychat/utils/transcribe.dart' show signinAvailable;
+import 'package:fluffychat/utils/verification_code.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_modal_action_popup.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:fluffychat/widgets/future_loading_dialog.dart';
@@ -19,6 +20,7 @@ import 'package:fluffychat/widgets/matrix.dart';
 import 'package:fluffychat/widgets/mxc_image.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
+import 'package:matrix/matrix.dart' show Event;
 import 'package:pretty_qr_code/pretty_qr_code.dart';
 
 /// LJ fork: "Networks": the homeserver's bridges (via the server add-on),
@@ -686,9 +688,27 @@ class _LoginFlowPageState extends State<_LoginFlowPage> {
   final _inputs = <String, TextEditingController>{};
   final _selects = <String, String>{};
 
+  /// The newest code that came in while signing in. Leaving this page to read
+  /// it would cancel the sign-in, so it's offered here.
+  ({String code, String from})? _arrived;
+  late final List<StreamSubscription<Event>> _codeSubs;
+
+  void _checkForCode(Event event) {
+    final code = VerificationCode.justArrived(event);
+    if (code == null || !mounted) return;
+    setState(
+      () => _arrived = (code: code, from: event.room.getLocalizedDisplayname()),
+    );
+  }
+
   @override
   void initState() {
     super.initState();
+    final client = widget.api.client;
+    _codeSubs = [
+      client.onTimelineEvent.stream.listen(_checkForCode),
+      client.onDecryptedTimelineEvent.stream.listen(_checkForCode),
+    ];
     final q = widget.replaceLoginId == null
         ? ''
         : '?login_id=${Uri.encodeQueryComponent(widget.replaceLoginId!)}';
@@ -697,6 +717,9 @@ class _LoginFlowPageState extends State<_LoginFlowPage> {
 
   @override
   void dispose() {
+    for (final s in _codeSubs) {
+      s.cancel();
+    }
     if (!_finished && _loginId != null) {
       widget.api.post('login/cancel/$_loginId').ignore();
     }
@@ -817,6 +840,7 @@ class _LoginFlowPageState extends State<_LoginFlowPage> {
       if (f['type'] == 'phone_number') {
         values[f['id']] = normalizePhone(values[f['id']]!);
       }
+      if (f['type'] == '2fa_code') _arrived = null;
     }
     _run(() => widget.api.post(_stepPath(step), values));
   }
@@ -885,6 +909,16 @@ class _LoginFlowPageState extends State<_LoginFlowPage> {
                 hintText: f['type'] == 'phone_number' ? '+1…' : null,
               ),
             ),
+          if (_arrived case final arrived? when f['type'] == '2fa_code') ...[
+            const SizedBox(height: 12),
+            FilledButton.tonal(
+              onPressed: () {
+                _inputs[f['id']]!.text = arrived.code;
+                if (fields.length == 1) _submitFields(step, fields);
+              },
+              child: Text('Use code ${arrived.code} from ${arrived.from}'),
+            ),
+          ],
           const SizedBox(height: 12),
         ],
         FilledButton(

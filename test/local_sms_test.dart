@@ -91,6 +91,24 @@ void main() {
     );
   });
 
+  test('an offline-text notification belongs to its own chat only', () {
+    const friend = {'3035550100'};
+    expect(offlineTextIsFor('sms:3035550100', friend, group: false), isTrue);
+    expect(offlineTextIsFor('sms:3035550101', friend, group: false), isFalse);
+    expect(offlineTextIsFor('sms:3035550100', friend, group: true), isFalse);
+    expect(
+      offlineTextIsFor('smsgroup:3035550100', friend, group: true),
+      isTrue,
+    );
+    expect(
+      offlineTextIsFor('smsgroup:3035550100', friend, group: false),
+      isFalse,
+    );
+    expect(offlineTextIsFor('smsgroup:', friend, group: true), isTrue);
+    expect(offlineTextIsFor('sms:', friend, group: false), isFalse);
+    expect(offlineTextIsFor(null, friend, group: false), isFalse);
+  });
+
   test('matching stays fast in a large chat (runs on every redraw)', () {
     // Offline: 300 phone texts, none bridged yet, 10,000 loaded messages.
     final texts = [for (var i = 0; i < 300; i++) text('offline $i')];

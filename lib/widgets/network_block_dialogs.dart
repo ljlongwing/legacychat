@@ -10,13 +10,13 @@ import 'package:fluffychat/utils/bridge_chat_actions.dart';
 import 'package:fluffychat/utils/room_bridge_extension.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:fluffychat/widgets/future_loading_dialog.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 
 String networkName(Room room) => room.bridgeProtocolName ?? 'the network';
 
-Future<void> confirmNetworkBlock(
+/// True once the network took it.
+Future<bool> confirmNetworkBlock(
   BuildContext context,
   Room room, {
   required bool block,
@@ -37,13 +37,12 @@ Future<void> confirmNetworkBlock(
     cancelLabel: L10n.of(context).cancel,
     isDestructive: block,
   );
-  if (confirmed != OkCancelResult.ok || !context.mounted) return;
+  if (confirmed != OkCancelResult.ok || !context.mounted) return false;
   final result = await showFutureLoadingDialog(
     context: context,
     future: () => room.setBlockedOnNetwork(block, reportSpam: report),
   );
-  // Blocked chats leave the list; don't leave this one open.
-  if (block && result.error == null && context.mounted) context.go('/rooms');
+  return result.error == null;
 }
 
 /// True once the conversation was deleted on the network.

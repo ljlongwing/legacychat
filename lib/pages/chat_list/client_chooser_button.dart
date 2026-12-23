@@ -6,6 +6,8 @@
 import 'package:async/async.dart';
 import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/utils/platform_infos.dart';
+import 'package:fluffychat/utils/read_aloud.dart';
 import 'package:fluffychat/utils/saved_messages.dart';
 import 'package:fluffychat/widgets/avatar.dart';
 import 'package:fluffychat/widgets/matrix.dart';
@@ -79,6 +81,26 @@ class ClientChooserButton extends StatelessWidget {
           ],
         ),
       ),
+      if (PlatformInfos.isAndroid && ReadAloud.inUse)
+        PopupMenuItem(
+          value: SettingsAction.pauseReadAloud,
+          child: Row(
+            children: [
+              Icon(
+                ReadAloud.pausedUntil == null
+                    ? Icons.record_voice_over_outlined
+                    : Icons.voice_over_off,
+              ),
+              const SizedBox(width: 18),
+              Flexible(
+                child: Text(switch (ReadAloud.pausedLabel) {
+                  final label? => 'Read aloud: $label',
+                  null => 'Pause read aloud…',
+                }),
+              ),
+            ],
+          ),
+        ),
       PopupMenuItem(
         value: SettingsAction.settings,
         child: Row(
@@ -236,6 +258,9 @@ class ClientChooserButton extends StatelessWidget {
         case SettingsAction.saved:
           showSavedMessages(context, Matrix.of(context).client);
           break;
+        case SettingsAction.pauseReadAloud:
+          await ReadAloud.togglePause(context);
+          break;
         case SettingsAction.incognito:
           final on = !AppSettings.incognito.value;
           incognitoOn.value = on;
@@ -265,4 +290,5 @@ enum SettingsAction {
   settings,
   saved,
   incognito,
+  pauseReadAloud,
 }

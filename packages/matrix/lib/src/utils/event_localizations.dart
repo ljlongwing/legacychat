@@ -18,6 +18,21 @@ abstract class EventLocalizations {
     MatrixLocalizations i18n,
     String body,
   ) {
+    // LJ fork: a file sent with a caption (body differs from the file name)
+    // reads as the caption, not just "sent a picture".
+    final fileName = event.content.tryGet<String>('filename');
+    if (fileName != null &&
+        body.isNotEmpty &&
+        event.content['body'] != fileName) {
+      final icon = switch (event.messageType) {
+        MessageTypes.Image => '🖼️',
+        MessageTypes.Video => '🎞️',
+        MessageTypes.Audio => '🎵',
+        MessageTypes.File => '📎',
+        _ => null,
+      };
+      if (icon != null) return '$icon $body';
+    }
     switch (event.messageType) {
       case MessageTypes.Image:
         return i18n.sentAPicture(

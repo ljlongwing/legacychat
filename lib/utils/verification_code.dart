@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:matrix/matrix.dart';
 
 /// LJ fork: one-time codes in texts ("Your code is 123456") for the
 /// notification's "Copy code" button.
@@ -19,6 +20,16 @@ abstract class VerificationCode {
     final m = _code.firstMatch(text);
     return m?.group(1)!.replaceAll(RegExp(r'[- ]'), '');
   }
+
+  /// The code in a message someone else just sent, for the "Use code" button
+  /// while signing in to a network. Older ones are history being copied in.
+  static String? justArrived(Event event) =>
+      event.type != EventTypes.Message ||
+          event.senderId == event.room.client.userID ||
+          DateTime.now().difference(event.originServerTs) >
+              const Duration(minutes: 5)
+      ? null
+      : find(event.body);
 
   static const _channel = MethodChannel('io.github.ljlongwing.legacychat/clip');
 

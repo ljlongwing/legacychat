@@ -185,25 +185,6 @@ class Message extends StatelessWidget {
           : theme.bubbleColor;
     }
 
-    final sentReactions = <String>{};
-    if (singleSelected) {
-      sentReactions.addAll(
-        event
-            .aggregatedEvents(timeline, RelationshipTypes.reaction)
-            .where(
-              (event) =>
-                  event.senderId == event.room.client.userID &&
-                  event.type == 'm.reaction',
-            )
-            .map(
-              (event) => event.content
-                  .tryGetMap<String, Object?>('m.relates_to')
-                  ?.tryGet<String>('key'),
-            )
-            .whereType<String>(),
-      );
-    }
-
     final hasReactions =
         event.hasAggregatedEvents(timeline, RelationshipTypes.reaction) ||
         tapbackIndex(timeline.events).byTarget.containsKey(event.eventId);
@@ -412,7 +393,14 @@ class Message extends StatelessWidget {
                                     !PlatformInfos.isMobile,
                                 showButtons: event.room.canSendDefaultMessages,
                                 onReply: onSwipe,
-                                onMore: () => onSelect(event),
+                                onPickReaction: () async {
+                                  final emoji = await _pickReaction(
+                                    context,
+                                    event,
+                                  );
+                                  if (emoji == null) return;
+                                  await _toggleReaction(event, timeline, emoji);
+                                },
                                 child: GestureDetector(
                                   onDoubleTap:
                                       AppSettings.doubleTapToReact.value &&
@@ -811,42 +799,28 @@ class Message extends StatelessWidget {
                                                     tooltip: 'Read aloud',
                                                     onPressed: onReadAloud,
                                                   ),
-                                                ...AppConfig.defaultReactions.map(
-                                                  (emoji) => IconButton(
-                                                    padding: EdgeInsets.zero,
-                                                    icon: Center(
-                                                      child: Opacity(
-                                                        opacity:
-                                                            sentReactions
-                                                                .contains(emoji)
-                                                            ? 0.33
-                                                            : 1,
-                                                        child: Text(
+                                                for (final emoji
+                                                    in ReactionUsage.top(
+                                                      event.room.client,
+                                                    ))
+                                                  _QuickReaction(
+                                                    emoji: emoji,
+                                                    sent:
+                                                        _ownReaction(
+                                                          event,
+                                                          timeline,
                                                           emoji,
-                                                          style:
-                                                              const TextStyle(
-                                                                fontSize: 20,
-                                                              ),
-                                                          textAlign:
-                                                              TextAlign.center,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                    onPressed:
-                                                        sentReactions.contains(
-                                                          emoji,
-                                                        )
-                                                        ? null
-                                                        : () {
-                                                            onSelect(event);
-                                                            event.room
-                                                                .sendCountedReaction(
-                                                                  event.eventId,
-                                                                  emoji,
-                                                                );
-                                                          },
+                                                        ) !=
+                                                        null,
+                                                    onPressed: () {
+                                                      onSelect(event);
+                                                      _toggleReaction(
+                                                        event,
+                                                        timeline,
+                                                        emoji,
+                                                      );
+                                                    },
                                                   ),
-                                                ),
                                                 IconButton(
                                                   icon: const Icon(
                                                     Icons.add_reaction_outlined,
@@ -855,134 +829,21 @@ class Message extends StatelessWidget {
                                                     context,
                                                   ).customReaction,
                                                   onPressed: () async {
-                                                    final emoji = await showAdaptiveBottomSheet<String>(
-                                                      context: context,
-                                                      builder: (context) => Scaffold(
-                                                        appBar: AppBar(
-                                                          title: Text(
-                                                            L10n.of(
-                                                              context,
-                                                            ).customReaction,
-                                                          ),
-                                                          leading: CloseButton(
-                                                            onPressed: () =>
-                                                                Navigator.of(
-                                                                  context,
-                                                                ).pop(null),
-                                                          ),
-                                                        ),
-                                                        body: SizedBox(
-                                                          height:
-                                                              double.infinity,
-                                                          child: DefaultTabController(
-                                                            length: 2,
-                                                            child: Column(
-                                                              children: [
-                                                                TabBar(
-                                                                  tabs: [
-                                                                    Tab(
-                                                                      text: L10n.of(
-                                                                        context,
-                                                                      ).emojis,
-                                                                    ),
-                                                                    Tab(
-                                                                      text: L10n.of(
-                                                                        context,
-                                                                      ).stickers,
-                                                                    ),
-                                                                  ],
-                                                                ),
-                                                                Expanded(
-                                                                  child: TabBarView(
-                                                                    children: [
-                                                                      EmojiPicker(
-                                                                        onEmojiSelected:
-                                                                            (
-                                                                              _,
-                                                                              emoji,
-                                                                            ) =>
-                                                                                Navigator.of(
-                                                                                  context,
-                                                                                ).pop(
-                                                                                  emoji.emoji,
-                                                                                ),
-                                                                        config: Config(
-                                                                          locale: Localizations.localeOf(
-                                                                            context,
-                                                                          ),
-                                                                          emojiViewConfig: const EmojiViewConfig(
-                                                                            backgroundColor:
-                                                                                Colors.transparent,
-                                                                          ),
-                                                                          bottomActionBarConfig: const BottomActionBarConfig(
-                                                                            enabled:
-                                                                                false,
-                                                                          ),
-                                                                          categoryViewConfig: CategoryViewConfig(
-                                                                            initCategory:
-                                                                                Category.SMILEYS,
-                                                                            backspaceColor:
-                                                                                theme.colorScheme.primary,
-                                                                            iconColor: theme.colorScheme.primary.withAlpha(
-                                                                              128,
-                                                                            ),
-                                                                            iconColorSelected:
-                                                                                theme.colorScheme.primary,
-                                                                            indicatorColor:
-                                                                                theme.colorScheme.primary,
-                                                                            backgroundColor:
-                                                                                theme.colorScheme.surface,
-                                                                          ),
-                                                                          skinToneConfig: SkinToneConfig(
-                                                                            dialogBackgroundColor: Color.lerp(
-                                                                              theme.colorScheme.surface,
-                                                                              theme.colorScheme.primaryContainer,
-                                                                              0.75,
-                                                                            )!,
-                                                                            indicatorColor:
-                                                                                theme.colorScheme.onSurface,
-                                                                          ),
-                                                                        ),
-                                                                      ),
-                                                                      StickerPickerDialog(
-                                                                        room: event
-                                                                            .room,
-                                                                        usage: ImagePackUsage
-                                                                            .emoticon,
-                                                                        onSelected:
-                                                                            (
-                                                                              sticker,
-                                                                            ) =>
-                                                                                Navigator.of(
-                                                                                  context,
-                                                                                ).pop(
-                                                                                  sticker.url.toString(),
-                                                                                ),
-                                                                      ),
-                                                                    ],
-                                                                  ),
-                                                                ),
-                                                              ],
-                                                            ),
-                                                          ),
-                                                        ),
-                                                      ),
-                                                    );
+                                                    final emoji =
+                                                        await _pickReaction(
+                                                          context,
+                                                          event,
+                                                        );
                                                     if (emoji == null) {
-                                                      return;
-                                                    }
-                                                    if (sentReactions.contains(
-                                                      emoji,
-                                                    )) {
                                                       return;
                                                     }
                                                     onSelect(event);
 
-                                                    await event.room
-                                                        .sendCountedReaction(
-                                                          event.eventId,
-                                                          emoji,
-                                                        );
+                                                    await _toggleReaction(
+                                                      event,
+                                                      timeline,
+                                                      emoji,
+                                                    );
                                                   },
                                                 ),
                                               ],
@@ -1184,8 +1045,130 @@ class __AnimateInState extends State<_AnimateIn> {
   }
 }
 
+/// Your own [emoji] reaction on [event], if you sent one.
+Event? _ownReaction(Event event, Timeline timeline, String emoji) => event
+    .aggregatedEvents(timeline, RelationshipTypes.reaction)
+    .firstWhereOrNull(
+      (e) =>
+          e.senderId == event.room.client.userID &&
+          e.content
+                  .tryGetMap<String, Object?>('m.relates_to')
+                  ?.tryGet<String>('key') ==
+              emoji,
+    );
+
+/// Sends the reaction, or takes it back if you already sent it.
+Future<void> _toggleReaction(
+  Event event,
+  Timeline timeline,
+  String emoji,
+) async {
+  final mine = _ownReaction(event, timeline, emoji);
+  mine != null
+      ? await mine.removeReaction()
+      : await event.room.sendCountedReaction(event.eventId, emoji);
+}
+
+/// One emoji on the hover or long-press bar, shaded when you already sent it.
+class _QuickReaction extends StatelessWidget {
+  final String emoji;
+  final bool sent;
+  final VoidCallback onPressed;
+  const _QuickReaction({
+    required this.emoji,
+    required this.sent,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    visualDensity: PlatformInfos.isMobile ? null : VisualDensity.compact,
+    style: sent
+        ? IconButton.styleFrom(
+            backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
+          )
+        : null,
+    icon: Text(
+      emoji,
+      style: TextStyle(fontSize: PlatformInfos.isMobile ? 20 : 16),
+    ),
+    onPressed: onPressed,
+  );
+}
+
+/// The full emoji and sticker list to react with; null when closed.
+Future<String?> _pickReaction(BuildContext context, Event event) {
+  final theme = Theme.of(context);
+  return showAdaptiveBottomSheet<String>(
+    context: context,
+    builder: (context) => Scaffold(
+      appBar: AppBar(
+        title: Text(L10n.of(context).customReaction),
+        leading: CloseButton(onPressed: () => Navigator.of(context).pop(null)),
+      ),
+      body: SizedBox(
+        height: double.infinity,
+        child: DefaultTabController(
+          length: 2,
+          child: Column(
+            children: [
+              TabBar(
+                tabs: [
+                  Tab(text: L10n.of(context).emojis),
+                  Tab(text: L10n.of(context).stickers),
+                ],
+              ),
+              Expanded(
+                child: TabBarView(
+                  children: [
+                    EmojiPicker(
+                      onEmojiSelected: (_, emoji) =>
+                          Navigator.of(context).pop(emoji.emoji),
+                      config: Config(
+                        locale: Localizations.localeOf(context),
+                        emojiViewConfig: const EmojiViewConfig(
+                          backgroundColor: Colors.transparent,
+                        ),
+                        bottomActionBarConfig: const BottomActionBarConfig(
+                          enabled: false,
+                        ),
+                        categoryViewConfig: CategoryViewConfig(
+                          initCategory: Category.SMILEYS,
+                          backspaceColor: theme.colorScheme.primary,
+                          iconColor: theme.colorScheme.primary.withAlpha(128),
+                          iconColorSelected: theme.colorScheme.primary,
+                          indicatorColor: theme.colorScheme.primary,
+                          backgroundColor: theme.colorScheme.surface,
+                        ),
+                        skinToneConfig: SkinToneConfig(
+                          dialogBackgroundColor: Color.lerp(
+                            theme.colorScheme.surface,
+                            theme.colorScheme.primaryContainer,
+                            0.75,
+                          )!,
+                          indicatorColor: theme.colorScheme.onSurface,
+                        ),
+                      ),
+                    ),
+                    StickerPickerDialog(
+                      room: event.room,
+                      usage: ImagePackUsage.emoticon,
+                      onSelected: (sticker) =>
+                          Navigator.of(context).pop(sticker.url.toString()),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 /// LJ fork: Beeper-style hover bar next to a message (desktop): reply,
-/// reaction picker (selects the message) and quick toggle reactions.
+/// reaction picker and quick toggle reactions.
 class _HoverActions extends StatelessWidget {
   final Event event;
   final Timeline timeline;
@@ -1193,7 +1176,7 @@ class _HoverActions extends StatelessWidget {
   final bool enabled;
   final bool showButtons;
   final VoidCallback onReply;
-  final VoidCallback onMore;
+  final VoidCallback onPickReaction;
   final Widget child;
   const _HoverActions({
     required this.event,
@@ -1202,27 +1185,9 @@ class _HoverActions extends StatelessWidget {
     required this.enabled,
     required this.showButtons,
     required this.onReply,
-    required this.onMore,
+    required this.onPickReaction,
     required this.child,
   });
-
-  void _toggle(String emoji) {
-    final mine = event
-        .aggregatedEvents(timeline, RelationshipTypes.reaction)
-        .firstWhereOrNull(
-          (e) =>
-              e.senderId == event.room.client.userID &&
-              e.content
-                      .tryGetMap<String, Object?>('m.relates_to')
-                      ?.tryGet<String>('key') ==
-                  emoji,
-        );
-    if (mine != null) {
-      mine.removeReaction();
-    } else {
-      event.room.sendCountedReaction(event.eventId, emoji);
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -1261,13 +1226,14 @@ class _HoverActions extends StatelessWidget {
                       iconSize: 18,
                       visualDensity: VisualDensity.compact,
                       icon: const Icon(Icons.add_reaction_outlined),
-                      onPressed: onMore,
+                      onPressed: onPickReaction,
                     ),
-                    for (final emoji in ReactionUsage.top3())
-                      IconButton(
-                        visualDensity: VisualDensity.compact,
-                        icon: Text(emoji, style: const TextStyle(fontSize: 16)),
-                        onPressed: () => _toggle(emoji),
+                    for (final emoji in ReactionUsage.top(event.room.client))
+                      _QuickReaction(
+                        emoji: emoji,
+                        sent: _ownReaction(event, timeline, emoji) != null,
+                        onPressed: () =>
+                            _toggleReaction(event, timeline, emoji),
                       ),
                   ],
                 ],

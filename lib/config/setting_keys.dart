@@ -92,6 +92,9 @@ enum AppSettings<T> {
   autoReadSender<bool>('io.github.ljlongwing.auto_read_sender', true),
   autoReadChatName<bool>('io.github.ljlongwing.auto_read_chat_name', true),
   autoReadInDnd<bool>('io.github.ljlongwing.auto_read_in_dnd', false),
+  autoReadHeadphones<bool>('io.github.ljlongwing.auto_read_headphones', false),
+  // Milliseconds since the epoch, 0 = not paused.
+  autoReadPausedUntil<int>('io.github.ljlongwing.auto_read_paused_until', 0),
   // LJ fork: offline texts (lib/utils/local_sms.dart); keys read by LocalSms.kt too.
   offlineSms<bool>('io.github.ljlongwing.offline_sms', false),
   smsNames<String>('io.github.ljlongwing.sms_names', '{}'),
