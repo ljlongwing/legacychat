@@ -34,7 +34,7 @@ Found a problem or have an idea? Use **Settings → Report a problem or idea** *
 
 **Filter menu.** The pill at the top (it says *All chats*) switches between All
 chats, Unread, Waiting on me (chats where the other person spoke last), Groups and
-Messages (one-to-one). Your own tags appear here too.
+Individual (one-to-one; called Messages before 2026.12.28). Your own tags appear here too.
 
 **Search.** Searches chat names in your inbox and archive. With private message
 search turned on (Settings → Chat) *(2026.12.3)*, it also finds words inside messages. Narrow
@@ -48,7 +48,10 @@ message shows as a bubble over the picture (turn that off in Settings → Appear
 sent: either it never left this device, or the network refused it (e.g. "Your
 message was not bridged"). It stays, even after others reply, until a newer message
 of yours goes out or the network delivers it after all. You also get a **Not sent**
-notification (not while that chat is open on screen). Open the chat to send it again.
+notification (not while that chat is open on screen). Open the chat to send it again:
+- **Retry** sends it again on the same network.
+- **Send on Slack** (or their other network) *(2026.12.28)* shows for a merged contact, to get
+  it to them another way.
 
 **Swipe a chat** (on phones) *(2026.12.9)*:
 - Swipe right: **Call** (when the contact has a phone number), **Mute/Unmute**,
@@ -180,7 +183,9 @@ folders are switched on or off on each device.
 - **Call** *(2026.12.9)*: in a one-to-one chat with a phone number, the phone icon at the top
   calls them with your phone's normal dialer.
 - **Network pill**: in a merged chat, the pill at the top shows which network your
-  reply goes out on. Tap to choose another.
+  reply goes out on. Tap to choose another. When they write to you on a different
+  network, the pill switches to it by itself *(2026.12.28)*, but not while you have
+  something typed or are replying to a message.
 
 ## Merged contacts
 
@@ -242,6 +247,11 @@ instead of another texting app.
 - To switch back, choose **Choose another texting app** in the same menu. Your
   texts stay on the phone.
 
+**"Your phone isn't sending texts"** *(2026.12.28)*: your phone took a text from LegacyChat
+but never said it went out. Turn airplane mode on and off, or restart the phone; the
+message goes away once a text is sent. If the phone sends the stuck text after all,
+its *Not sent* changes to sent, so **Retry** asks first: they could get it twice.
+
 **Offline texts** (Settings → Chat): with no data connection, shows and sends texts
 straight from the phone.
 
@@ -274,8 +284,16 @@ straight from the phone.
     their messages read aloud.
   - Muted chats stay muted, and **Notifications on this device** still turns off
     everything.
+  - See, add or remove everyone at once in Settings → Notifications → **Always
+    notify** *(2026.12.28)*. On Android it also warns you when a phone hasn't allowed
+    Do Not Disturb access yet.
 - **Notification sound…** *(2026.12.27)*: long-press a chat → **Notifications** →
   **Notification sound…** to give that person their own sound. Without one, they use their network's sound.
+- **The chat you have open** doesn't notify you, and is marked read when you are scrolled
+  to the bottom. On a computer that needs LegacyChat to be the window you are working in,
+  with keyboard or mouse use in the last 2 minutes. Otherwise you get the notification
+  and the chat stays unread until you click into it. *(2026.12.28; before that, an open
+  chat was also marked read while you worked in another window)*
 - **Keyword alerts**: be notified when a word appears in any chat.
 - **Quiet hours on this device**.
 - **Only pinned chats on this device** *(2026.12.16)*: only your pinned chats make a sound;
@@ -287,7 +305,7 @@ straight from the phone.
   Bridges copy in history as new messages; this keeps them quiet.
   Before 2026.12.26 this was in Settings → Chat.
 
-Keyword alerts and the rules below them apply to all your devices. Everything else on
+Always notify, keyword alerts and the rules below them apply to all your devices. Everything else on
 the Notifications page is for this device only.
 
 ## Settings, page by page

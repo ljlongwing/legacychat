@@ -5,7 +5,8 @@
 // LJ fork: loose links (squareup.com/u/... without https://) also matched
 // "@user:server" and "bob@example.com" as web addresses ("https://@lindar:...").
 // Anything with an @ and no "://" goes back to text, so emails become email
-// links and Matrix IDs stay plain.
+// links and Matrix IDs stay plain. So does "version....you": no web address
+// has two dots in a row, so only what follows them can be a link.
 
 import 'package:linkify/linkify.dart';
 
@@ -24,7 +25,20 @@ class _LooseUrlLinkifier extends Linkifier {
           e.originText.contains('@') &&
           !e.originText.contains('://'))
         TextElement(e.originText)
+      else if (e is UrlElement && _dots.hasMatch(e.originText))
+        ..._afterDots(e.originText, options)
       else
         e,
   ];
+
+  /// Two dots in a row in the host part of an address without "://".
+  static final _dots = RegExp(r'^[^/?#:]*\.\.');
+
+  List<LinkifyElement> _afterDots(String text, LinkifyOptions options) {
+    final end = _dots.firstMatch(text)!.end;
+    return [
+      TextElement(text.substring(0, end)),
+      ...parse([TextElement(text.substring(end))], options),
+    ];
+  }
 }

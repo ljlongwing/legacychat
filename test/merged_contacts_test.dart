@@ -66,6 +66,59 @@ void main() {
     expect(other.contactPronounce, '');
   });
 
+  test('replies follow the network the person last wrote on', () async {
+    final client = Client(
+      'newest_incoming_test',
+      database: await MatrixSdkDatabase.init(
+        'test2',
+        database: await databaseFactoryFfi.openDatabase(':memory:'),
+        sqfliteFactory: databaseFactoryFfi,
+      ),
+    );
+    final sms = Room(id: RoomId('!sms:example.org'), client: client);
+    final slack = Room(id: RoomId('!slack:example.org'), client: client);
+    Event event(
+      Room room,
+      int minute, {
+      String from = '@friend:example.org',
+      String type = EventTypes.Message,
+      Map<String, Object?> content = const {'msgtype': 'm.text', 'body': 'hi'},
+    }) => Event(
+      type: type,
+      content: content,
+      eventId: EventId('\$${room.id}$minute'),
+      senderId: UserId(from),
+      originServerTs: DateTime(2026, 12, 22, 16, minute),
+      room: room,
+    );
+    Room? newest(List<Event> a, List<Event> b) =>
+        newestIncoming([a, b], '@me:example.org')?.room;
+
+    final text = event(sms, 10);
+    final slackMessage = event(slack, 20);
+    expect(newest([text], [slackMessage]), slack);
+    expect(newest([event(sms, 30), text], [slackMessage]), sms);
+    expect(newest([], []), null);
+
+    // My own message, a reaction, an edit or a bridge notice doesn't count.
+    for (final other in [
+      event(sms, 30, from: '@me:example.org'),
+      event(sms, 30, type: EventTypes.Reaction, content: {}),
+      event(sms, 30, content: {'msgtype': 'm.notice', 'body': 'not bridged'}),
+      event(
+        sms,
+        30,
+        content: {
+          'msgtype': 'm.text',
+          'body': '* hi',
+          'm.relates_to': {'rel_type': 'm.replace', 'event_id': '\$x'},
+        },
+      ),
+    ]) {
+      expect(newest([other, text], [slackMessage]), slack);
+    }
+  });
+
   test('editing a merged contact adds, removes and moves chats', () {
     List<List<String>> rooms(List<MergedGroup> gs) => [
       for (final g in gs) g.rooms,

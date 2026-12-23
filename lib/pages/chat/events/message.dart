@@ -11,9 +11,9 @@ import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/adaptive_bottom_sheet.dart';
-import 'package:fluffychat/utils/bridge_chat_actions.dart';
 import 'package:fluffychat/utils/bridge_send_status.dart';
 import 'package:fluffychat/utils/date_time_extension.dart';
+import 'package:fluffychat/utils/failed_send_actions.dart';
 import 'package:fluffychat/utils/file_description.dart';
 import 'package:fluffychat/utils/ios_tapback.dart';
 import 'package:fluffychat/utils/local_sms.dart';
@@ -23,7 +23,6 @@ import 'package:fluffychat/utils/reaction_usage.dart';
 import 'package:fluffychat/utils/room_bridge_extension.dart';
 import 'package:fluffychat/utils/string_color.dart';
 import 'package:fluffychat/widgets/avatar.dart';
-import 'package:fluffychat/widgets/future_loading_dialog.dart';
 import 'package:fluffychat/widgets/hover_builder.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 import 'package:fluffychat/widgets/member_actions_popup_menu_button.dart';
@@ -635,7 +634,9 @@ class Message extends StatelessWidget {
                                     BridgeSendStatus(
                                       state: BridgeSendState.failed,
                                       :final message,
-                                    ) =>
+                                      :final noAnswer,
+                                    )
+                                        when !event.redacted =>
                                       [
                                         Text(
                                           ' Not sent',
@@ -656,34 +657,34 @@ class Message extends StatelessWidget {
                                           ),
                                         ),
                                         InkWell(
-                                          onTap: () => showFutureLoadingDialog(
-                                            context: context,
-                                            future: () =>
-                                                retryBridgeSend(event),
+                                          onTap: () => retryFailedSend(
+                                            context,
+                                            event,
+                                            mayStillGoOut: noAnswer,
                                           ),
-                                          child: Padding(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 4,
-                                            ),
-                                            child: Text(
-                                              'Retry',
-                                              style: TextStyle(
-                                                fontSize: 11,
-                                                fontWeight: FontWeight.bold,
-                                                color: theme.colorScheme.error,
-                                                decoration:
-                                                    TextDecoration.underline,
-                                                decorationColor:
-                                                    theme.colorScheme.error,
-                                              ),
-                                            ),
-                                          ),
+                                          child: const _FailedSendLink('Retry'),
                                         ),
+                                        if (otherNetworksOf(event.room)
+                                            case final others
+                                            when others.isNotEmpty)
+                                          InkWell(
+                                            onTap: () => sendOnOtherNetwork(
+                                              context,
+                                              event,
+                                              others,
+                                            ),
+                                            child: _FailedSendLink(
+                                              others.length == 1
+                                                  ? 'Send on ${others.single.shortNetworkName}'
+                                                  : 'Send on…',
+                                            ),
+                                          ),
                                       ],
                                     BridgeSendStatus(:final state)
-                                        when displayTime ||
-                                            !previousEventSameSender ||
-                                            selected =>
+                                        when state != BridgeSendState.failed &&
+                                            (displayTime ||
+                                                !previousEventSameSender ||
+                                                selected) =>
                                       [
                                         const SizedBox(width: 3),
                                         Tooltip(
@@ -1278,6 +1279,30 @@ class _HoverActions extends StatelessWidget {
               : [Flexible(child: child), bar],
         );
       },
+    );
+  }
+}
+
+/// LJ fork: a small link beside "Not sent".
+class _FailedSendLink extends StatelessWidget {
+  final String label;
+  const _FailedSendLink(this.label);
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.error;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.bold,
+          color: color,
+          decoration: TextDecoration.underline,
+          decorationColor: color,
+        ),
+      ),
     );
   }
 }

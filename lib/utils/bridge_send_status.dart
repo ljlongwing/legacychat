@@ -9,7 +9,11 @@ enum BridgeSendState { sent, delivered, failed }
 class BridgeSendStatus {
   final BridgeSendState state;
   final String? message; // human-readable failure reason
-  const BridgeSendStatus(this.state, [this.message]);
+
+  /// The phone took the text but never said whether it went out, so it still
+  /// may (our texts bridge, mautrix-phonesms).
+  final bool noAnswer;
+  const BridgeSendStatus(this.state, [this.message, this.noAnswer = false]);
 
   /// From one status event's content; null for PENDING/unknown.
   static BridgeSendStatus? fromContent(Map<String, Object?> content) {
@@ -26,10 +30,24 @@ class BridgeSendStatus {
         return BridgeSendStatus(
           BridgeSendState.failed,
           content['message'] as String?,
+          content['reason'] == 'io.github.ljlongwing.phone_no_answer',
         );
     }
     return null;
   }
+}
+
+/// Whether the phone behind this texts chat has stopped sending: the newest
+/// result in [events] (newest first) is a text it never answered for.
+bool phoneNotSending(List<Event> events, DateTime now) {
+  for (final e in events) {
+    if (e.type != bridgeSendStatusType) continue;
+    final status = BridgeSendStatus.fromContent(e.content);
+    if (status == null) continue;
+    return status.noAnswer &&
+        now.difference(e.originServerTs) < const Duration(hours: 1);
+  }
+  return false;
 }
 
 /// The chat's last event says a message of mine failed: not sent from this

@@ -9,6 +9,7 @@ import 'dart:convert';
 import 'package:collection/collection.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat/gif_picker.dart';
+import 'package:fluffychat/utils/always_notify.dart';
 import 'package:fluffychat/utils/chat_reminders.dart';
 import 'package:fluffychat/utils/client_manager.dart';
 import 'package:fluffychat/utils/failed_sends.dart';
@@ -294,7 +295,9 @@ class MatrixState extends State<Matrix> {
       c,
       (roomId) =>
           _lifecycleState == AppLifecycleState.resumed &&
-          activeRoomId == roomId,
+          (c.getRoomById(RoomId(roomId))?.contactRoomIds ?? {roomId}).contains(
+            activeRoomId,
+          ),
     );
     onLogoutSub[name] ??= c.onLoginStateChanged.stream
         .where((state) => state == LoginState.loggedOut)

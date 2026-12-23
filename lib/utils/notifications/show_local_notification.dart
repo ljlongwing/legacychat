@@ -15,6 +15,7 @@ import 'package:fluffychat/utils/notifications/push_helper.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/quiet_hours.dart';
 import 'package:fluffychat/utils/room_hide_extension.dart';
+import 'package:fluffychat/utils/user_present.dart';
 import 'package:fluffychat/widgets/fluffy_chat_app.dart';
 import 'package:fluffychat/widgets/incoming_call_dialog.dart';
 import 'package:flutter/foundation.dart';
@@ -61,10 +62,10 @@ Future<void> showLocalNotification(
   final l10n = L10n.of(context);
   final client = event.room.client;
   final roomId = event.room.id;
-  if (activeRoomId == roomId) {
-    if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
-      return;
-    }
+  // LJ fork: a merged contact's page shows all of its chats.
+  if (event.room.contactRoomIds.contains(activeRoomId) &&
+      userPresent(WidgetsBinding.instance.lifecycleState)) {
+    return;
   }
 
   final title = event.room.getLocalizedDisplayname(MatrixLocals(l10n));

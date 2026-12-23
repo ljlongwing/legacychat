@@ -32,6 +32,15 @@ extension RoomBridgeExtension on Room {
     return null;
   }
 
+  /// LJ fork: a short network name: "Google Messages (SMS)" → "SMS",
+  /// "Facebook Messenger" → "Facebook".
+  String get shortNetworkName {
+    final name = bridgeProtocolName;
+    if (name == null) return 'Chat';
+    final paren = RegExp(r'\(([^)]{1,6})\)').firstMatch(name)?.group(1);
+    return paren ?? name.split(' ').first;
+  }
+
   /// LJ fork: joined + invited members, not counting the bridge bot (bridges
   /// keep their bot in every portal, so it isn't a person in the chat).
   int get peopleCount {

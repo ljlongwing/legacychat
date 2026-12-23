@@ -203,6 +203,7 @@ class PhoneSmsService : Service() {
     override fun onDestroy() {
         running = false
         try { unregisterReceiver(deliveryReceiver) } catch (_: Exception) {}
+        lateReceivers.forEach { stopListening(it) }
         observer?.let { contentResolver.unregisterContentObserver(it) }
         poller?.interrupt()
         worker.looper.quitSafely()
@@ -479,6 +480,7 @@ class PhoneSmsService : Service() {
                             JSONObject().put("ok", false).put("error", e.message ?: e.toString())
                         }
                         result.put("txn_id", item.getString("txn_id"))
+                        if (!result.optBoolean("ok")) result.put("phone_state", phoneState())
                         api("POST", "result", result)
                     }
                 }
@@ -529,16 +531,24 @@ class PhoneSmsService : Service() {
         val pieces = sms.divideMessage(body)
         val action = "io.github.ljlongwing.legacychat.SMS_SENT." + item.getString("txn_id")
         val latch = CountDownLatch(pieces.size)
+        val started = System.currentTimeMillis()
         var error: String? = null
+        var timedOut = false
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(c: Context, i: Intent) {
-                if (resultCode != Activity.RESULT_OK) error = "the phone couldn't send it (error $resultCode)"
-                latch.countDown()
+                val late = synchronized(latch) {
+                    if (resultCode != Activity.RESULT_OK) error = "the phone couldn't send it (error $resultCode)"
+                    latch.countDown()
+                    timedOut && latch.count == 0L
+                }
+                if (late) {
+                    stopListening(this)
+                    worker.post { lateAnswer(item.getString("txn_id"), addresses[0], body, started, error) }
+                }
             }
         }
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(receiver, IntentFilter(action), RECEIVER_NOT_EXPORTED)
         else registerReceiver(receiver, IntentFilter(action))
-        val started = System.currentTimeMillis()
         sending.add(body)
         try {
             val intents = ArrayList((pieces.indices).map {
@@ -555,18 +565,77 @@ class PhoneSmsService : Service() {
                 )
             })
             sms.sendMultipartTextMessage(addresses[0], null, pieces, intents, delivered)
-            if (!latch.await(90, TimeUnit.SECONDS)) error = "no answer from the phone's radio in 90 seconds"
+            if (!latch.await(90, TimeUnit.SECONDS)) synchronized(latch) { timedOut = latch.count > 0 }
         } finally {
-            unregisterReceiver(receiver)
+            if (!timedOut) unregisterReceiver(receiver)
+        }
+        if (timedOut) {
+            // A stuck phone can still send it once it recovers: keep listening,
+            // so it doesn't stay "Not sent" (and get sent twice).
+            // shortcut: forgotten if this service restarts, save the pending sends if that matters.
+            lateReceivers.add(receiver)
+            worker.postDelayed({ if (lateReceivers.contains(receiver)) { stopListening(receiver); sending.remove(body) } }, 24 * 3_600_000L)
+            // The bridge looks for "no answer from".
+            return JSONObject().put("ok", false).put("error", "no answer from the phone's radio in 90 seconds")
         }
         if (error != null) {
             sending.remove(body)
             return JSONObject().put("ok", false).put("error", error)
         }
+        return JSONObject().put("ok", true).put("message_id", saveSent(item.getString("txn_id"), addresses[0], body, started))
+    }
+
+    private val lateReceivers = java.util.concurrent.CopyOnWriteArraySet<BroadcastReceiver>()
+
+    private fun stopListening(r: BroadcastReceiver) {
+        lateReceivers.remove(r)
+        try { unregisterReceiver(r) } catch (_: IllegalArgumentException) {}
+    }
+
+    /** The radio's answer to a text already reported as "no answer". */
+    private fun lateAnswer(txn: String, address: String, body: String, started: Long, error: String?) {
+        val result = JSONObject().put("txn_id", txn).put("ok", error == null)
+        if (error == null) {
+            result.put("message_id", synchronized(sendLock) { saveSent(txn, address, body, started) })
+        } else {
+            sending.remove(body)
+            result.put("error", "$error, ${(System.currentTimeMillis() - started) / 1000} seconds later").put("phone_state", phoneState())
+        }
+        postLate(result, 40)
+    }
+
+    /** Retried for 20 minutes: a phone that just recovered may not have data yet. */
+    private fun postLate(result: JSONObject, tries: Int) {
+        try {
+            api("POST", "result", result)
+        } catch (e: Exception) {
+            fail("late result", e)
+            if (tries > 1) worker.postDelayed({ postLate(result, tries - 1) }, 30_000)
+        }
+    }
+
+    /** What the phone was doing when a text failed, for the bridge's log. */
+    private fun phoneState(): String {
+        fun read(f: () -> Any?): Any? = try { f() } catch (_: Exception) { null }
+        val tm = getSystemService(android.telephony.TelephonyManager::class.java)
+        val cm = getSystemService(android.net.ConnectivityManager::class.java)
+        @Suppress("MissingPermission")
+        return listOf(
+            "airplane" to read { android.provider.Settings.Global.getInt(contentResolver, android.provider.Settings.Global.AIRPLANE_MODE_ON) == 1 },
+            "service" to read { tm.serviceState?.state }, // 0 = in service
+            "voice_net" to read { tm.voiceNetworkType }, // 18 = Wi-Fi calling
+            "signal" to read { if (Build.VERSION.SDK_INT >= 28) tm.signalStrength?.level else null }, // 0-4
+            "wifi" to read { cm.getNetworkCapabilities(cm.activeNetwork)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) },
+            "texting_app" to read { DefaultSms.isDefault(this) },
+        ).joinToString(" ") { "${it.first}=${it.second}" }
+    }
+
+    /** Files a sent text the way the phone would and returns its message id ("" if unknown). */
+    private fun saveSent(txn: String, address: String, body: String, started: Long): String {
         // Android saves sent texts for other apps; the default texting app saves its own.
         android.util.Log.i("DefaultSms", "sent SMS; texting app: ${DefaultSms.isDefault(this)}")
         if (DefaultSms.isDefault(this)) {
-            DefaultSms.saveSms(this, Telephony.Sms.MESSAGE_TYPE_SENT, addresses[0], body, started, started, -1)
+            DefaultSms.saveSms(this, Telephony.Sms.MESSAGE_TYPE_SENT, address, body, started, started, -1)
         }
         // The row Android wrote for it, so the bridge recognizes it later.
         Thread.sleep(500)
@@ -575,11 +644,14 @@ class PhoneSmsService : Service() {
             "${Telephony.Sms.TYPE} = ? AND ${Telephony.Sms.BODY} = ? AND ${Telephony.Sms.DATE} >= ?",
             arrayOf(Telephony.Sms.MESSAGE_TYPE_SENT.toString(), body, (started - 5_000).toString()),
             "${Telephony.Sms._ID} DESC",
-        )?.use { if (it.moveToFirst()) it.getLong(0) else null }
+        )?.use { cur ->
+            // Not a row that belongs to another send of the same words (a retry).
+            generateSequence { if (cur.moveToNext()) cur.getLong(0) else null }.firstOrNull { !sentIds.containsValue("sms:$it") }
+        }
         worker.postDelayed({ sending.remove(body) }, 30_000)
         val id = rowId?.let { "sms:$it" } ?: ""
-        if (id.isNotEmpty()) noteSent(item.getString("txn_id"), id)
-        return JSONObject().put("ok", true).put("message_id", id)
+        if (id.isNotEmpty()) noteSent(txn, id)
+        return id
     }
 
     // --- delivery reports (1:1 SMS) -------------------------------------------

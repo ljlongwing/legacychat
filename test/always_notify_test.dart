@@ -31,7 +31,8 @@ void main() {
         sqfliteFactory: databaseFactoryFfi,
       ),
     );
-    Room room(String id) => Room(id: RoomId(id), client: client);
+    Room room(String id) =>
+        Room(id: RoomId(id), client: client, membership: Membership.join);
     final sms = room('!sms:example.org');
     final slack = room('!slack:example.org');
     final other = room('!other:example.org');
@@ -49,6 +50,7 @@ void main() {
     expect(sms.alwaysNotify, true);
     expect(slack.alwaysNotify, true, reason: 'merged with an always chat');
     expect(other.alwaysNotify, false);
+    expect(client.alwaysNotifyChats, hasLength(1), reason: 'merged = once');
 
     // "Only pinned chats" keeps unpinned chats quiet, except always ones.
     await AppSettings.favoritesOnly.setItem(true);

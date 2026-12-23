@@ -385,8 +385,8 @@ Future<void> performChatAction(
         context: context,
         title: 'Get through Do Not Disturb?',
         message:
-            'Android needs your permission once: turn on LegacyChat in the '
-            'list that opens. Without it, this chat still gets through '
+            'Android needs your permission once: turn on LegacyChat on the '
+            'page that opens. Without it, this chat still gets through '
             'LegacyChat\'s own quiet hours.',
         okLabel: 'Open settings',
         cancelLabel: 'Not now',

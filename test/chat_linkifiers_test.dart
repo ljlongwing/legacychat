@@ -24,6 +24,15 @@ void main() {
   test('an email is an email link, not a web link', () {
     expect(links('mail bob@example.com today'), ['mailto:bob@example.com']);
   });
+  test('dots between words are not a web address', () {
+    for (final text in ['by version....you could look', 'oh....my text....']) {
+      final parts = linkify(text, options: options, linkifiers: chatLinkifiers);
+      expect(parts.whereType<LinkableElement>(), isEmpty);
+      expect(parts.map((e) => e.text).join(), text);
+    }
+    expect(links('look...squareup.com/u/abc'), ['https://squareup.com/u/abc']);
+    expect(links('see site.org/x/../y'), ['https://site.org/x/../y']);
+  });
   test('loose and full web links still work', () {
     expect(links('pay at squareup.com/u/abc'), ['https://squareup.com/u/abc']);
     expect(links('see https://a.example.org/x'), ['https://a.example.org/x']);

@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.provider.Settings
 import androidx.annotation.RequiresApi
 import io.flutter.embedding.engine.FlutterEngine
@@ -31,15 +32,35 @@ object NotifSettings {
                         result.success(if (Build.VERSION.SDK_INT >= 26) chatChannel(nm, call) else null)
                     "dndAccess" -> result.success(nm.isNotificationPolicyAccessGranted)
                     "openDndAccess" -> {
-                        app.startActivity(
-                            Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
-                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                        )
+                        openDndAccess(app)
                         result.success(null)
                     }
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    /**
+     * LegacyChat's own Do Not Disturb access page, or the list of all apps where
+     * a phone doesn't let us open that. Neither the page's action nor the extras
+     * that scroll to and pulse our row are public API, so both may be ignored.
+     */
+    private fun openDndAccess(app: Context) {
+        val page = Intent(
+            "android.settings.NOTIFICATION_POLICY_ACCESS_DETAIL_SETTINGS",
+            Uri.parse("package:${app.packageName}"),
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            app.startActivity(page)
+        } catch (e: RuntimeException) { // no such page, or not allowed
+            val row = Bundle().apply { putString(":settings:fragment_args_key", app.packageName) }
+            app.startActivity(
+                Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
+                    .putExtras(row)
+                    .putExtra(":settings:show_fragment_args", row)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }
     }
 
     private fun openChannel(app: Context, id: String?) {

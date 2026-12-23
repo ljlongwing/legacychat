@@ -12,6 +12,7 @@ import 'package:collection/collection.dart';
 import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/utils/always_notify.dart';
 import 'package:fluffychat/utils/client_manager.dart';
 import 'package:fluffychat/utils/ios_tapback.dart';
 import 'package:fluffychat/utils/matrix_live_kit_calls/matrix_live_kit_call.dart';
@@ -233,7 +234,7 @@ Future<void> _tryPushHelper(
   if (PlatformInfos.isAndroid) await ReadAloud.autoRead(event, l10n);
 
   if (notification.roomId != null &&
-      activeRoomId == notification.roomId &&
+      event.room.contactRoomIds.contains(activeRoomId) &&
       WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
     Logs().v('Room is in foreground. Stop push helper here.');
     return;

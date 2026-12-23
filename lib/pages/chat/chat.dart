@@ -50,6 +50,7 @@ import 'package:fluffychat/utils/snippets.dart';
 import 'package:fluffychat/utils/unknown_senders.dart';
 import 'package:fluffychat/utils/user_idle.dart'
     if (dart.library.js_interop) 'package:fluffychat/utils/web_stubs.dart';
+import 'package:fluffychat/utils/user_present.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_text_input_dialog.dart';
 import 'package:fluffychat/widgets/future_loading_dialog.dart';
@@ -162,7 +163,10 @@ class ChatController extends State<ChatPageWithRoom>
 
   late final String readMarkerEventId;
 
-  RoomId get roomId => widget.room.id;
+  /// LJ fork: set once a merged chat has switched to another of its networks.
+  RoomId? _networkRoomId;
+
+  RoomId get roomId => _networkRoomId ?? widget.room.id;
 
   final AutoScrollController scrollController = AutoScrollController();
 
@@ -473,6 +477,77 @@ class ChatController extends State<ChatPageWithRoom>
         .sorted((a, b) => b.originServerTs.compareTo(a.originServerTs));
   }
 
+  /// The newest incoming message the send network has already followed.
+  DateTime? _followedUntil;
+
+  Event? get _newestIncoming => newestIncoming([
+    ?timeline?.events,
+    for (final t in mergedTimelines) t.events,
+  ], room.client.userID);
+
+  /// LJ fork: replies follow the person to the network they last wrote on.
+  /// Never while a message is being written: it goes where it was started.
+  void _followNetwork() {
+    final followedUntil = _followedUntil;
+    if (followedUntil == null ||
+        timeline?.allowNewEvent != true ||
+        !isMerged ||
+        selectMode ||
+        replyEvent != null ||
+        editEvent != null ||
+        sendController.text.isNotEmpty) {
+      return;
+    }
+    final newest = _newestIncoming;
+    if (newest == null || !newest.originServerTs.isAfter(followedUntil)) return;
+    if (newest.room.id == roomId) {
+      _followedUntil = newest.originServerTs;
+    } else if (newest.room.canSendDefaultMessages) {
+      switchNetwork(newest.room);
+    }
+  }
+
+  /// Sends on [to], one of the merged chats, from now on. The chat stays as
+  /// it is on screen, along with anything typed.
+  void switchNetwork(Room to) {
+    final next = mergedTimelines.firstWhereOrNull((t) => t.room.id == to.id);
+    final current = timeline;
+    if (next == null || current == null) return;
+    if (currentlyTyping) {
+      typingCoolDown?.cancel();
+      typingCoolDown = null;
+      currentlyTyping = false;
+      room.setTyping(false);
+    }
+    final text = sendController.text;
+    _clearDraft();
+    setState(() {
+      _followedUntil = _newestIncoming?.originServerTs ?? DateTime(0);
+      activeThreadId = null;
+      _networkRoomId = to.id;
+      if (current.allowNewEvent) {
+        timeline = next;
+        mergedTimelines = [
+          current,
+          for (final t in mergedTimelines)
+            if (t != next) t,
+        ];
+      } else {
+        // Looking at old messages: that timeline gets no new ones, so reload.
+        for (final t in mergedTimelines) {
+          t.cancelSubscriptions();
+        }
+        mergedTimelines = [];
+        _scrolledUp = false;
+        loadTimelineFuture = _getTimeline();
+      }
+      if (text.isEmpty) _loadDraft();
+      _inputTextIsEmpty = sendController.text.isEmpty;
+    });
+    // Saves the unsent text as the new network's draft.
+    if (text.isNotEmpty && editEvent == null) onInputBarChanged(text);
+  }
+
   Future<void> reloadMergedTimelines() async {
     for (final t in mergedTimelines) {
       t.cancelSubscriptions();
@@ -480,7 +555,10 @@ class ChatController extends State<ChatPageWithRoom>
     mergedTimelines = [];
     final loaded = <Timeline>[];
     for (final other in room.client.mergedWith(room.id)) {
-      final t = await other.getTimeline(onUpdate: updateView);
+      final t = await other.getTimeline(
+        onUpdate: updateView,
+        onInsert: (i) => _insert(i, other.id),
+      );
       t.requestKeys(onlineKeyBackupOnly: false);
       loaded.add(t);
     }
@@ -538,7 +616,9 @@ class ChatController extends State<ChatPageWithRoom>
       prefs.getString('draft_$roomId'),
       prefs.getInt('draft_ts_$roomId') ?? 0,
       // initState: sendingClient (behind `room`) is set later.
-      serverCopiesAllowed() ? widget.room.serverDraft : null,
+      serverCopiesAllowed()
+          ? (_networkRoomId == null ? widget.room : room).serverDraft
+          : null,
     );
     if (draft.isNotEmpty) {
       sendController.text = draft;
@@ -820,8 +900,8 @@ class ChatController extends State<ChatPageWithRoom>
 
   String? animateInEventId;
 
-  Future<void> _insert(int index) async {
-    if (index > 0) return;
+  Future<void> _insert(int index, String insertedIn) async {
+    if (index > 0 || insertedIn != roomId) return;
     final firstEvent = timeline?.events.firstOrNull;
     final eventId = firstEvent?.transactionId ?? firstEvent?.eventId;
     animateInEventId = eventId;
@@ -831,6 +911,7 @@ class ChatController extends State<ChatPageWithRoom>
 
   void updateView() {
     if (!mounted) return;
+    _followNetwork();
     setReadMarker();
     setState(() {});
   }
@@ -876,11 +957,12 @@ class ChatController extends State<ChatPageWithRoom>
     }
     try {
       timeline?.cancelSubscriptions();
+      final id = roomId;
       timeline =
           widget.timeline ??
           await room.getTimeline(
             onUpdate: updateView,
-            onInsert: _insert,
+            onInsert: (i) => _insert(i, id),
             eventContextId: eventContextId,
           );
     } catch (e, s) {
@@ -896,6 +978,7 @@ class ChatController extends State<ChatPageWithRoom>
     timeline!.requestKeys(onlineKeyBackupOnly: false);
     if (room.markedUnread) room.markUnread(false);
     if (mergedTimelines.isEmpty) await reloadMergedTimelines();
+    _followedUntil ??= _newestIncoming?.originServerTs ?? DateTime(0);
     logOpenStep('merged chats loaded (${mergedTimelines.length})');
     _refreshLocalSms();
 
@@ -907,26 +990,10 @@ class ChatController extends State<ChatPageWithRoom>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (!_onScreen(state)) return;
+    if (!userPresent(state)) return;
     if (!mounted) return;
     setReadMarker();
   }
-
-  /// LJ fork: on desktop a window that's visible but not focused (e.g. on the
-  /// other monitor) still counts as read; minimized/tray doesn't. Nobody at
-  /// the computer (no input for 2 min) doesn't either: an unattended laptop
-  /// left on a chat marked 5 AM alerts read (2026-12-13).
-  /// Windows reports no state until the window first gains or loses focus
-  /// (null right after a restart): a chat the user just opened is on screen
-  /// (2026-12-15: read sent ~9 s late, only once focus changed).
-  static bool _onScreen(AppLifecycleState? state) =>
-      (state == AppLifecycleState.resumed ||
-          (PlatformInfos.isDesktop &&
-              (state == AppLifecycleState.inactive || state == null))) &&
-      !_userAway();
-
-  static bool _userAway() =>
-      (systemIdleTime() ?? Duration.zero) > const Duration(minutes: 2);
 
   /// Desktop: catch up on messages that arrived while the user was away,
   /// once they're back at the computer with this chat still open.
@@ -940,10 +1007,10 @@ class ChatController extends State<ChatPageWithRoom>
       _readWhy('skipped, incognito');
       return;
     }
-    // Do not send read markers when app is not in foreground
-    if (!_onScreen(WidgetsBinding.instance.lifecycleState)) {
+    // LJ fork: only a focused window with someone at it counts as read.
+    if (!userPresent(WidgetsBinding.instance.lifecycleState)) {
       _readWhy(
-        'skipped, not on screen (${WidgetsBinding.instance.lifecycleState?.name}, away ${_userAway()})',
+        'skipped, nobody looking (${WidgetsBinding.instance.lifecycleState?.name}, idle ${systemIdleTime()?.inSeconds}s)',
       );
       return;
     }
@@ -2433,6 +2500,7 @@ class ChatController extends State<ChatPageWithRoom>
                       ),
                     ),
                     child: ChatDetails(
+                      key: ValueKey(roomId),
                       roomId: roomId,
                       embeddedCloseButton: IconButton(
                         icon: const Icon(Icons.close),

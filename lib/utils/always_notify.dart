@@ -23,11 +23,24 @@ extension AlwaysNotify on Room {
 
   bool get alwaysNotify => contactRoomIds.any(_always.contains);
 
-  Future<void> setAlwaysNotify(bool on) {
+  Future<void> setAlwaysNotify(bool on) async {
     final rooms = _always;
     on ? rooms.addAll(contactRoomIds) : rooms.removeAll(contactRoomIds);
-    return client.setAccountData(client.userID!, accountDataType, {
-      'rooms': rooms.toList(),
-    });
+    final content = {'rooms': rooms.toList()};
+    await client.setAccountData(client.userID!, accountDataType, content);
+    // Don't wait for the sync: a second change right after this one would
+    // start from the old list and undo it.
+    client.accountData[accountDataType] = BasicEvent(
+      type: accountDataType,
+      content: content,
+    );
   }
+}
+
+extension AlwaysNotifyChats on Client {
+  /// Everyone set to "Always notify", a merged contact once.
+  List<Room> get alwaysNotifyChats => rooms
+      .where((r) => r.membership == Membership.join && r.alwaysNotify)
+      .toList()
+      .collapseMerged();
 }

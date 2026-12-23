@@ -36,7 +36,7 @@ void main() {
     ),
     const SettingsNotifications(): (
       here: ['Notifications on this device', 'Notifications for old messages'],
-      everywhere: ['Add keyword alert', 'All notifications'],
+      everywhere: ['Always notify', 'Add keyword alert', 'All notifications'],
     ),
     const SettingsSecurity(): (
       here: ['Send read receipts', 'Device identity key'],

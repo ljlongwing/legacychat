@@ -11,6 +11,7 @@ import 'package:fluffychat/utils/notifications/background_push.dart';
 import 'package:fluffychat/utils/notifications/push_helper.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/quick_reply_popup.dart';
+import 'package:fluffychat/widgets/always_notify_list.dart';
 import 'package:fluffychat/widgets/layouts/max_width_body.dart';
 import 'package:fluffychat/widgets/network_sounds_dialog.dart';
 import 'package:fluffychat/widgets/settings_section_header.dart';
@@ -212,7 +213,8 @@ class SettingsNotificationsView extends StatelessWidget {
                       setting: AppSettings.autoReadInDnd,
                     ),
                   Divider(color: theme.dividerColor),
-                  const SettingsSectionHeader.allDevices('Keyword alerts'),
+                  const SettingsSectionHeader.allDevices('People and keywords'),
+                  AlwaysNotifyTile(Matrix.of(context).client),
                   ListTile(
                     title: const Text('Add keyword alert'),
                     subtitle: const Text(

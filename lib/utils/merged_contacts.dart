@@ -112,6 +112,28 @@ extension MergedContacts on Client {
       });
 }
 
+/// The other side's newest message across a merged contact's chats, each
+/// newest first. Edits, reactions and bridge notices aren't someone writing.
+Event? newestIncoming(Iterable<List<Event>> chats, String? ownUserId) => chats
+    .map(
+      (events) => events.firstWhereOrNull(
+        (e) =>
+            const {
+              EventTypes.Message,
+              EventTypes.Encrypted,
+              EventTypes.Sticker,
+            }.contains(e.type) &&
+            e.senderId != ownUserId &&
+            e.messageType != MessageTypes.Notice &&
+            e.relationshipType != RelationshipTypes.edit,
+      ),
+    )
+    .nonNulls
+    .fold(
+      null,
+      (a, b) => a == null || b.originServerTs.isAfter(a.originServerTs) ? b : a,
+    );
+
 extension MergedRoomName on Room {
   /// The merged contact's chosen name, else the room's own name.
   String mergedDisplayname(MatrixLocalizations i18n) =>

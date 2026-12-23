@@ -1,4 +1,5 @@
 import 'package:fluffychat/utils/bridge_send_status.dart';
+import 'package:fluffychat/utils/failed_send_actions.dart';
 import 'package:flutter_test/flutter_test.dart';
 // ignore: depend_on_referenced_packages
 import 'package:matrix/matrix.dart';
@@ -31,6 +32,7 @@ void main() {
     })!;
     expect(fail.state, BridgeSendState.failed);
     expect(fail.message, 'No signal');
+    expect(fail.noAnswer, isFalse);
     expect(BridgeSendStatus.fromContent({'status': 'PENDING'}), isNull);
   });
 
@@ -47,6 +49,52 @@ void main() {
 }
 
 void failedPreviewTests() {
+  test('"phone isn\'t sending" shows until a text goes through', () async {
+    final client = Client(
+      'phone_not_sending',
+      database: await MatrixSdkDatabase.init(
+        'test3',
+        database: await databaseFactoryFfi.openDatabase(':memory:'),
+        sqfliteFactory: databaseFactoryFfi,
+      ),
+    );
+    final room = Room(id: RoomId('!r:x'), client: client);
+    final now = DateTime(2026, 12, 22, 17);
+    Event ev(String type, Map<String, Object?> content, int minutesAgo) =>
+        Event(
+          type: type,
+          content: content,
+          eventId: EventId('\$e$minutesAgo'),
+          senderId: UserId('@phonesmsbot:x'),
+          originServerTs: now.subtract(Duration(minutes: minutesAgo)),
+          room: room,
+        );
+    Event silent(int ago) => ev(bridgeSendStatusType, {
+      'status': 'FAIL_RETRIABLE',
+      'reason': 'io.github.ljlongwing.phone_no_answer',
+    }, ago);
+    final sent = ev(bridgeSendStatusType, {'status': 'SUCCESS'}, 2);
+    final incoming = ev(EventTypes.Message, {
+      'msgtype': 'm.text',
+      'body': 'hi',
+    }, 1);
+
+    expect(phoneNotSending([], now), isFalse);
+    expect(phoneNotSending([incoming, silent(5)], now), isTrue);
+    expect(phoneNotSending([sent, silent(5)], now), isFalse);
+    expect(phoneNotSending([silent(90)], now), isFalse, reason: 'old news');
+
+    // A reply sent on another network can't point at the original there.
+    final reply = ev(EventTypes.Message, {
+      'msgtype': 'm.text',
+      'body': 'yes',
+      'm.relates_to': {
+        'm.in_reply_to': {'event_id': '\$x'},
+      },
+    }, 1);
+    expect(contentForOtherChat(reply), {'msgtype': 'm.text', 'body': 'yes'});
+  });
+
   test('chat list marks a failed send', () async {
     final client = Client(
       'failed_preview',

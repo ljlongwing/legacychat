@@ -67,7 +67,7 @@ extension LocalizedActiveFilter on ActiveFilter {
       case ActiveFilter.allChats:
         return L10n.of(context).all;
       case ActiveFilter.messages:
-        return L10n.of(context).messages;
+        return 'Individual';
       case ActiveFilter.unread:
         return L10n.of(context).unread;
       case ActiveFilter.groups:
