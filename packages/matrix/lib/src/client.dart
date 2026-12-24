@@ -23,6 +23,7 @@ import '../msc_extensions/msc_unpublished_custom_refresh_token_lifetime/msc_unpu
 import 'models/timeline_chunk.dart';
 import 'utils/cached_stream_controller.dart';
 import 'utils/client_init_exception.dart';
+import 'utils/copy_map.dart';
 import 'utils/multilock.dart';
 import 'utils/request_and_cache.dart';
 import 'utils/run_in_root.dart';
@@ -97,6 +98,11 @@ class Client extends MatrixApi {
   Set<String> importantStateEvents;
 
   Set<String> roomPreviewLastEvents;
+
+  /// Relationship types for which [Room.lastEvent] counts as redacted once
+  /// the event it relates to is redacted. Applied when the redaction is synced
+  /// and when loading the archive, not to a last event from [Room.refreshLastEvent].
+  Set<String> roomPreviewDependentRelationshipTypes;
 
   /// Maps an event type to rel types fetched via `/relations` in fragmented timelines,
   /// also for the off-chunk parent of a loaded event relating with one of them.
@@ -184,6 +190,9 @@ class Client extends MatrixApi {
   ///     - *some* m.room.member events, where needed
   /// [roomPreviewLastEvents]: The event types that should be used to calculate the last event
   ///     in a room for the room list.
+  /// [roomPreviewDependentRelationshipTypes]: Relationship types for which the last event
+  ///     counts as redacted once the event it relates to is redacted, e.g. a status update
+  ///     of a deleted item.
   /// Set [requestHistoryOnLimitedTimeline] to controll the automatic behaviour if the client
   /// receives a limited timeline flag for a room.
   /// If [mxidLocalPartFallback] is true, then the local part of the mxid will be shown
@@ -216,9 +225,10 @@ class Client extends MatrixApi {
     /// previewEvents are stored with stateKey '' not the actual state key
     /// of your state event
     Set<String>? roomPreviewLastEvents,
+    Set<String>? roomPreviewDependentRelationshipTypes,
     Map<String, Set<String>>? fragmentedTimelineRelations,
-    this.pinUnreadRooms = false,
-    this.pinInvitedRooms = true,
+    bool pinUnreadRooms = false,
+    bool pinInvitedRooms = true,
     @Deprecated('Use [sendTimelineEventTimeout] instead.')
     int? sendMessageTimeoutSeconds,
     this.requestHistoryOnLimitedTimeline = false,
@@ -271,6 +281,8 @@ class Client extends MatrixApi {
            Filter(room: RoomFilter(state: StateFilter(lazyLoadMembers: true))),
        importantStateEvents = importantStateEvents ??= {},
        roomPreviewLastEvents = roomPreviewLastEvents ??= {},
+       roomPreviewDependentRelationshipTypes =
+           roomPreviewDependentRelationshipTypes ?? {},
        fragmentedTimelineRelations =
            <String, Set<String>>{
              ...?fragmentedTimelineRelations?.map(
@@ -285,6 +297,8 @@ class Client extends MatrixApi {
            supportedLoginTypes ?? {AuthenticationTypes.password},
        verificationMethods = verificationMethods ?? <KeyVerificationMethod>{},
        _customRoomSorter = customRoomSorter,
+       _pinUnreadRooms = pinUnreadRooms,
+       _pinInvitedRooms = pinInvitedRooms,
        super(
          httpClient: FixedTimeoutHttpClient(
            httpClient ?? http.Client(),
@@ -1468,6 +1482,16 @@ class Client extends MatrixApi {
                 event.relationshipType != RelationshipTypes.edit &&
                 !_isHistoricalReaction(event),
           );
+          final redaction =
+              roomPreviewDependentRelationshipTypes.contains(
+                last?.relationshipType,
+              )
+              ? timeline.events
+                    .firstWhereOrNull(
+                      (event) => event.eventId == last?.relationshipEventId,
+                    )
+                    ?.redactedBecause
+              : null;
           // ...shown as last edited (events are newest first).
           final edit = last == null
               ? null
@@ -1477,7 +1501,11 @@ class Client extends MatrixApi {
                       e.relationshipEventId == last.eventId &&
                       e.senderId == last.senderId,
                 );
-          room.lastEvent = edit == null ? last : last!.withEditApplied(edit);
+          room.lastEvent = redaction != null
+              ? _redactedPreviewCopy(last!, redaction)
+              : edit == null
+              ? last
+              : last!.withEditApplied(edit);
         });
       }
       final jobs = decryptJobs.iterator;
@@ -2502,6 +2530,8 @@ class Client extends MatrixApi {
   Future<void>? _currentSync;
   Future<void> _retryDelay = Future.value();
 
+  DateTime? _lastDeleteOldFiles;
+
   bool get syncPending => _currentSync != null;
 
   /// Controls the background sync (automatically looping forever if turned on).
@@ -2700,10 +2730,17 @@ class Client extends MatrixApi {
       if (_disposed || _aborted) return;
       _prevBatch = syncResp.nextBatch;
       onSyncStatus.add(SyncStatusUpdate(SyncStatus.cleaningUp));
-      // ignore: unawaited_futures
-      database.deleteOldFiles(
-        DateTime.now().subtract(Duration(days: 30)).millisecondsSinceEpoch,
-      );
+      final lastDeleteOldFiles = _lastDeleteOldFiles;
+      // Listing and stat-ing the whole file cache is too costly for every sync.
+      if (lastDeleteOldFiles == null ||
+          DateTime.now().difference(lastDeleteOldFiles) >
+              const Duration(days: 1)) {
+        _lastDeleteOldFiles = DateTime.now();
+        // ignore: unawaited_futures
+        database.deleteOldFiles(
+          DateTime.now().subtract(Duration(days: 30)).millisecondsSinceEpoch,
+        );
+      }
       await updateUserDeviceKeys();
       if (encryptionEnabled) {
         encryption?.onSync();
@@ -2830,7 +2867,11 @@ class Client extends MatrixApi {
         sync.deviceUnusedFallbackKeyTypes,
       );
     }
-    _sortRooms();
+    // Global account data can change custom sort keys, e.g. m.direct changes
+    // the display name of rooms without a name.
+    if (sync.rooms != null || sync.accountData != null || roomsNeedSort) {
+      _sortRooms();
+    }
     onSync.add(sync);
   }
 
@@ -3077,11 +3118,74 @@ class Client extends MatrixApi {
           eventId: EventId(generateUniqueTransactionId()),
           senderId: userID!,
         );
-        runInRoot(room.refreshLastEvent);
+        runInRoot(() => _refreshLastEvent(room));
       }
 
       await database.storeRoomUpdate(id, syncRoomUpdate, room.lastEvent, this);
     }
+  }
+
+  final _roomsWithRefreshedLastEvent = Set<Room>.identity();
+  var _refreshedLastEventsStoreQueued = false;
+
+  Future<void> _refreshLastEvent(Room room) async {
+    try {
+      if (await room.fetchLastEvent() == null) return;
+    } catch (e, s) {
+      Logs().w('Unable to refresh last event for room ${room.id}', e, s);
+      return;
+    }
+    _roomsWithRefreshedLastEvent.add(room);
+    if (!_refreshedLastEventsStoreQueued) await _storeRefreshedLastEvents();
+  }
+
+  /// Stores the last events refreshed within a short window with one fake sync
+  /// instead of one per room.
+  Future<void> _storeRefreshedLastEvents() async {
+    _refreshedLastEventsStoreQueued = true;
+    // Fixed from the first refresh: a burst gives a few fake syncs, and a steady
+    // trickle of refreshes cannot postpone the store.
+    await Future.delayed(const Duration(milliseconds: 250));
+    if (_disposed) return;
+    try {
+      await database.transaction(() {
+        // Reset when the snapshot is taken, so rooms refreshed while this
+        // waits for the lock join this store.
+        _refreshedLastEventsStoreQueued = false;
+        final rooms = _roomsWithRefreshedLastEvent.toList();
+        _roomsWithRefreshedLastEvent.clear();
+        return storeFetchedLastEvents(rooms);
+      });
+    } catch (e, s) {
+      _refreshedLastEventsStoreQueued = false;
+      Logs().w('Unable to store refreshed last events', e, s);
+    }
+  }
+
+  /// Call inside a transaction, so the checks run after any pending sync and a
+  /// room left or a session cleared since [Room.fetchLastEvent] is skipped.
+  @internal
+  Future<void> storeFetchedLastEvents(Iterable<Room> rooms) async {
+    final roomIds = [
+      for (final room in rooms)
+        if (!_clearing &&
+            !_disposed &&
+            identical(getRoomById(room.id), room) &&
+            room.membership == Membership.join)
+          room.id,
+    ];
+    if (roomIds.isEmpty) return;
+    await handleSync(
+      SyncUpdate(
+        nextBatch: '',
+        rooms: RoomsUpdate(
+          join: {
+            for (final id in roomIds)
+              id: JoinedRoomUpdate(timeline: TimelineUpdate(limited: false)),
+          },
+        ),
+      ),
+    );
   }
 
   Future<void> _handleEphemerals(Room room, List<BasicEvent> events) async {
@@ -3450,19 +3554,28 @@ class Client extends MatrixApi {
           room.lastEvent?.setRedactionEvent(event);
           break;
         }
-        // Is this event redacting the last event which is a edited event.
+        // Is this event redacting the event the last event relates to?
         final relationshipEventId = room.lastEvent?.relationshipEventId;
         if (relationshipEventId != null &&
             relationshipEventId == event.redacts &&
-            event.type == EventTypes.Redaction &&
-            room.lastEvent?.relationshipType == RelationshipTypes.edit) {
-          final originalEvent =
-              await database.getEventById(relationshipEventId, room) ??
-              room.lastEvent;
-          // Manually remove the data as it's already in cache until relogin.
-          originalEvent?.setRedactionEvent(event);
-          room.lastEvent = originalEvent;
-          break;
+            event.type == EventTypes.Redaction) {
+          final relationshipType = room.lastEvent?.relationshipType;
+          // Is this event redacting the last event which is a edited event.
+          if (relationshipType == RelationshipTypes.edit) {
+            final originalEvent =
+                await database.getEventById(relationshipEventId, room) ??
+                room.lastEvent;
+            // Manually remove the data as it's already in cache until relogin.
+            originalEvent?.setRedactionEvent(event);
+            room.lastEvent = originalEvent;
+            break;
+          }
+          if (roomPreviewDependentRelationshipTypes.contains(
+            relationshipType,
+          )) {
+            room.lastEvent = _redactedPreviewCopy(room.lastEvent!, event);
+            break;
+          }
         }
 
         // LJ fork: edits never become the last event. Bridges edit old
@@ -3524,6 +3637,11 @@ class Client extends MatrixApi {
     room.onUpdate.add(room.id);
   }
 
+  /// The last event itself stays unredacted in the timeline, so redact a copy.
+  Event _redactedPreviewCopy(Event lastEvent, Event redaction) =>
+      Event.fromJson(copyMap(lastEvent.toJson()), lastEvent.room)
+        ..setRedactionEvent(redaction);
+
   // Rejecting a MatrixRTC/P2P call produces two timeline events in order:
   // 1. m.call.reject from the callee, which is the user-visible call outcome.
   // 2. com.famedly.call.member from the caller with memberships: [], because the
@@ -3568,11 +3686,27 @@ class Client extends MatrixApi {
 
   bool _sortLock = false;
 
-  /// If `true` then unread rooms are pinned at the top of the room list.
-  bool pinUnreadRooms;
+  /// Set when a sort key changed outside a sync, so the next sync sorts.
+  @internal
+  bool roomsNeedSort = false;
 
   /// If `true` then unread rooms are pinned at the top of the room list.
-  bool pinInvitedRooms;
+  bool get pinUnreadRooms => _pinUnreadRooms;
+  set pinUnreadRooms(bool value) {
+    _pinUnreadRooms = value;
+    roomsNeedSort = true;
+  }
+
+  bool _pinUnreadRooms;
+
+  /// If `true` then invited rooms are pinned at the top of the room list.
+  bool get pinInvitedRooms => _pinInvitedRooms;
+  set pinInvitedRooms(bool value) {
+    _pinInvitedRooms = value;
+    roomsNeedSort = true;
+  }
+
+  bool _pinInvitedRooms;
 
   /// Default sorting method for rooms to be sorted internally.
   /// Rooms are sorted by timestamp of the last m.room.message event or the last
@@ -3605,6 +3739,7 @@ class Client extends MatrixApi {
   void _sortRooms() {
     if (_sortLock || rooms.length < 2) return;
     _sortLock = true;
+    roomsNeedSort = false;
     rooms.sort(_customRoomSorter ?? defaultRoomSorter);
     _sortLock = false;
   }
@@ -4095,9 +4230,8 @@ class Client extends MatrixApi {
   }
 
   /// Sends an encrypted [message] of this [eventType] to these [deviceKeys].
-  /// This request happens partly in the background and partly in the
-  /// foreground. It automatically chunks sending to device keys based on
-  /// activity.
+  /// Devices are sent to in chunks, most recently active first, and the
+  /// returned future completes once all chunks have been sent.
   Future<void> sendToDeviceEncryptedChunked(
     List<DeviceKeys> deviceKeys,
     String eventType,
@@ -4116,40 +4250,15 @@ class Client extends MatrixApi {
     Logs().v('Sending to device chunked... (${deviceKeys.length} devices)');
     // sort so that devices we last received messages from get our message first
     deviceKeys.sort((keyA, keyB) => keyB.lastActive.compareTo(keyA.lastActive));
-    // and now send out in chunks of 20
-    const chunkSize = 20;
-
-    // first we send out all the chunks that we await
-    var i = 0;
-    // we leave this in a for-loop for now, so that we can easily adjust the break condition
-    // based on other things, if we want to hard-`await` more devices in the future
-    for (; i < deviceKeys.length && i <= 0; i += chunkSize) {
+    // and now send out in chunks of 250, like the Rust SDK
+    const chunkSize = 250;
+    for (var i = 0; i < deviceKeys.length; i += chunkSize) {
       Logs().v('Sending chunk $i...');
       final chunk = deviceKeys.sublist(
         i,
         i + chunkSize > deviceKeys.length ? deviceKeys.length : i + chunkSize,
       );
-      // and send
       await sendToDeviceEncrypted(chunk, eventType, message);
-    }
-    // now send out the background chunks
-    if (i < deviceKeys.length) {
-      // ignore: unawaited_futures
-      () async {
-        for (; i < deviceKeys.length; i += chunkSize) {
-          // wait 50ms to not freeze the UI
-          await Future.delayed(Duration(milliseconds: 50));
-          Logs().v('Sending chunk $i...');
-          final chunk = deviceKeys.sublist(
-            i,
-            i + chunkSize > deviceKeys.length
-                ? deviceKeys.length
-                : i + chunkSize,
-          );
-          // and send
-          await sendToDeviceEncrypted(chunk, eventType, message);
-        }
-      }();
     }
   }
 

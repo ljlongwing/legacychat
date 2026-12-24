@@ -54,9 +54,13 @@ abstract class ReactionUsage {
 }
 
 extension CountedReaction on Room {
-  Future<String?> sendCountedReaction(String eventId, String emoji) {
+  Future<String?> sendCountedReaction(
+    String eventId,
+    String emoji, {
+    String? shortcode,
+  }) {
     unawaited(ReactionUsage.count(client, emoji));
-    return sendReaction(EventId(eventId), emoji);
+    return sendReaction(EventId(eventId), emoji, shortcode: shortcode);
   }
 }
 

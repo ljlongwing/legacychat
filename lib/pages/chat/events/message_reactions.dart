@@ -40,6 +40,9 @@ class MessageReactions extends StatelessWidget {
         if (!reactionMap.containsKey(key)) {
           reactionMap[key] = _ReactionEntry(
             key: key,
+            shortcode: e.content.tryGet<String>(
+              'com.beeper.reaction.shortcode',
+            ),
             count: 0,
             reacted: false,
             reactors: [],
@@ -108,7 +111,11 @@ class MessageReactions extends StatelessWidget {
                   );
                 }
               } else {
-                event.room.sendCountedReaction(event.eventId, r.key);
+                event.room.sendCountedReaction(
+                  event.eventId,
+                  r.key,
+                  shortcode: r.shortcode,
+                );
               }
             },
             onLongPress: () async => await _AdaptableReactorsDialog(
@@ -297,6 +304,7 @@ class _ReactionState extends State<_Reaction>
 
 class _ReactionEntry {
   String key;
+  String? shortcode;
   int count;
   DateTime? newest;
   bool reacted;
@@ -304,6 +312,7 @@ class _ReactionEntry {
 
   _ReactionEntry({
     required this.key,
+    this.shortcode,
     required this.count,
     required this.reacted,
     this.reactors,

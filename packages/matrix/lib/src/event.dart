@@ -557,7 +557,9 @@ class Event extends MatrixEvent {
   }
 
   /// Whether the client is allowed to redact this event.
-  bool get canRedact => senderId == room.client.userID || room.canRedact;
+  bool get canRedact =>
+      (senderId == room.client.userID || room.canRedact) &&
+      room.canSendEvent(EventTypes.Redaction);
 
   /// Redacts this event. Throws `ErrorResponse` on error.
   Future<EventId?> redactEvent({
@@ -956,7 +958,7 @@ class Event extends MatrixEvent {
         _rememberPreview(_oversizedPreviewMemory, eventId, e);
         throw e;
       }
-      storeable = storeable && uint8list.lengthInBytes < database.maxFileSize;
+      storeable = storeable && uint8list.lengthInBytes <= database.maxFileSize;
       if (storeable) {
         await database.storeFile(
           mxcUrl,

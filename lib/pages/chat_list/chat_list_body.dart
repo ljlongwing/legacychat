@@ -288,6 +288,8 @@ class ChatListViewBody extends StatelessWidget {
                 if (client.prevBatch != null)
                   SliverSafeArea(
                     top: false,
+                    right: false,
+                    left: false,
                     sliver: SliverList.separated(
                       itemCount: items.length,
                       // LJ fork: thin line between rows (Settings → Appearance).

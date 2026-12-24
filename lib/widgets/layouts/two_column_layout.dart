@@ -48,7 +48,13 @@ class TwoColumnLayout extends StatelessWidget {
                     width:
                         width +
                         (hasNavigationRail ? FluffyThemes.railWidth : 0),
-                    child: mainView,
+                    // AppBar and ListTile apply horizontal SafeArea internally.
+                    child: MediaQuery.removePadding(
+                      context: context,
+                      removeLeft: true,
+                      removeRight: true,
+                      child: mainView,
+                    ),
                   ),
                   MouseRegion(
                     cursor: SystemMouseCursors.resizeColumn,

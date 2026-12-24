@@ -170,6 +170,8 @@ abstract class ClientManager {
         appName: AppSettings.applicationName.value,
         appUserModelId: AppConfig.appId,
         guid: AppConfig.windowsNotificationGuid,
+        // Lets Windows withdraw a notification once it is read elsewhere.
+        groupName: 'messages',
         // Registered with the app ID, so toasts and the taskbar have an icon.
         // Built on every platform; resolvedExecutable throws in a browser.
         iconPath: !PlatformInfos.isWindows

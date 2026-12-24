@@ -63,6 +63,7 @@ extension on FluffyChatTester {
     await tapOn('Organize');
     await tapOn('Add to space');
     await tapOn(find.text(spaceName).last);
+    await wait();
     await tapOn(find.byTooltip(spaceName));
     await waitFor(ChatFlows.groupChatName);
     await longPressOn(ChatFlows.groupChatName);

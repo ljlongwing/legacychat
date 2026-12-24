@@ -399,7 +399,12 @@ class Message extends StatelessWidget {
                                     event,
                                   );
                                   if (emoji == null) return;
-                                  await _toggleReaction(event, timeline, emoji);
+                                  await _toggleReaction(
+                                    event,
+                                    timeline,
+                                    emoji.key,
+                                    shortcode: emoji.shortcode,
+                                  );
                                 },
                                 child: GestureDetector(
                                   onDoubleTap:
@@ -842,7 +847,9 @@ class Message extends StatelessWidget {
                                                     await _toggleReaction(
                                                       event,
                                                       timeline,
-                                                      emoji,
+                                                      emoji.key,
+                                                      shortcode:
+                                                          emoji.shortcode,
                                                     );
                                                   },
                                                 ),
@@ -1061,12 +1068,17 @@ Event? _ownReaction(Event event, Timeline timeline, String emoji) => event
 Future<void> _toggleReaction(
   Event event,
   Timeline timeline,
-  String emoji,
-) async {
+  String emoji, {
+  String? shortcode,
+}) async {
   final mine = _ownReaction(event, timeline, emoji);
   mine != null
       ? await mine.removeReaction()
-      : await event.room.sendCountedReaction(event.eventId, emoji);
+      : await event.room.sendCountedReaction(
+          event.eventId,
+          emoji,
+          shortcode: shortcode,
+        );
 }
 
 /// One emoji on the hover or long-press bar, shaded when you already sent it.
@@ -1097,9 +1109,12 @@ class _QuickReaction extends StatelessWidget {
 }
 
 /// The full emoji and sticker list to react with; null when closed.
-Future<String?> _pickReaction(BuildContext context, Event event) {
+Future<({String key, String? shortcode})?> _pickReaction(
+  BuildContext context,
+  Event event,
+) {
   final theme = Theme.of(context);
-  return showAdaptiveBottomSheet<String>(
+  return showAdaptiveBottomSheet<({String key, String? shortcode})>(
     context: context,
     builder: (context) => Scaffold(
       appBar: AppBar(
@@ -1122,8 +1137,9 @@ Future<String?> _pickReaction(BuildContext context, Event event) {
                 child: TabBarView(
                   children: [
                     EmojiPicker(
-                      onEmojiSelected: (_, emoji) =>
-                          Navigator.of(context).pop(emoji.emoji),
+                      onEmojiSelected: (_, emoji) => Navigator.of(
+                        context,
+                      ).pop((key: emoji.emoji, shortcode: null)),
                       config: Config(
                         locale: Localizations.localeOf(context),
                         emojiViewConfig: const EmojiViewConfig(
@@ -1153,8 +1169,11 @@ Future<String?> _pickReaction(BuildContext context, Event event) {
                     StickerPickerDialog(
                       room: event.room,
                       usage: ImagePackUsage.emoticon,
-                      onSelected: (sticker) =>
-                          Navigator.of(context).pop(sticker.url.toString()),
+                      onSelected: (sticker, shortcode) =>
+                          Navigator.of(context).pop((
+                            key: sticker.url.toString(),
+                            shortcode: ':$shortcode:',
+                          )),
                     ),
                   ],
                 ),

@@ -412,6 +412,10 @@ recovery key somewhere safe.
 ## Windows
 
 - Lives in the tray; closing the window keeps it running (if set).
+- Read a message on your phone or another computer, and its notification disappears here
+  too *(2026.12.31)*.
+- Click a notification after LegacyChat was closed, and it starts again *(2026.12.31)*.
+- **Ctrl+Enter** always sends, even with **Send on Enter** off *(2026.12.31)*.
 - **Ctrl+K** searches, **Alt+Up / Alt+Down** jumps to the next unread chat.
 - Spell check with suggestions (right-click the misspelled word).
 - **Pop out** (⋮ menu in a chat) *(2026.12.16)*: LegacyChat shrinks to a small window with just
