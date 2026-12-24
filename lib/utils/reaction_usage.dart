@@ -53,6 +53,11 @@ abstract class ReactionUsage {
   }
 }
 
+/// Every reaction sent since the app started, by transaction ID: what the
+/// server called it, or null if it failed. Kept once sent, as the button
+/// tapped to remove it can be one frame old.
+final _sends = <String, Future<EventId?>>{};
+
 extension CountedReaction on Room {
   Future<String?> sendCountedReaction(
     String eventId,
@@ -60,7 +65,13 @@ extension CountedReaction on Room {
     String? shortcode,
   }) {
     unawaited(ReactionUsage.count(client, emoji));
-    return sendReaction(EventId(eventId), emoji, shortcode: shortcode);
+    final txid = client.generateUniqueTransactionId();
+    return _sends[txid] = sendReaction(
+      EventId(eventId),
+      emoji,
+      txid: txid,
+      shortcode: shortcode,
+    );
   }
 }
 
@@ -69,13 +80,18 @@ extension RemoveReactionOnce on Event {
 
   /// Removes this own reaction once: a double click otherwise sends a second
   /// removal before the first is back from the server (bridges then report an
-  /// error for it).
+  /// error for it). One still being sent is removed once it has arrived:
+  /// cancelSend only hides it here, and it comes back.
   Future<void> removeReaction() async {
-    if (!_removing.add(eventId)) return;
+    final id = transactionId ?? eventId;
+    if (!_removing.add(id)) return;
     try {
-      status.isSent ? await redactEvent() : await cancelSend();
+      final sentId = status.isSent
+          ? eventId
+          : await _sends[id]?.catchError((_) => null);
+      sentId != null ? await room.redactEvent(sentId) : await cancelSend();
     } catch (_) {
-      _removing.remove(eventId);
+      _removing.remove(id);
       rethrow;
     }
   }

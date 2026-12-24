@@ -273,6 +273,8 @@ class FolderRow extends StatelessWidget {
       }
     }
 
+    await room.postLoad(); // which actions the bridge offers
+    if (!context.mounted) return;
     final action = await showModalActionPopup<Object>(
       context: context,
       title: room.getLocalizedDisplayname(),

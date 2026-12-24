@@ -71,6 +71,6 @@ Future<void> sendOnOtherNetwork(
   if (to == null || !context.mounted) return;
   await showFutureLoadingDialog(
     context: context,
-    future: () => to.sendEvent(contentForOtherChat(event)),
+    future: () => to.sendCopy(contentForOtherChat(event)),
   );
 }

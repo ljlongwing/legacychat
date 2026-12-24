@@ -56,6 +56,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
     }
 
+    await tester.runAsync(room.postLoad); // as opening the chat does
+
     final context = tester.element(find.byType(ChatSettingsPopupMenu));
     Set<ChatContextAction> values(List<PopupMenuEntry<ChatContextAction>> l) =>
         {for (final e in l) (e as PopupMenuItem<ChatContextAction>).value!};

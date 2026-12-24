@@ -35,6 +35,27 @@ extension BridgeChatActions on Room {
     return level is int && level < 1;
   }
 
+  /// Sends the [content] of an existing message here (retry, forward, another
+  /// network), its caption as a text of its own where the bridge refuses one.
+  Future<void> sendCopy(Map<String, Object?> content) async {
+    await postLoad();
+    final copy = Map<String, dynamic>.from(content);
+    final caption = copy['body'], filename = copy['filename'];
+    if (caption is! String ||
+        filename is! String ||
+        caption == filename ||
+        !rejectsCaption('${copy['msgtype']}')) {
+      await sendEvent(copy);
+      return;
+    }
+    copy
+      ..['body'] = filename
+      ..remove('format')
+      ..remove('formatted_body');
+    await sendEvent(copy);
+    await sendTextEvent(caption, parseCommands: false);
+  }
+
   /// Whether this app blocked the chat (the bridge doesn't report it).
   bool get blockedHere =>
       roomAccountData[_blockedKey]?.content['blocked'] == true;
@@ -118,5 +139,5 @@ Future<void> retryBridgeSend(Event event) async {
       if (e.status != 404) rethrow;
     }
   }
-  await room.sendEvent(Map<String, dynamic>.from(event.content));
+  await room.sendCopy(event.content);
 }

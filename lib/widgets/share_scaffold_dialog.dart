@@ -7,6 +7,7 @@ import 'package:cross_file/cross_file.dart';
 import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/utils/bridge_chat_actions.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:fluffychat/widgets/avatar.dart';
@@ -77,7 +78,7 @@ class _ShareScaffoldDialogState extends State<ShareScaffoldDialog> {
           for (final item in widget.items) {
             if (item is TextShareItem) await room.sendTextEvent(item.value);
             if (item is ContentShareItem) {
-              await room.sendEvent(item.value.copy());
+              await room.sendCopy(item.value);
             }
           }
         }

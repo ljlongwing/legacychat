@@ -365,6 +365,10 @@ Future<ChatContextAction?> openChatSubmenu(
   RelativeRect position, {
   String? activeTag,
 }) async {
+  if (picked == ChatContextAction.removeMenu) {
+    await room.postLoad(); // which actions the bridge offers
+    if (!context.mounted) return null;
+  }
   final items = chatSubmenuItems(context, room, picked, activeTag: activeTag);
   if (items == null) return picked;
   return showMenu(context: context, position: position, items: items);

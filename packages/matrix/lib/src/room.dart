@@ -132,12 +132,15 @@ class Room {
       return;
     }
     final allStates = await client.database
-        .getUnimportantRoomEventStatesForRoom(
-          client.importantStateEvents.toList(),
-          this,
-        );
+        .getUnimportantRoomEventStatesForRoom(const [], this);
 
     for (final state in allStates) {
+      // LJ fork: a type made important in an update still has its older copies
+      // stored here. Use them, unless a newer one is already loaded.
+      if (client.importantStateEvents.contains(state.type) &&
+          (_states[state.type]?.containsKey(state.stateKey) ?? false)) {
+        continue;
+      }
       setState(state);
     }
     _partial = false;

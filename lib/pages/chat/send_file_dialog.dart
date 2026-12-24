@@ -105,6 +105,7 @@ class SendFileDialogState extends State<SendFileDialog> {
     }
     String? splitCaption;
     try {
+      await widget.room.postLoad(); // for rejectsCaption
       if (!widget.room.otherPartyCanReceiveMessages) {
         throw OtherPartyCanNotReceiveMessages();
       }
