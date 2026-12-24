@@ -1,19 +1,32 @@
 import 'package:fluffychat/utils/read_aloud.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:matrix/matrix.dart';
 
 void main() {
   test('web addresses are read as the website only', () {
     expect(
       ReadAloud.speakableLinks('https://www.facebook.com/share/r/1EKjPxa6XL/'),
-      'link to facebook.com',
+      'link to facebook dot com',
     );
     expect(
       ReadAloud.speakableLinks(
         'look www.youtube.com/watch?v=x and http://a.b.org.',
       ),
-      'look link to youtube.com and link to a.b.org.',
+      'look link to youtube dot com and link to a dot b dot org.',
     );
     expect(ReadAloud.speakableLinks('no links here'), 'no links here');
+  });
+
+  test("a picture's icon is not read, typed emoji are", () {
+    String say(String type, String body) => ReadAloud.withoutIcon(type, body);
+    expect(
+      say(MessageTypes.Image, '🖼️ Person at Front door'),
+      'Person at Front door',
+    );
+    expect(say(MessageTypes.Image, '🖼️ ❤️ you'), '❤️ you');
+    expect(say(MessageTypes.File, '📁 Bob sent a file'), 'Bob sent a file');
+    expect(say(MessageTypes.Image, '2 cats'), '2 cats');
+    expect(say(MessageTypes.Text, '❤️ you'), '❤️ you');
   });
 
   test('Pronounce as is also used inside the message', () {

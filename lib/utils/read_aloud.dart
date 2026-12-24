@@ -82,11 +82,14 @@ abstract class ReadAloud {
       TimeOfDay.fromDateTime(e.originServerTs).format(context),
       speakableLinks(
         sayName(
-          shown.calcLocalizedBody(
-            MatrixLocals(l10n),
-            hideReply: true,
-            plaintextBody: true,
-            removeMarkdown: true,
+          withoutIcon(
+            shown.messageType,
+            shown.calcLocalizedBody(
+              MatrixLocals(l10n),
+              hideReply: true,
+              plaintextBody: true,
+              removeMarkdown: true,
+            ),
           ),
           display,
           name ?? display,
@@ -96,19 +99,36 @@ abstract class ReadAloud {
     ].join(', ');
   }
 
+  /// Drops the icon the app puts before pictures and files, which would be
+  /// read as "framed picture". Emoji people typed stay.
+  static String withoutIcon(String messageType, String body) =>
+      const {
+        MessageTypes.Image,
+        MessageTypes.Video,
+        MessageTypes.Audio,
+        MessageTypes.File,
+        MessageTypes.Sticker,
+      }.contains(messageType)
+      ? body.replaceFirst(
+          RegExp(r'^\p{Extended_Pictographic}\uFE0F?\s*', unicode: true),
+          '',
+        )
+      : body;
+
   static final _url = RegExp(
     r'\b(?:https?://|www\.)[^\s<>"]*[^\s<>".,!?;:)\]]',
     caseSensitive: false,
   );
 
-  /// Web addresses become "link to facebook.com": nobody wants the path spelled out.
+  /// Web addresses become "link to facebook dot com" (voices skip a bare dot):
+  /// nobody wants the path spelled out.
   static String speakableLinks(String text) => text.replaceAllMapped(_url, (m) {
     final raw = m[0]!;
     final host = Uri.tryParse(
       raw.toLowerCase().startsWith('www.') ? 'https://$raw' : raw,
     )?.host;
     if (host == null || host.isEmpty) return 'a link';
-    return 'link to ${host.replaceFirst(RegExp(r'^www\.'), '')}';
+    return 'link to ${host.replaceFirst(RegExp(r'^www\.'), '').replaceAll('.', ' dot ')}';
   });
 
   /// Speaks [texts] with a "Stop" snackbar; returns when done or stopped.
@@ -280,12 +300,15 @@ abstract class ReadAloud {
         : '$sender in ${event.room.getLocalizedDisplayname(MatrixLocals(l10n))}';
     final body = speakableLinks(
       sayName(
-        event.calcLocalizedBody(
-          MatrixLocals(l10n),
-          plaintextBody: true,
-          hideReply: true,
-          hideEdit: true,
-          removeMarkdown: true,
+        withoutIcon(
+          event.messageType,
+          event.calcLocalizedBody(
+            MatrixLocals(l10n),
+            plaintextBody: true,
+            hideReply: true,
+            hideEdit: true,
+            removeMarkdown: true,
+          ),
         ),
         event.senderFromMemoryOrFallback.calcDisplayname(),
         sender,

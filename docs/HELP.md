@@ -288,7 +288,10 @@ straight from the phone. Their notifications clear once you read the chat
     contact, tap the arrow next to the name).
     Reactions and "sent a picture" use it too, and don't repeat a name that was just
     said *(2026.12.29)*.
-  - Web links are read as just the website ("link to facebook.com") *(2026.12.24)*.
+  - Web links are read as just the website ("link to facebook dot com") *(2026.12.24)*,
+    with the dots said out loud *(2026.12.30)*.
+  - Pictures and files with a caption are read as just the caption, without the icon's
+    name ("framed picture") *(2026.12.30)*.
   - **Stop reading** *(2026.12.29)*, on the message's notification, silences it and anything
     waiting behind it. Opening that chat, tapping **Mark as read** or dismissing the
     notification (on your watch too) stops that chat only.
@@ -377,10 +380,11 @@ Each group of settings says where it applies *(2026.12.26)*:
   - **Private message search** *(2026.12.3)*: your devices build a search index; the server only
     stores scrambled tokens and can't read your messages.
 - *This device*, sync and privacy:
-  - **Stay up to date in the background** (phones, on by default) *(2026.12.18)*: keeps syncing
-    while LegacyChat is in the background, so the chat list is current the moment you
-    open it. Turn it off to save a little battery and data; opening then takes a
-    second to catch up.
+  - **Stay up to date in the background** (phones, on by default) *(2026.12.18)*: the chat
+    list is current the moment you open it. Android only lets LegacyChat update when a
+    notification comes in, so that's when it catches up *(2026.12.30)*; muted chats and
+    messages you sent from another device can still take a second. Turn it off to save a
+    little battery and data.
   - **Offline texts** (Android)
   - **Keep drafts, saved text and notes on the server** *(2026.12.1)*: they sync between devices,
     but are stored unencrypted.

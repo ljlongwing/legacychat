@@ -18,6 +18,7 @@ import 'package:fluffychat/utils/ios_tapback.dart';
 import 'package:fluffychat/utils/matrix_live_kit_calls/matrix_live_kit_call.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/network_sounds.dart';
+import 'package:fluffychat/utils/notifications/background_catch_up.dart';
 import 'package:fluffychat/utils/notifications/call_kit_params.dart';
 import 'package:fluffychat/utils/notifications/cancel_notifications_on_sync.dart';
 import 'package:fluffychat/utils/notifications/notification_avatar_extension.dart';
@@ -52,6 +53,7 @@ Future<void> pushHelper(
   String? activeRoomId,
   required FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin,
 }) async {
+  if (clients != null) unawaited(catchUpInBackground(clients));
   l10n ??= await lookupL10n(PlatformDispatcher.instance.locale);
 
   try {
