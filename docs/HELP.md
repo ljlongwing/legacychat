@@ -384,7 +384,8 @@ Each group of settings says where it applies *(2026.12.26)*:
     list is current the moment you open it. Android only lets LegacyChat update when a
     notification comes in, so that's when it catches up *(2026.12.30)*; muted chats and
     messages you sent from another device can still take a second. Turn it off to save a
-    little battery and data.
+    little battery and data. On Android 13 and newer, LegacyChat's card in recent apps is
+    blank, so you never see an old chat list on opening *(2026.12.31)*.
   - **Offline texts** (Android)
   - **Keep drafts, saved text and notes on the server** *(2026.12.1)*: they sync between devices,
     but are stored unencrypted.

@@ -525,13 +525,41 @@ class Client extends MatrixApi {
     return null;
   }
 
-  Map<String, List<String>> get directChats =>
-      (_accountData['m.direct']?.content ?? {}).map(
-        (userId, list) => MapEntry(
-          userId,
-          (list is! List) ? [] : list.whereType<String>().toList(),
-        ),
-      );
+  Map<String, List<String>> get directChats {
+    _indexDirectChats();
+    return _directChats;
+  }
+
+  /// LJ fork: the user each direct chat is with, by room id.
+  @internal
+  Map<String, String> get directChatUsers {
+    _indexDirectChats();
+    return _directChatUsers;
+  }
+
+  // LJ fork: the chat list asks this several times per chat, so building it
+  // each time froze the app for a moment with 1000 chats. An update always
+  // brings a new event, never changes the old one.
+  BasicEvent? _directChatsEvent;
+  Map<String, List<String>> _directChats = const {};
+  Map<String, String> _directChatUsers = const {};
+
+  void _indexDirectChats() {
+    final event = _accountData['m.direct'];
+    if (identical(event, _directChatsEvent)) return;
+    _directChatsEvent = event;
+    _directChats = {
+      for (final MapEntry(key: userId, value: list)
+          in (event?.content ?? const <String, Object?>{}).entries)
+        userId: list is List ? list.whereType<String>().toList() : [],
+    };
+    _directChatUsers = {};
+    for (final MapEntry(key: userId, value: roomIds) in _directChats.entries) {
+      for (final roomId in roomIds) {
+        _directChatUsers.putIfAbsent(roomId, () => userId);
+      }
+    }
+  }
 
   /// Returns the first room ID from the store (the room with the latest event)
   /// which is a private chat with the user [userId].

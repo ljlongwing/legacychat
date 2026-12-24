@@ -10,6 +10,7 @@ import io.flutter.plugin.common.MethodChannel
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.speech.RecognizerIntent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -39,6 +40,9 @@ class MainActivity : FlutterFragmentActivity() {
     // once that animation ends (seen 2026-12-13: hide(ime()) right after resume).
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Android shows its picture from when you left for up to a second on opening: an old
+        // chat list, without the messages that came in since. Also blanks the recent apps card.
+        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
         // Engine is shared across activities; the newest activity owns the handler.
         MethodChannel(provideEngine(applicationContext).dartExecutor.binaryMessenger,
             "io.github.ljlongwing.legacychat/dictate").setMethodCallHandler { call, result ->

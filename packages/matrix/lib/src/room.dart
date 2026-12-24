@@ -394,9 +394,7 @@ class Room {
       }
     }
 
-    final mxId = client.directChats.entries
-        .firstWhereOrNull((e) => e.value.contains(id))
-        ?.key;
+    final mxId = client.directChatUsers[id];
     if (mxId?.isValidMatrixIdStrict() == true) {
       return _cachedDirectChatMatrixId = UserId(mxId!);
     }
@@ -1899,7 +1897,6 @@ class Room {
           ),
         ),
       );
-
 
   Future<TimelineChunk?> getEventContext(EventId eventId) async {
     final resp = await client.getEventContext(

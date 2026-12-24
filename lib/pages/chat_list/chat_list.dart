@@ -215,20 +215,23 @@ class ChatListController extends State<ChatList>
     }
   }
 
-  List<Room> get filteredRooms => Matrix.of(context).client.rooms
-      .where(
-        // LJ fork: searching covers the inbox and Archived (not Blocked).
-        isSearchMode && searchController.text.trim().isNotEmpty
-            ? (room) => !room.isSpace && !room.isBlocked
-            : getRoomFilterByActiveFilter(activeFilter),
-      )
-      // LJ fork: bridges make a chat for every conversation on the network,
-      // even ones with no history they can show (e.g. Messenger encrypted
-      // chats after a PIN reset). Hide those until a message arrives.
-      .where((room) => !_isEmptyBridgedChat(room))
-      .where(isInActiveNetwork)
-      .toList()
-      .collapseMerged();
+  List<Room> get filteredRooms {
+    final networkChats = _networkSpaceChats; // once, not for every chat
+    return Matrix.of(context).client.rooms
+        .where(
+          // LJ fork: searching covers the inbox and Archived (not Blocked).
+          isSearchMode && searchController.text.trim().isNotEmpty
+              ? (room) => !room.isSpace && !room.isBlocked
+              : getRoomFilterByActiveFilter(activeFilter),
+        )
+        // LJ fork: bridges make a chat for every conversation on the network,
+        // even ones with no history they can show (e.g. Messenger encrypted
+        // chats after a PIN reset). Hide those until a message arrives.
+        .where((room) => !_isEmptyBridgedChat(room))
+        .where((room) => networkChats?.contains(room.id) ?? true)
+        .toList()
+        .collapseMerged();
+  }
 
   /// LJ fork: a network's space (made by its bridge bot, e.g. "Texts") shows
   /// as the normal chat list cut down to its chats: newest first, all of
