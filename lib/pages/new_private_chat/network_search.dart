@@ -18,6 +18,47 @@ class ChatNetwork {
   List<Map<String, dynamic>>? _contacts;
   bool _noContacts = false;
   bool _noSearch = false;
+  Future<String?>? _groupType;
+
+  /// The kind of group this network can create from a list of people, or
+  /// null if it can't (or needs more than that, like a name).
+  Future<String?> groupType() => _groupType ??= () async {
+    try {
+      final types =
+          (await api.get('capabilities'))['group_creation'] as Map? ?? const {};
+      return pickGroupType(types.cast<String, dynamic>());
+    } catch (_) {
+      return null; // older bridge or add-on: no groups from here
+    }
+  }();
+
+  static String? pickGroupType(Map<String, dynamic> types) {
+    bool needsOnlyPeople(dynamic spec) =>
+        spec is Map &&
+        !const [
+          'name',
+          'username',
+          'avatar',
+          'topic',
+          'parent',
+        ].any((field) => spec[field] is Map && spec[field]['required'] == true);
+    if (needsOnlyPeople(types['group'])) return 'group';
+    return types.keys.where((t) => needsOnlyPeople(types[t])).firstOrNull;
+  }
+
+  /// A group chat with [people], who must all be hits on this network; waits
+  /// until it has synced so it can be opened.
+  Future<String> createGroup(Client client, List<NetworkHit> people) async {
+    final type = await groupType();
+    if (type == null) throw Exception("$label can't start a group from here");
+    final r = await api.post('create_group/$type', {
+      'participants': [for (final p in people) await p.participantId()],
+    }, const Duration(seconds: 60));
+    final roomId = r['mxid'] as String?;
+    if (roomId == null) throw Exception('$label made no group');
+    await waitForRoom(client, roomId);
+    return roomId;
+  }
 
   /// Bridges with a signed-in account, by display name.
   static Future<List<ChatNetwork>> load(Client client) async {
@@ -108,6 +149,9 @@ class NetworkHit {
   final Uri? avatar;
   final String? dmRoomId;
 
+  /// The network's own ID for this person; unknown for a typed number.
+  final String? userId;
+
   NetworkHit(
     this.network, {
     required this.name,
@@ -115,7 +159,17 @@ class NetworkHit {
     required this.id,
     this.avatar,
     this.dmRoomId,
+    this.userId,
   });
+
+  /// What a group is created with: the network's ID, looked up for a typed
+  /// number.
+  Future<String> participantId() async =>
+      userId ??
+      (await network.api.get(
+            'resolve_identifier/${Uri.encodeComponent(id)}',
+          ))['id']
+          as String;
 
   factory NetworkHit.fromJson(ChatNetwork n, Map<String, dynamic> c) {
     final ids = (c['identifiers'] as List? ?? const []).map((i) => '$i');
@@ -129,6 +183,7 @@ class NetworkHit {
       id: shown.firstOrNull ?? '${c['id']}',
       avatar: Uri.tryParse(c['avatar_url'] as String? ?? ''),
       dmRoomId: c['dm_room_mxid'] as String?,
+      userId: c['id'] as String?,
     );
   }
 
@@ -145,13 +200,16 @@ class NetworkHit {
       roomId = r['dm_room_mxid'] as String?;
       if (roomId == null) throw Exception('${network.label} found no chat');
     }
-    if (client.getRoomById(RoomId(roomId)) == null) {
-      await client
-          .waitForRoomInSync(RoomId(roomId), join: true)
-          .timeout(const Duration(seconds: 30));
-    }
+    await waitForRoom(client, roomId);
     return roomId;
   }
+}
+
+Future<void> waitForRoom(Client client, String roomId) async {
+  if (client.getRoomById(RoomId(roomId)) != null) return;
+  await client
+      .waitForRoomInSync(RoomId(roomId), join: true)
+      .timeout(const Duration(seconds: 30));
 }
 
 /// Bridge ghosts ("@whatsapp_123…") in the Matrix user directory: they are

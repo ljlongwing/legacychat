@@ -37,7 +37,7 @@ func parseBridges(s string) map[string]*url.URL {
 
 // Only the login-related calls, the LJ gmessages fork's v3/lj/ chat actions
 // (mute, mark unread, resend, blocked list) and the new-chat lookups
-// (contacts, search, resolve, create_dm); the rest (backfill…) stays private. The bridge still checks the caller's
+// (contacts, search, resolve, create_dm, create_group); the rest (backfill…) stays private. The bridge still checks the caller's
 // own Matrix token and that the chat is theirs.
 func bridgePathAllowed(p string) bool {
 	return p == "v3/whoami" || strings.HasPrefix(p, "v3/login/") || strings.HasPrefix(p, "v3/logout/") ||
@@ -46,7 +46,9 @@ func bridgePathAllowed(p string) bool {
 		strings.HasPrefix(p, "v3/phone/") ||
 		// New chat: find people on the network and start a DM with them.
 		p == "v3/contacts" || p == "v3/search_users" ||
-		strings.HasPrefix(p, "v3/resolve_identifier/") || strings.HasPrefix(p, "v3/create_dm/")
+		strings.HasPrefix(p, "v3/resolve_identifier/") || strings.HasPrefix(p, "v3/create_dm/") ||
+		// New group chat: which kinds of group the network has, and making one.
+		p == "v3/capabilities" || strings.HasPrefix(p, "v3/create_group/")
 }
 
 func (a *app) bridgeRoutes(mux *http.ServeMux, c *authCache) bool {

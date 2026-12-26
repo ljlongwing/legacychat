@@ -24,7 +24,7 @@ class BridgeApi {
 
   Future<Map<String, dynamic>> post(
     String path, [
-    Map<String, String>? body,
+    Map<String, Object?>? body,
     Duration timeout = const Duration(seconds: 45),
   ]) => _send(client, 'POST', '/_lj/bridge/$name/v3/$path', body, timeout);
 
