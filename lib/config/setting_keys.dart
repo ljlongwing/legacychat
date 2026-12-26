@@ -156,6 +156,10 @@ enum AppSettings<T> {
   benchmarksInLogs<bool>('chat.fluffy.benchmarks_in_logs', false),
   autoSendErrorReports<bool?>('chat.fluffy.auto_send_eror_reports', null),
   knownErrorHashes<List<String>>('chat.fluffy.known_crash_hashes', []),
+  // App lock is on, so nothing outside the app shows who wrote or what. Also
+  // read by LocalSms.kt; the PIN itself is in secure storage.
+  appLockOn<bool>('io.github.ljlongwing.app_lock_on', false),
+  recentSearches<List<String>>('io.github.ljlongwing.recent_searches', []),
   checkForUpdates<bool>('chat.fluffy.check_for_updates', true),
   lastUpdateCheckDate<String>('chat.fluffy.last_update_check_date', ''),
   fallbackLiveKitInstance<String>('chat.fluffy.fallback_live_kit_instance', ''),

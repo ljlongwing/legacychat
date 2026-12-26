@@ -5,11 +5,13 @@
 
 import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/widgets/adaptive_dialogs/show_modal_action_popup.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_text_input_dialog.dart';
 import 'package:fluffychat/widgets/app_lock.dart';
 import 'package:fluffychat/widgets/future_loading_dialog.dart';
 import 'package:fluffychat/widgets/matrix.dart';
+import 'package:fluffychat/widgets/pattern_pad.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
@@ -78,6 +80,32 @@ class SettingsSecurityController extends State<SettingsSecurity> {
     final l10n = L10n.of(context);
     if (AppLock.of(context).isActive) {
       AppLock.of(context).showLockScreen();
+    }
+    final usePattern = await showModalActionPopup<bool>(
+      context: context,
+      useRootNavigator: false,
+      title: 'Unlock LegacyChat with',
+      cancelLabel: l10n.cancel,
+      actions: [
+        AdaptiveModalAction(
+          value: false,
+          label: '6-digit PIN',
+          icon: const Icon(Icons.pin_outlined),
+        ),
+        AdaptiveModalAction(
+          value: true,
+          label: 'Pattern',
+          icon: const Icon(Icons.pattern_outlined),
+        ),
+      ],
+    );
+    if (usePattern == null || !mounted) return;
+    if (usePattern) {
+      final pattern = await showNewPatternDialog(context);
+      if (pattern == null || !mounted) return;
+      await AppLock.of(context).changePincode('p$pattern');
+      if (mounted) setState(() {});
+      return;
     }
     final newLock = await showTextInputDialog(
       useRootNavigator: false,

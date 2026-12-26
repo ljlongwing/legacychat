@@ -166,15 +166,18 @@ class _MessageSearchResultsState extends State<MessageSearchResults> {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
-                onTap: () => context.go(
-                  Uri(
-                    path: '/rooms/${hit.roomId}',
-                    queryParameters: {
-                      'event': hit.eventId,
-                      'highlight': controller.searchController.text.trim(),
-                    },
-                  ).toString(),
-                ),
+                onTap: () {
+                  controller.saveSearch();
+                  context.go(
+                    Uri(
+                      path: '/rooms/${hit.roomId}',
+                      queryParameters: {
+                        'event': hit.eventId,
+                        'highlight': controller.searchController.text.trim(),
+                      },
+                    ).toString(),
+                  );
+                },
               );
             },
           ),

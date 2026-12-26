@@ -9,6 +9,7 @@ import 'dart:convert';
 import 'package:collection/collection.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat/gif_picker.dart';
+import 'package:fluffychat/pages/chat_list/recent_searches.dart';
 import 'package:fluffychat/utils/always_notify.dart';
 import 'package:fluffychat/utils/chat_reminders.dart';
 import 'package:fluffychat/utils/client_manager.dart';
@@ -309,6 +310,7 @@ class MatrixState extends State<Matrix> {
           widget.clients.remove(c);
           ClientManager.removeClientNameFromStore(c.clientName, store);
           InitWithRestoreExtension.deleteSessionBackup(name);
+          RecentSearches.clear();
 
           if (loggedInWithMultipleClients) {
             final snackbarContext =

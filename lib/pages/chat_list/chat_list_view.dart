@@ -24,17 +24,18 @@ class ChatListView extends StatelessWidget {
         !FluffyThemes.isColumnMode(context) &&
         AppSettings.displayNavigationRail.value;
     return PopScope(
-      canPop: !controller.isSearchMode && controller.activeSpaceId == null,
+      canPop:
+          !controller.isSearchMode &&
+          !controller.showRecentSearches &&
+          controller.activeSpaceId == null,
       onPopInvokedWithResult: (pop, _) {
         if (pop) return;
         if (controller.activeSpaceId != null) {
           controller.clearActiveSpace();
           return;
         }
-        if (controller.isSearchMode) {
-          controller.cancelSearch();
-          return;
-        }
+        // Also when the recent searches were just cleared: this lets Back work again.
+        controller.cancelSearch();
       },
       child: Row(
         children: [

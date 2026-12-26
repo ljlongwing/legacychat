@@ -298,7 +298,10 @@ class LocalSmsReceiver : BroadcastReceiver() {
             org.json.JSONObject(prefs.getString("flutter.io.github.ljlongwing.sms_names", "{}")!!)
                 .optString(number.filter { it.isDigit() }.takeLast(10), number)
         } catch (e: Exception) { number }
-        val title = if (group && number.isNotEmpty()) "$name (group)" else name
+        // App lock on: no names or text outside the app.
+        val hide = prefs.getBoolean("flutter.io.github.ljlongwing.app_lock_on", false)
+        val title = if (hide) "New text message" else if (group && number.isNotEmpty()) "$name (group)" else name
+        val text = if (hide) "Open LegacyChat to read it" else body
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         nm.createNotificationChannel(
             NotificationChannel("offline_sms", "Offline texts", NotificationManager.IMPORTANCE_HIGH)
@@ -315,8 +318,8 @@ class LocalSmsReceiver : BroadcastReceiver() {
             NotificationCompat.Builder(context, "offline_sms")
                 .setSmallIcon(R.drawable.notifications_icon)
                 .setContentTitle(title)
-                .setContentText(body)
-                .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+                .setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
                 .setContentIntent(open)
                 .setAutoCancel(true)
                 .build(),

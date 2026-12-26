@@ -82,7 +82,9 @@ class SettingsSecurityView extends StatelessWidget {
                     Divider(color: theme.dividerColor),
                     SettingsSectionHeader.thisDevice(
                       L10n.of(context).appLock,
-                      subtitle: L10n.of(context).appLockDescription,
+                      subtitle:
+                          'Opening the app takes a PIN, pattern or fingerprint. '
+                          "Notifications don't show who wrote, or what.",
                     ),
                     SwitchListTile.adaptive(
                       value: AppLock.of(context).isActive,
@@ -105,7 +107,7 @@ class SettingsSecurityView extends StatelessWidget {
                       ),
                       ListTile(
                         trailing: const Icon(Icons.lock_reset_outlined),
-                        title: Text(L10n.of(context).resetPin),
+                        title: const Text('Change PIN or pattern'),
                         onTap: controller.setAppLockAction,
                       ),
                     ],

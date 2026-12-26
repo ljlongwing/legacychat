@@ -13,6 +13,7 @@ import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/always_notify.dart';
+import 'package:fluffychat/utils/chat_reminders.dart';
 import 'package:fluffychat/utils/client_manager.dart';
 import 'package:fluffychat/utils/ios_tapback.dart';
 import 'package:fluffychat/utils/matrix_live_kit_calls/matrix_live_kit_call.dart';
@@ -91,33 +92,10 @@ Future<void> pushHelper(
     }
 
     if (notification.roomId != null) {
-      await flutterLocalNotificationsPlugin.show(
-        id: notification.notificationId,
-        title: l10n.newMessageInFluffyChat,
-        body: l10n.openAppToReadMessages,
-        notificationDetails: NotificationDetails(
-          iOS: DarwinNotificationDetails(
-            sound: 'notification.caf',
-            threadIdentifier:
-                '${notification.clientName}_${notification.roomId}',
-            categoryIdentifier: 'message',
-          ),
-          android: AndroidNotificationDetails(
-            AppConfig.pushNotificationsChannelId,
-            l10n.incomingMessages,
-            number: notification.counts?.unread,
-            ticker: l10n.unreadChatsInApp(
-              AppSettings.applicationName.value,
-              (notification.counts?.unread ?? 0).toString(),
-            ),
-            importance: Importance.high,
-            priority: Priority.max,
-            shortcutId: notification.roomId,
-            category: AndroidNotificationCategory.message,
-            groupKey: notification.clientName,
-            visibility: .private,
-          ),
-        ),
+      await _showWithoutDetails(
+        notification,
+        l10n,
+        flutterLocalNotificationsPlugin,
       );
     }
     if (e is TimeoutException ||
@@ -130,6 +108,55 @@ Future<void> pushHelper(
     if (!_pushLock.locked) ForegroundServices.stopService('background_push');
   }
 }
+
+const _stopReadingButton = AndroidNotificationAction(
+  stopReadingAction,
+  'Stop reading',
+  cancelNotification: false,
+);
+
+/// "New message in LegacyChat": for one that couldn't be loaded, and for all of
+/// them with the app lock on. Then there is no Reply button either, as that
+/// would send without the PIN.
+Future<void> _showWithoutDetails(
+  PushNotification notification,
+  L10n l10n,
+  FlutterLocalNotificationsPlugin plugin, {
+  String? channelId,
+  String? channelName,
+  String? payload,
+  bool reading = false,
+}) => plugin.show(
+  id: notification.notificationId,
+  title: l10n.newMessageInFluffyChat,
+  body: l10n.openAppToReadMessages,
+  payload: payload,
+  notificationDetails: NotificationDetails(
+    iOS: DarwinNotificationDetails(
+      sound: 'notification.caf',
+      threadIdentifier: '${notification.clientName}_${notification.roomId}',
+      categoryIdentifier: AppSettings.appLockOn.value ? null : 'message',
+    ),
+    android: AndroidNotificationDetails(
+      channelId ?? AppConfig.pushNotificationsChannelId,
+      channelName ?? l10n.incomingMessages,
+      number: notification.counts?.unread,
+      ticker: l10n.unreadChatsInApp(
+        AppSettings.applicationName.value,
+        (notification.counts?.unread ?? 0).toString(),
+      ),
+      importance: Importance.high,
+      priority: Priority.max,
+      // Android shows the chat's name and picture with its shortcut.
+      shortcutId: AppSettings.appLockOn.value ? null : notification.roomId,
+      category: AndroidNotificationCategory.message,
+      groupKey: notification.clientName,
+      visibility: .private,
+      dismissIsolate: reading ? NotificationDismissedIsolate.main : null,
+      actions: reading ? const [_stopReadingButton] : null,
+    ),
+  ),
+);
 
 /// LJ fork: a chat's new key often lands just after the push for the first
 /// message using it, so try again for up to 4 seconds before giving up and
@@ -192,7 +219,13 @@ Future<void> _tryPushHelper(
     Logs().v('Notification is a clearing indicator.');
     if (client.syncPending) return;
     if (clients?.length == 1 && (notification.counts?.unread == 0)) {
-      await flutterLocalNotificationsPlugin.cancelAll();
+      // Not cancelAll: that also deletes the reminders still to come.
+      for (final n
+          in await flutterLocalNotificationsPlugin.getActiveNotifications()) {
+        if (n.id case final id? when n.groupKey != reminderGroupKey) {
+          await flutterLocalNotificationsPlugin.cancel(id: id, tag: n.tag);
+        }
+      }
     } else {
       // Make sure client is fully loaded and synced before dismiss notifications:
       await client.roomsLoading;
@@ -266,6 +299,51 @@ Future<void> _tryPushHelper(
 
   final matrixLocals = MatrixLocals(l10n);
 
+  final roomName = event.room.getLocalizedDisplayname(matrixLocals);
+
+  // LJ fork: each bridged network has its own channel (own sound).
+  // A contact with an own sound or "Always notify" has one too.
+  final chatChannel = PlatformInfos.isAndroid
+      ? await NetworkSounds.androidChatChannelFor(event.room).catchError((e) {
+          // Better the normal sound than no notification.
+          Logs().w('No own channel for this chat', e);
+          return null;
+        })
+      : null;
+  final networkChannel = await NetworkSounds.androidChannelFor(event.room);
+  final channelId =
+      chatChannel ?? networkChannel ?? AppConfig.pushNotificationsChannelId;
+  final channelName = chatChannel != null
+      ? roomName
+      : networkChannel == null
+      ? l10n.incomingMessages
+      : '${NetworkSounds.networkOf(event.room)} messages';
+  final payload = FluffyChatPushPayload(
+    client.clientName,
+    event.room.id,
+    event.eventId,
+  ).toString();
+
+  if (AppSettings.appLockOn.value) {
+    await _showWithoutDetails(
+      notification,
+      l10n,
+      flutterLocalNotificationsPlugin,
+      channelId: channelId,
+      channelName: channelName,
+      payload: payload,
+      reading: reading,
+    );
+    if (PlatformInfos.isAndroid) {
+      await updateSummaryNotification(
+        clientName: client.clientName,
+        l10n: l10n,
+        flutterLocalNotificationsPlugin: flutterLocalNotificationsPlugin,
+      );
+    }
+    return;
+  }
+
   // Calculate the body (LJ fork: a reaction sent as text reads as one,
   // not as the whole quoted message again).
   final tapback =
@@ -329,25 +407,9 @@ Future<void> _tryPushHelper(
       : null;
   messagingStyleInformation?.messages?.add(newMessage);
 
-  final roomName = event.room.getLocalizedDisplayname(MatrixLocals(l10n));
-
-  // LJ fork: each bridged network has its own channel (own sound).
-  // A contact with an own sound or "Always notify" has one too.
-  final chatChannel = PlatformInfos.isAndroid
-      ? await NetworkSounds.androidChatChannelFor(event.room).catchError((e) {
-          // Better the normal sound than no notification.
-          Logs().w('No own channel for this chat', e);
-          return null;
-        })
-      : null;
-  final networkChannel = await NetworkSounds.androidChannelFor(event.room);
   final androidPlatformChannelSpecifics = AndroidNotificationDetails(
-    chatChannel ?? networkChannel ?? AppConfig.pushNotificationsChannelId,
-    chatChannel != null
-        ? roomName
-        : networkChannel == null
-        ? l10n.incomingMessages
-        : '${NetworkSounds.networkOf(event.room)} messages',
+    channelId,
+    channelName,
     number: notification.counts?.unread,
     category: AndroidNotificationCategory.message,
     shortcutId: event.room.id,
@@ -396,12 +458,7 @@ Future<void> _tryPushHelper(
             cancelNotification: false,
           ),
         // Android shows three buttons, so this takes Mute's place.
-        if (reading)
-          const AndroidNotificationAction(
-            stopReadingAction,
-            'Stop reading',
-            cancelNotification: false,
-          ),
+        if (reading) _stopReadingButton,
         AndroidNotificationAction(
           FluffyChatNotificationActions.reply.name,
           l10n.reply,
@@ -465,11 +522,7 @@ Future<void> _tryPushHelper(
     title: needsTitleAndBody ? title : null,
     body: needsTitleAndBody ? body : null,
     notificationDetails: platformChannelSpecifics,
-    payload: FluffyChatPushPayload(
-      client.clientName,
-      event.room.id,
-      event.eventId,
-    ).toString(),
+    payload: payload,
   );
 
   // LJ fork: quick-reply popup over other apps (native side decides if now is OK).

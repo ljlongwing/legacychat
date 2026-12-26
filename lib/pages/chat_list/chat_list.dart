@@ -13,6 +13,7 @@ import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat_list/chat_list_view.dart';
+import 'package:fluffychat/pages/chat_list/recent_searches.dart';
 import 'package:fluffychat/pages/new_private_chat/network_search.dart';
 import 'package:fluffychat/utils/error_reporter.dart';
 import 'package:fluffychat/utils/home_widget.dart';
@@ -175,6 +176,7 @@ class ChatListController extends State<ChatList>
   }
 
   Future<void> onChatTap(Room room) async {
+    saveSearch();
     if (room.membership == Membership.leave) {
       context.go('/rooms/archive/${room.id}');
       return;
@@ -378,6 +380,29 @@ class ChatListController extends State<ChatList>
     });
   }
 
+  /// LJ fork: remember this search. Only once a result is opened or Enter is
+  /// pressed, as it searches while typing.
+  void saveSearch() {
+    if (isSearchMode) unawaited(RecentSearches.add(searchController.text));
+  }
+
+  bool get showRecentSearches =>
+      searchFocusNode.hasFocus &&
+      searchController.text.isEmpty &&
+      RecentSearches.all.isNotEmpty;
+
+  void pickRecentSearch(String search) {
+    searchController.value = TextEditingValue(
+      text: search,
+      selection: TextSelection.collapsed(offset: search.length),
+    );
+    onSearchEnter(search);
+  }
+
+  void _onSearchFocus() {
+    if (mounted) setState(() {});
+  }
+
   void onSearchEnter(String text, {bool globalSearch = true}) {
     if (text.isEmpty) {
       cancelSearch(unfocus: false);
@@ -416,6 +441,7 @@ class ChatListController extends State<ChatList>
   void openFirstSearchMatch() {
     final filter = searchController.text.trim().toLowerCase();
     if (filter.isEmpty) return;
+    saveSearch();
     final l10n = MatrixLocals(L10n.of(context));
     final room = filteredRooms.firstWhereOrNull(
       (r) => r.mergedDisplayname(l10n).toLowerCase().contains(filter),
@@ -615,6 +641,7 @@ class ChatListController extends State<ChatList>
 
   @override
   void initState() {
+    searchFocusNode.addListener(_onSearchFocus);
     _initReceiveSharingIntent();
     if (LocalSms.supported) {
       LocalSms.listen();
@@ -705,6 +732,7 @@ class ChatListController extends State<ChatList>
     _onRoomTagUpdate?.cancel();
     scrollController.removeListener(_onScroll);
     searchController.dispose();
+    searchFocusNode.removeListener(_onSearchFocus);
     searchFocusNode.dispose();
     scrollController.dispose();
     scrolledToTop.dispose();

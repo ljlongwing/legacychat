@@ -7,6 +7,7 @@ import 'dart:async';
 
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/widgets/app_lock.dart';
+import 'package:fluffychat/widgets/pattern_pad.dart';
 import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:material_ui/material_ui.dart';
@@ -39,11 +40,19 @@ class _LockScreenState extends State<LockScreen> {
       return;
     }
 
+    _block();
+  }
+
+  void _block() {
     setState(() {
-      _errorText = L10n.of(context).wrongPinEntered(_coolDownSeconds);
+      _errorText = AppLock.of(context).isPattern
+          ? 'Wrong pattern. Try again in $_coolDownSeconds seconds.'
+          : L10n.of(context).wrongPinEntered(_coolDownSeconds);
       _inputBlocked = true;
     });
     Future.delayed(Duration(seconds: _coolDownSeconds)).then((_) {
+      // Unlocked with the fingerprint in the meantime.
+      if (!mounted) return;
       setState(() {
         _inputBlocked = false;
         _coolDownSeconds *= 2;
@@ -51,6 +60,12 @@ class _LockScreenState extends State<LockScreen> {
       });
     });
     _textEditingController.clear();
+  }
+
+  void _tryPattern(String pattern) {
+    // A stray touch, not a try.
+    if (pattern.length < 4) return;
+    if (!AppLock.of(context).unlock('p$pattern')) _block();
   }
 
   Future<void> tryUnlock(String text) async {
@@ -77,19 +92,23 @@ class _LockScreenState extends State<LockScreen> {
       return;
     }
 
-    setState(() {
-      _errorText = L10n.of(context).wrongPinEntered(_coolDownSeconds);
-      _inputBlocked = true;
-    });
-    Future.delayed(Duration(seconds: _coolDownSeconds)).then((_) {
-      setState(() {
-        _inputBlocked = false;
-        _coolDownSeconds *= 2;
-        _errorText = null;
-      });
-    });
-    _textEditingController.clear();
+    _block();
   }
+
+  Widget _biometricsButton() => IconButton(
+    tooltip: L10n.of(context).unlockWithBiometrics,
+    icon: FutureBuilder(
+      future: LocalAuthentication().getAvailableBiometrics(),
+      builder: (context, snapshot) {
+        final availableBiometrics = snapshot.data ?? [];
+        if (availableBiometrics.contains(BiometricType.face)) {
+          return Icon(Icons.face_unlock_outlined);
+        }
+        return Icon(Icons.fingerprint_outlined);
+      },
+    ),
+    onPressed: _inputBlocked ? null : tryUnlockWithBiometrics,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -98,7 +117,11 @@ class _LockScreenState extends State<LockScreen> {
         OverlayEntry(
           builder: (context) => Scaffold(
             appBar: AppBar(
-              title: Text(L10n.of(context).pleaseEnterYourPin),
+              title: Text(
+                AppLock.of(context).isPattern
+                    ? 'Draw your pattern'
+                    : L10n.of(context).pleaseEnterYourPin,
+              ),
               centerTitle: true,
             ),
             body: ListView(
@@ -113,70 +136,69 @@ class _LockScreenState extends State<LockScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                Center(
-                  child: TextField(
-                    controller: _textEditingController,
-                    textInputAction: TextInputAction.go,
-                    keyboardType: TextInputType.number,
-                    obscureText: true,
-                    autofocus: true,
-                    textAlign: TextAlign.center,
-                    readOnly: _inputBlocked,
-                    onChanged: (text) {
-                      if (text.length >= 6) tryUnlock(text);
-                    },
-                    onSubmitted: tryUnlock,
-                    style: const TextStyle(fontSize: 40),
-                    inputFormatters: [LengthLimitingTextInputFormatter(6)],
-                    decoration: InputDecoration(
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(40),
+                if (AppLock.of(context).isPattern) ...[
+                  Center(
+                    child: PatternPad(
+                      onDone: _tryPattern,
+                      enabled: !_inputBlocked,
+                    ),
+                  ),
+                  if (_errorText case final error?)
+                    Text(
+                      error,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
                       ),
-                      errorText: _errorText,
-                      hintText: '✱✱✱✱',
-                      hintStyle: TextStyle(
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.surfaceContainerHighest,
-                      ),
-                      prefix: AppLock.of(context).useBiometrics
-                          ? IconButton(
-                              tooltip: L10n.of(context).unlockWithBiometrics,
-                              icon: FutureBuilder(
-                                future: LocalAuthentication()
-                                    .getAvailableBiometrics(),
-                                builder: (context, snapshot) {
-                                  final availableBiometrics =
-                                      snapshot.data ?? [];
-                                  if (availableBiometrics.contains(
-                                    BiometricType.face,
-                                  )) {
-                                    return Icon(Icons.face_unlock_outlined);
-                                  }
-                                  return Icon(Icons.fingerprint_outlined);
-                                },
+                    ),
+                  if (AppLock.of(context).useBiometrics)
+                    Center(child: _biometricsButton()),
+                ] else
+                  Center(
+                    child: TextField(
+                      controller: _textEditingController,
+                      textInputAction: TextInputAction.go,
+                      keyboardType: TextInputType.number,
+                      obscureText: true,
+                      autofocus: true,
+                      textAlign: TextAlign.center,
+                      readOnly: _inputBlocked,
+                      onChanged: (text) {
+                        if (text.length >= 6) tryUnlock(text);
+                      },
+                      onSubmitted: tryUnlock,
+                      style: const TextStyle(fontSize: 40),
+                      inputFormatters: [LengthLimitingTextInputFormatter(6)],
+                      decoration: InputDecoration(
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(40),
+                        ),
+                        errorText: _errorText,
+                        hintText: '✱✱✱✱',
+                        hintStyle: TextStyle(
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.surfaceContainerHighest,
+                        ),
+                        prefix: AppLock.of(context).useBiometrics
+                            ? _biometricsButton()
+                            : IconButton(
+                                tooltip: L10n.of(context).reset,
+                                icon: Icon(Icons.cancel_outlined),
+                                onPressed: _inputBlocked
+                                    ? null
+                                    : _textEditingController.clear,
                               ),
-                              onPressed: _inputBlocked
-                                  ? null
-                                  : tryUnlockWithBiometrics,
-                            )
-                          : IconButton(
-                              tooltip: L10n.of(context).reset,
-                              icon: Icon(Icons.cancel_outlined),
-                              onPressed: _inputBlocked
-                                  ? null
-                                  : _textEditingController.clear,
-                            ),
-                      suffix: IconButton(
-                        tooltip: L10n.of(context).unlock,
-                        icon: Icon(Icons.send_outlined),
-                        onPressed: _inputBlocked
-                            ? null
-                            : () => tryUnlock(_textEditingController.text),
+                        suffix: IconButton(
+                          tooltip: L10n.of(context).unlock,
+                          icon: Icon(Icons.send_outlined),
+                          onPressed: _inputBlocked
+                              ? null
+                              : () => tryUnlock(_textEditingController.text),
+                        ),
                       ),
                     ),
                   ),
-                ),
                 if (_inputBlocked)
                   const Padding(
                     padding: EdgeInsets.all(16.0),

@@ -15,6 +15,7 @@ import 'package:fluffychat/pages/chat_list/folder_row.dart';
 import 'package:fluffychat/pages/chat_list/merge_suggestions_tile.dart';
 import 'package:fluffychat/pages/chat_list/message_search_results.dart';
 import 'package:fluffychat/pages/chat_list/pinned_chats_row.dart';
+import 'package:fluffychat/pages/chat_list/recent_searches.dart';
 import 'package:fluffychat/pages/chat_list/search_title.dart';
 import 'package:fluffychat/pages/chat_list/space_view.dart';
 import 'package:fluffychat/utils/code_senders.dart';
@@ -170,17 +171,25 @@ class ChatListViewBody extends StatelessWidget {
                 ChatListHeader(controller: controller),
                 SliverList(
                   delegate: SliverChildListDelegate([
+                    if (controller.showRecentSearches)
+                      RecentSearchesList(onPick: controller.pickRecentSearch),
                     if (controller.isSearchMode) ...[
                       SearchTitle(
                         title: L10n.of(context).publicRooms,
                         icon: const Icon(Icons.explore_outlined),
                       ),
-                      PublicRoomsHorizontalList(publicRooms: publicRooms),
+                      PublicRoomsHorizontalList(
+                        publicRooms: publicRooms,
+                        onOpen: controller.saveSearch,
+                      ),
                       SearchTitle(
                         title: L10n.of(context).publicSpaces,
                         icon: const Icon(Icons.workspaces_outlined),
                       ),
-                      PublicRoomsHorizontalList(publicRooms: publicSpaces),
+                      PublicRoomsHorizontalList(
+                        publicRooms: publicSpaces,
+                        onOpen: controller.saveSearch,
+                      ),
                       SearchTitle(
                         title: L10n.of(context).users,
                         icon: const Icon(Icons.group_outlined),
@@ -208,10 +217,13 @@ class ChatListViewBody extends StatelessWidget {
                                           .userId
                                           .localpart,
                                   avatar: userSearchResult.results[i].avatarUrl,
-                                  onPressed: () => UserDialog.show(
-                                    context: context,
-                                    profile: userSearchResult.results[i],
-                                  ),
+                                  onPressed: () {
+                                    controller.saveSearch();
+                                    UserDialog.show(
+                                      context: context,
+                                      profile: userSearchResult.results[i],
+                                    );
+                                  },
                                 ),
                               ),
                       ),
@@ -354,8 +366,13 @@ class ChatListViewBody extends StatelessWidget {
 }
 
 class PublicRoomsHorizontalList extends StatelessWidget {
-  const PublicRoomsHorizontalList({super.key, required this.publicRooms});
+  const PublicRoomsHorizontalList({
+    super.key,
+    required this.publicRooms,
+    required this.onOpen,
+  });
 
+  final VoidCallback onOpen;
   final List<PublishedRoomsChunk>? publicRooms;
 
   @override
@@ -378,15 +395,19 @@ class PublicRoomsHorizontalList extends StatelessWidget {
                     publicRooms[i].canonicalAlias?.localpart ??
                     L10n.of(context).group,
                 avatar: publicRooms[i].avatarUrl,
-                onPressed: () => showAdaptiveDialog(
-                  context: context,
-                  barrierDismissible: true,
-                  builder: (c) => PublicRoomDialog(
-                    roomAlias:
-                        publicRooms[i].canonicalAlias ?? publicRooms[i].roomId,
-                    chunk: publicRooms[i],
-                  ),
-                ),
+                onPressed: () {
+                  onOpen();
+                  showAdaptiveDialog(
+                    context: context,
+                    barrierDismissible: true,
+                    builder: (c) => PublicRoomDialog(
+                      roomAlias:
+                          publicRooms[i].canonicalAlias ??
+                          publicRooms[i].roomId,
+                      chunk: publicRooms[i],
+                    ),
+                  );
+                },
               ),
             ),
     );

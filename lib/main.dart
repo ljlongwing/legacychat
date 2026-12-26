@@ -28,6 +28,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:universal_html/universal_html.dart' as web;
 
 import 'config/setting_keys.dart';
+import 'widgets/app_lock.dart';
 import 'widgets/fluffy_chat_app.dart';
 
 ReceivePort? mainIsolateReceivePort;
@@ -143,6 +144,7 @@ Future<void> startGui(List<Client> clients, SharedPreferences store) async {
             key: 'chat.fluffy.use_biometrics',
           )) ==
           'true';
+      await AppLock.hideDetails(AppLock.isUsable(pin));
     } catch (e, s) {
       Logs().d('Unable to read PIN from Secure storage', e, s);
     }

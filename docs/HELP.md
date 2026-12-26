@@ -41,6 +41,11 @@ search turned on (Settings → Chat) *(2026.12.3)*, it also finds words inside m
 the message results with the chips above them: **Has link**, **When** (past week,
 month or year), **Network** and **From** (who sent it) *(2026.12.16)*.
 
+**Recent searches** *(2026.12.33)*. Tap the empty search box (Ctrl+K on a computer) to see your
+last 8 searches, and tap one to run it again. A search is kept once you open a result or press
+Enter. **✕** removes one, **Clear all** removes them all. They stay on this device, and signing
+out clears them.
+
 **Pinned chats** show as a row of pictures at the top. Drag to reorder. A new
 message shows as a bubble over the picture (turn that off in Settings → Appearance *(2026.12.12)*).
 
@@ -159,7 +164,8 @@ folders are switched on or off on each device.
   forward (to several chats at once *(2026.12.4)*), save, **Hide for me** *(2026.12.4)*
   (hidden on all your devices; bring them back from the chat menu).
 - **Send later**: long-press the send button and pick a time. Your server sends it,
-  even if your devices are off.
+  even if your devices are off. In a chat with only you in it, it works as a reminder: you get
+  a notification with your note when it arrives *(2026.12.33)*.
 - **Drafts** follow you between devices.
 - **Encryption**: a lock on a chat means only its members can read it. Set up
   **Chat backup** in Settings so a new device can read old messages.
@@ -396,8 +402,18 @@ Each group of settings says where it applies *(2026.12.26)*:
   doesn't provide GIF search
 
 **Security**
-- *This device*: typing notifications, read receipts, crash reports, app lock (PIN or
+- *This device*: typing notifications, read receipts, crash reports, app lock (PIN, pattern or
   fingerprint), which devices to share keys with.
+  - **App lock** (phones): turn on **Use app lock** and choose a 6-digit PIN or a pattern
+    *(2026.12.33)*, then **Unlock with biometric authentication** to use your fingerprint. The
+    app locks each time you leave it.
+    - With the lock on, notifications only say *New message in LegacyChat*: no name, text,
+      picture or **Reply** button, and no quick-reply popup *(2026.12.33)*. That goes for a
+      watch too.
+    - Still shown: who is calling, and the names on the home-screen widgets if you added one.
+      Reading aloud still reads messages if you turned it on.
+    - There is no way to reset a forgotten PIN or pattern: you'd have to clear the app's data
+      and sign in again, so keep your recovery key (**Chat backup**) somewhere safe.
 - *All your devices*: blocked users, your public key, password.
 
 **Devices**: your signed-in devices; sign out ones you don't use.

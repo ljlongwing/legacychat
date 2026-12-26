@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:fluffychat/config/app_config.dart';
+import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/utils/bridge_send_status.dart';
 import 'package:fluffychat/utils/notifications/push_helper.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -176,8 +177,12 @@ class FailedSends {
         .show(
           // Its own id per chat, apart from the chat's message notifications.
           id: '${room.id}|failed'.hashCode,
-          title: 'Not sent: ${room.getLocalizedDisplayname()}',
-          body: body,
+          title: AppSettings.appLockOn.value
+              ? 'A message was not sent'
+              : 'Not sent: ${room.getLocalizedDisplayname()}',
+          body: AppSettings.appLockOn.value
+              ? 'Open LegacyChat to see it'
+              : body,
           notificationDetails: const NotificationDetails(
             android: AndroidNotificationDetails(
               AppConfig.pushNotificationsChannelId,
