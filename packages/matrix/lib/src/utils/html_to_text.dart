@@ -210,13 +210,8 @@ class HtmlToText {
         case 'pre':
           return '```${_parsePreContent(opts, node)}```\n';
         case 'a':
-          final href = node.attributes['href'] ?? '';
-          final content = _walkChildNodes(opts, node);
-          if (href.toLowerCase().startsWith('https://matrix.to/#/') ||
-              href.toLowerCase().startsWith('matrix:')) {
-            return content;
-          }
-          return '🔗$content';
+          // LJ fork: no link emoji in front, it was read aloud as "link link".
+          return _walkChildNodes(opts, node);
         case 'img':
           return node.attributes['alt'] ??
               node.attributes['title'] ??

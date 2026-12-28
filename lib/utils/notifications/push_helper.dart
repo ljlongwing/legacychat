@@ -152,7 +152,7 @@ Future<void> _showWithoutDetails(
       category: AndroidNotificationCategory.message,
       groupKey: notification.clientName,
       visibility: .private,
-      dismissIsolate: reading ? NotificationDismissedIsolate.main : null,
+      dismissIsolate: reading ? NotificationDismissedIsolate.background : null,
       actions: reading ? const [_stopReadingButton] : null,
     ),
   ),
@@ -445,8 +445,9 @@ Future<void> _tryPushHelper(
     priority: Priority.max,
     groupKey: client.clientName,
     visibility: .private,
-    // Dismissing it, on a watch too, stops the reading.
-    dismissIsolate: reading ? NotificationDismissedIsolate.main : null,
+    // Dismissing it, on a watch too, stops the reading. Not `main`: the plugin
+    // loses track of the app once any notification button was used.
+    dismissIsolate: reading ? NotificationDismissedIsolate.background : null,
     actions: switch (event.type) {
       EventTypes.Message ||
       EventTypes.Encrypted ||

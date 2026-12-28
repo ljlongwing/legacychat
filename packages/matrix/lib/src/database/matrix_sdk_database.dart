@@ -899,7 +899,8 @@ class MatrixSdkDatabase extends DatabaseApi with DatabaseFileStorage {
   Future<List<User>> getUsers(Room room) async {
     final users = <User>[];
     final keys = (await _roomMembersBox.getAllKeys())
-        .where((key) => TupleKey.fromString(key).parts.first == room.id)
+        // LJ fork: no key parsing, search loads every group's members.
+        .where((key) => key.startsWith('${room.id}|'))
         .toList();
     final states = await _roomMembersBox.getAll(keys);
     states.removeWhere((state) => state == null);

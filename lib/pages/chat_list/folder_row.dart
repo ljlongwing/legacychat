@@ -313,7 +313,9 @@ class FolderRow extends StatelessWidget {
           ? room.setNotPromotionSender()
           : room.setKnownSender(),
     );
-    if (result.error == null) takeOut();
+    if (result.error != null) return;
+    takeOut();
+    controller.redraw();
   }
 }
 

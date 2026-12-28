@@ -87,4 +87,34 @@ void main() {
     await room.sendCopy(picture);
     expect(sent().single['body'], 'a caption');
   });
+
+  test('a location goes as a map link where the bridge refuses it', () async {
+    final client = await prepareTestClient();
+    await client.abortSync();
+    final room = Room(id: roomId, client: client);
+    const geo = 'geo:51.50,-0.12;u=12.5';
+    expect(room.locationLink(geo), isNull); // not bridged
+
+    void level(int? level) => room.setState(
+      features(room, '\$l$level', 2)
+        ..content.addAll({'location_message': ?level}),
+    );
+    const link = 'https://maps.google.com/?q=51.50,-0.12';
+    level(null); // texts don't mention locations at all
+    expect(room.locationLink(geo), link);
+    expect(room.locationLink('nonsense'), isNull);
+    level(-2);
+    expect(room.locationLink(geo), link);
+    level(2);
+    expect(room.locationLink(geo), isNull);
+
+    level(null);
+    FakeMatrixApi.calledEndpoints.clear();
+    await room.sendCopy({'msgtype': 'm.location', 'body': 'x', 'geo_uri': geo});
+    final sent = FakeMatrixApi.calledEndpoints.entries
+        .singleWhere((e) => e.key.contains('/send/m.room.message/'))
+        .value;
+    final body = jsonDecode(sent.single as String) as Map;
+    expect((body['msgtype'], body['body']), ('m.text', link));
+  });
 }

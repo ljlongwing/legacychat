@@ -20,6 +20,7 @@ import 'package:fluffychat/pages/chat_list/search_title.dart';
 import 'package:fluffychat/pages/chat_list/space_view.dart';
 import 'package:fluffychat/utils/code_senders.dart';
 import 'package:fluffychat/utils/folded_tags.dart';
+import 'package:fluffychat/utils/group_member_search.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/merge_suggestions.dart';
 import 'package:fluffychat/utils/merged_contacts.dart';
@@ -74,7 +75,7 @@ class ChatListViewBody extends StatelessWidget {
         .toList();
     final userSearchResult = controller.userSearchResult;
     const dummyChatCount = 4;
-    final filter = controller.searchController.text.toLowerCase();
+    final filter = controller.searchController.text.trim().toLowerCase();
     return StreamBuilder(
       key: ValueKey(client.userID.toString()),
       stream: client.onSync.stream
@@ -82,22 +83,18 @@ class ChatListViewBody extends StatelessWidget {
           .rateLimit(const Duration(seconds: 1)),
       builder: (context, _) {
         final l10n = MatrixLocals(L10n.of(context));
-        final rooms = controller.filteredRooms
+        var rooms = controller.filteredRooms
             .where(
               (room) =>
-                  (controller.isNetworkSpaceActive ||
-                      !AppSettings.hideRoomsInSpaces.value ||
-                      spaceDelegateCandidates[room.id] == null) &&
-                  // LJ fork: drop non-matches here, not as zero-height rows:
-                  // those made the list build every chat (~1000) and leaving
-                  // search froze for seconds tearing them down.
-                  (filter.isEmpty ||
-                      room
-                          .mergedDisplayname(l10n)
-                          .toLowerCase()
-                          .contains(filter)),
+                  controller.isNetworkSpaceActive ||
+                  !AppSettings.hideRoomsInSpaces.value ||
+                  spaceDelegateCandidates[room.id] == null,
             )
             .toList();
+        // LJ fork: drop non-matches here, not as zero-height rows: those made
+        // the list build every chat (~1000) and leaving search froze for
+        // seconds tearing them down.
+        if (filter.isNotEmpty) rooms = client.searchChats(rooms, filter, l10n);
         // LJ fork: pinned chats move out of the list into an avatar grid.
         final showPinned =
             !controller.isSearchMode &&
@@ -334,7 +331,6 @@ class ChatListViewBody extends StatelessWidget {
                             shaded: shaded,
                             space: space,
                             key: Key('chat_list_item_${room.id}'),
-                            filter: filter,
                             onTap: () => controller.onChatTap(room),
                             onLongPress: (context) => controller
                                 .chatContextAction(room, context, space),

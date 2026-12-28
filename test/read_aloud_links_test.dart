@@ -1,6 +1,8 @@
+// ignore_for_file: implementation_imports
 import 'package:fluffychat/utils/read_aloud.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matrix/matrix.dart';
+import 'package:matrix/src/utils/html_to_text.dart';
 
 void main() {
   test('web addresses are read as the website only', () {
@@ -15,6 +17,14 @@ void main() {
       'look link to youtube dot com and link to a dot b dot org.',
     );
     expect(ReadAloud.speakableLinks('no links here'), 'no links here');
+  });
+
+  test('a link in a formatted message is not announced twice', () {
+    final text = HtmlToText.convert(
+      'see <a href="https://a.org/x">https://a.org/x</a>',
+    );
+    expect(text, 'see https://a.org/x');
+    expect(ReadAloud.speakableLinks(text), 'see link to a dot org');
   });
 
   test("a picture's icon is not read, typed emoji are", () {

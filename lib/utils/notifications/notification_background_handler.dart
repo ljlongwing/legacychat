@@ -70,6 +70,11 @@ Future<void> notificationTapBackground(
     Logs().i('Notification tap sent to main isolate!');
     return;
   }
+  // No main app running, so nothing is being read: no need to start it.
+  if (notificationResponse.notificationResponseType ==
+      NotificationResponseType.notificationDismissed) {
+    return;
+  }
   // No main app running: best effort with Flutter's clipboard.
   if (await _quickAction(notificationResponse)) return;
   Logs().i(

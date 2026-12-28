@@ -8,6 +8,7 @@ import 'dart:async';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat/events/map_bubble.dart';
+import 'package:fluffychat/utils/bridge_chat_actions.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/adaptive_dialog_action.dart';
 import 'package:fluffychat/widgets/future_loading_dialog.dart';
 import 'package:geolocator/geolocator.dart';
@@ -84,7 +85,13 @@ class SendLocationDialogState extends State<SendLocationDialog> {
         'geo:${position!.latitude},${position!.longitude};u=${position!.accuracy}';
     await showFutureLoadingDialog(
       context: context,
-      future: () => widget.room.sendLocation(body, uri),
+      future: () async {
+        await widget.room.postLoad(); // for locationLink
+        final link = widget.room.locationLink(uri);
+        return link == null
+            ? widget.room.sendLocation(body, uri)
+            : widget.room.sendTextEvent(link, parseCommands: false);
+      },
     );
     if (!mounted) return;
     Navigator.of(context, rootNavigator: false).pop();

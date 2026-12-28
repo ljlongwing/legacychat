@@ -10,7 +10,57 @@
 
 import 'package:linkify/linkify.dart';
 
-const chatLinkifiers = <Linkifier>[_LooseUrlLinkifier(), EmailLinkifier()];
+const chatLinkifiers = <Linkifier>[
+  _LooseUrlLinkifier(),
+  EmailLinkifier(),
+  _PhoneLinkifier(),
+];
+
+/// Phone numbers open the dialer. linkify's own one misses "(720) 555-0123"
+/// and takes any eight digits.
+class _PhoneLinkifier extends Linkifier {
+  const _PhoneLinkifier();
+
+  // US and Canada: area code and exchange never start with 0 or 1. Others
+  // only with their +country code.
+  static final _phone = RegExp(
+    r'(?<![\w+$#/.\-])(?:'
+    r'(?:\+?1[-.\s]?)?(?:\([2-9]\d{2}\)\s?|[2-9]\d{2}[-.\s]?)[2-9]\d{2}[-.\s]?\d{4}'
+    r'|\+(?:[-.\s()]{0,2}\d){8,15}'
+    r')(?![\w/\-]|[.,:]\d)',
+  );
+
+  static String _dial(String number) {
+    final digits = number.replaceAll('(0)', '').replaceAll(RegExp(r'\D'), '');
+    return digits.length == 10 && !number.startsWith('+')
+        ? 'tel:+1$digits'
+        : 'tel:+$digits';
+  }
+
+  @override
+  List<LinkifyElement> parse(
+    List<LinkifyElement> elements,
+    LinkifyOptions options,
+  ) {
+    final result = <LinkifyElement>[];
+    for (final e in elements) {
+      if (e is! TextElement) {
+        result.add(e);
+        continue;
+      }
+      var end = 0;
+      for (final m in _phone.allMatches(e.text)) {
+        if (m.start > end) {
+          result.add(TextElement(e.text.substring(end, m.start)));
+        }
+        result.add(LinkableElement(m[0], _dial(m[0]!)));
+        end = m.end;
+      }
+      if (end < e.text.length) result.add(TextElement(e.text.substring(end)));
+    }
+    return result;
+  }
+}
 
 class _LooseUrlLinkifier extends Linkifier {
   const _LooseUrlLinkifier();

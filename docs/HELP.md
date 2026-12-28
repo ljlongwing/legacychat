@@ -36,7 +36,8 @@ Found a problem or have an idea? Use **Settings → Report a problem or idea** *
 chats, Unread, Waiting on me (chats where the other person spoke last), Groups and
 Individual (one-to-one; called Messages before 2026.12.28). Your own tags appear here too.
 
-**Search.** Searches chat names in your inbox and archive. With private message
+**Search.** Searches chat names in your inbox and archive. A person's name also finds the
+group chats they are in, listed after the chats with that name *(2026.12.34)*. With private message
 search turned on (Settings → Chat) *(2026.12.3)*, it also finds words inside messages. Narrow
 the message results with the chips above them: **Has link**, **When** (past week,
 month or year), **Network** and **From** (who sent it) *(2026.12.16)*.
@@ -57,6 +58,9 @@ notification (not while that chat is open on screen). Open the chat to send it a
 - **Retry** sends it again on the same network.
 - **Send on Slack** (or their other network) *(2026.12.28)* shows for a merged contact, to get
   it to them another way.
+
+**Sharing your location** (+ → Share location) goes as a map link on networks that can't carry a
+location, such as texts, Slack and Messenger *(2026.12.34)*.
 
 **Swipe a chat** (on phones) *(2026.12.9)*:
 - Swipe right: **Call** (when the contact has a phone number), **Mute/Unmute**,
@@ -163,6 +167,7 @@ folders are switched on or off on each device.
 - **Right-click or long-press a message**: copy, copy with timestamp, copy link,
   forward (to several chats at once *(2026.12.4)*), save, **Hide for me** *(2026.12.4)*
   (hidden on all your devices; bring them back from the chat menu).
+- **Phone numbers** in messages are links *(2026.12.34)*: tap one to open it in your dialer.
 - **Send later**: long-press the send button and pick a time. Your server sends it,
   even if your devices are off. In a chat with only you in it, it works as a reminder: you get
   a notification with your note when it arrives *(2026.12.33)*.

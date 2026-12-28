@@ -16,6 +16,7 @@ import 'package:fluffychat/pages/chat_list/chat_list_view.dart';
 import 'package:fluffychat/pages/chat_list/recent_searches.dart';
 import 'package:fluffychat/pages/new_private_chat/network_search.dart';
 import 'package:fluffychat/utils/error_reporter.dart';
+import 'package:fluffychat/utils/group_member_search.dart';
 import 'package:fluffychat/utils/home_widget.dart';
 import 'package:fluffychat/utils/local_sms.dart';
 import 'package:fluffychat/utils/localized_exception_extension.dart';
@@ -279,6 +280,7 @@ class ChatListController extends State<ChatList>
   bool showAllMessageHits = false;
 
   bool isSearching = false;
+  bool _groupMembersRequested = false; // once per search
   static const String _serverStoreNamespace = 'im.fluffychat.search.server';
 
   Future<void> setServer() async {
@@ -322,6 +324,14 @@ class ChatListController extends State<ChatList>
     SearchUserDirectoryResponse? userSearchResult;
     QueryPublicRoomsResponse? roomSearchResult;
     final searchQuery = searchController.text.trim();
+    if (!_groupMembersRequested && searchQuery.isNotEmpty) {
+      _groupMembersRequested = true;
+      unawaited(
+        client.loadGroupMembers(() {
+          if (mounted && isSearchMode) setState(() {});
+        }),
+      );
+    }
     final searchTimer = Stopwatch()..start();
     OpenLog.write('[Search] searching "${searchQuery.length} chars"');
     final messageHits = searchMessages(client, searchQuery).whenComplete(
@@ -399,7 +409,10 @@ class ChatListController extends State<ChatList>
     onSearchEnter(search);
   }
 
-  void _onSearchFocus() {
+  void _onSearchFocus() => redraw();
+
+  /// LJ fork: for a change kept on this device only, which no sync announces.
+  void redraw() {
     if (mounted) setState(() {});
   }
 
@@ -443,9 +456,9 @@ class ChatListController extends State<ChatList>
     if (filter.isEmpty) return;
     saveSearch();
     final l10n = MatrixLocals(L10n.of(context));
-    final room = filteredRooms.firstWhereOrNull(
-      (r) => r.mergedDisplayname(l10n).toLowerCase().contains(filter),
-    );
+    final room = Matrix.of(
+      context,
+    ).client.searchChats(filteredRooms, filter, l10n).firstOrNull;
     if (room == null) return;
     cancelSearch();
     onChatTap(room);
@@ -487,6 +500,7 @@ class ChatListController extends State<ChatList>
     setState(() {
       searchController.clear();
       isSearchMode = false;
+      _groupMembersRequested = false;
       roomSearchResult = userSearchResult = null;
       messageSearchResult = [];
       isSearching = false;

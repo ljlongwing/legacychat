@@ -38,7 +38,6 @@ class ChatListItem extends StatelessWidget {
   final void Function(BuildContext context)? onLongPress;
   final void Function()? onForget;
   final void Function() onTap;
-  final String? filter;
 
   const ChatListItem(
     this.room, {
@@ -46,7 +45,6 @@ class ChatListItem extends StatelessWidget {
     required this.onTap,
     this.onLongPress,
     this.onForget,
-    this.filter,
     this.space,
     this.shaded = false,
     super.key,
@@ -74,10 +72,6 @@ class ChatListItem extends StatelessWidget {
         : null;
     final space = this.space;
     final displayname = room.mergedDisplayname(MatrixLocals(L10n.of(context)));
-    final filter = this.filter;
-    if (filter != null && !displayname.toLowerCase().contains(filter)) {
-      return const SizedBox.shrink();
-    }
 
     final needLastEventSender =
         lastEvent != null &&

@@ -35,10 +35,29 @@ extension BridgeChatActions on Room {
     return level is int && level < 1;
   }
 
+  /// A map link to send as text for [geoUri] ("geo:lat,lon;u=5"), where the
+  /// bridge can't carry a location (texts, Slack, ...); null where it can.
+  String? locationLink(String? geoUri) {
+    if (_features.isEmpty) return null; // not a bridged chat
+    final level = _features['location_message'];
+    if (level is int && level > 0) return null;
+    final point = RegExp(
+      r'^geo:(-?[\d.]+,-?[\d.]+)',
+    ).firstMatch(geoUri ?? '')?[1];
+    return point == null ? null : 'https://maps.google.com/?q=$point';
+  }
+
   /// Sends the [content] of an existing message here (retry, forward, another
   /// network), its caption as a text of its own where the bridge refuses one.
   Future<void> sendCopy(Map<String, Object?> content) async {
     await postLoad();
+    if (content['msgtype'] == MessageTypes.Location) {
+      final link = locationLink(content.tryGet<String>('geo_uri'));
+      if (link != null) {
+        await sendTextEvent(link, parseCommands: false);
+        return;
+      }
+    }
     final copy = Map<String, dynamic>.from(content);
     final caption = copy['body'], filename = copy['filename'];
     if (caption is! String ||
