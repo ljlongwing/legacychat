@@ -162,6 +162,28 @@ class NetworkHit {
     this.userId,
   });
 
+  /// A person already in a bridged chat, from their Matrix account there:
+  /// "@phonesms_+15550100:server" is "+15550100" on the "phonesms" network.
+  /// Null if the account isn't one of [network]'s.
+  static NetworkHit? fromBridgedUser(ChatNetwork network, User user) {
+    final prefix = '@${network.api.name}_';
+    if (!user.id.startsWith(prefix)) return null;
+    final id = user.id.localpart
+        .substring(prefix.length - 1)
+        .replaceAllMapped(
+          RegExp('=([0-9a-fA-F]{2})'),
+          (m) => String.fromCharCode(int.parse(m[1]!, radix: 16)),
+        );
+    return NetworkHit(
+      network,
+      name: user.calcDisplayname(),
+      detail: id,
+      id: id,
+      userId: id,
+      avatar: user.avatarUrl,
+    );
+  }
+
   /// The same person on the same network, however the hit was found.
   bool isSamePerson(NetworkHit other) =>
       network == other.network && (userId ?? id) == (other.userId ?? other.id);

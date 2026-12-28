@@ -10,6 +10,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/new_group/new_group_view.dart';
 import 'package:fluffychat/pages/new_private_chat/network_search.dart';
+import 'package:fluffychat/utils/bridge_chat_actions.dart';
 import 'package:fluffychat/utils/file_selector.dart';
 import 'package:fluffychat/utils/localized_exception_extension.dart';
 import 'package:fluffychat/utils/matrix_live_kit_calls/matrix_live_kit_call_member.dart';
@@ -22,9 +23,14 @@ import 'package:matrix/matrix.dart';
 class NewGroup extends StatefulWidget {
   final CreateGroupType createGroupType;
   final String? spaceId;
+
+  /// LJ fork: a bridged chat whose people start out picked, for adding
+  /// someone on a network where that makes a new group.
+  final String? fromRoomId;
   const NewGroup({
     this.createGroupType = CreateGroupType.group,
     this.spaceId,
+    this.fromRoomId,
     super.key,
   });
 
@@ -70,14 +76,40 @@ class NewGroupController extends State<NewGroup> {
     try {
       final networks = await ChatNetwork.load(Matrix.of(context).client);
       final types = await Future.wait(networks.map((n) => n.groupType()));
-      return [
+      final able = [
         for (final (i, network) in networks.indexed)
           if (types[i] != null) network,
       ];
+      await _pickPeopleOf(widget.fromRoomId, able);
+      return able;
     } catch (_) {
       return const []; // no add-on, or offline: Matrix groups only
     }
   }
+
+  /// Starts with everyone from the chat [roomId] picked, if they are all on
+  /// one of [networks].
+  Future<void> _pickPeopleOf(String? roomId, List<ChatNetwork> networks) async {
+    if (roomId == null) return;
+    final room = Matrix.of(context).client.getRoomById(RoomId(roomId));
+    if (room == null) return;
+    await room.requestParticipants();
+    final people = room.bridgedPeople;
+    for (final network in networks) {
+      final picks = people
+          .map((user) => NetworkHit.fromBridgedUser(network, user))
+          .toList();
+      if (picks.isEmpty || picks.contains(null) || !mounted) continue;
+      setState(() {
+        selectedContacts = picks.nonNulls.toList();
+        startedFromChat = true;
+      });
+      return;
+    }
+  }
+
+  /// Whether the picks came from an existing chat ([NewGroup.fromRoomId]).
+  bool startedFromChat = false;
 
   bool isContactSelected(NetworkHit contact) =>
       selectedContacts.any(contact.isSamePerson);

@@ -99,8 +99,12 @@ class NewGroupView extends StatelessWidget {
               ListTile(
                 leading: const Icon(Icons.forum_outlined),
                 title: Text('Group chat on ${network.label}'),
-                subtitle: const Text(
-                  'Made on that network, so it has no name or picture here.',
+                subtitle: Text(
+                  controller.startedFromChat
+                      ? 'A group there can\'t gain people: this starts a new '
+                            'one with everyone below. The old chat stays.'
+                      : 'Made on that network, so it has no name or picture '
+                            'here.',
                 ),
               )
             else ...[

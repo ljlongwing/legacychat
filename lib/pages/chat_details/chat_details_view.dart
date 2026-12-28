@@ -8,6 +8,7 @@ import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat_details/chat_details.dart';
 import 'package:fluffychat/pages/chat_details/participant_list_item.dart';
 import 'package:fluffychat/pages/settings/settings.dart';
+import 'package:fluffychat/utils/bridge_chat_actions.dart';
 import 'package:fluffychat/utils/chat_linkifiers.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
@@ -417,7 +418,15 @@ class ChatDetailsView extends StatelessWidget {
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          trailing: !room.isDirectChat && room.canInvite
+                          trailing: room.networkRefusesInvites
+                              ? TextButton.icon(
+                                  icon: const Icon(Icons.group_add_outlined),
+                                  label: const Text('Add people'),
+                                  onPressed: () => context.go(
+                                    '/rooms/newgroup?from=${room.id}',
+                                  ),
+                                )
+                              : !room.isDirectChat && room.canInvite
                               ? TextButton.icon(
                                   icon: Icon(Icons.add),
                                   label: Text(L10n.of(context).invite),
