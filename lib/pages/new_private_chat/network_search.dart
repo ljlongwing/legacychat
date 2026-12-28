@@ -162,6 +162,10 @@ class NetworkHit {
     this.userId,
   });
 
+  /// The same person on the same network, however the hit was found.
+  bool isSamePerson(NetworkHit other) =>
+      network == other.network && (userId ?? id) == (other.userId ?? other.id);
+
   /// What a group is created with: the network's ID, looked up for a typed
   /// number.
   Future<String> participantId() async =>
@@ -216,5 +220,5 @@ Future<void> waitForRoom(Client client, String roomId) async {
 /// reached through their network instead.
 bool isBridgeGhost(String userId) => RegExp(
   r'^@(gmessages|gvoice|linkedin|mattermost|meta|facebook|messenger|instagram|'
-  r'slack|telegram|whatsapp|signal|discord|twitter|bluesky)_',
+  r'slack|telegram|whatsapp|signal|discord|twitter|bluesky|phonesms)_',
 ).hasMatch(userId);

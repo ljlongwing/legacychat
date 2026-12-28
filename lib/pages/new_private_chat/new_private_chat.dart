@@ -49,59 +49,7 @@ class NewPrivateChatController extends State<NewPrivateChat> {
     searchUsers();
   }
 
-  // Group mode: tapping people collects them instead of opening a chat.
-  bool groupMode = false;
-  final List<NetworkHit> groupPicks = [];
-
-  void toggleGroupMode() {
-    setState(() {
-      groupMode = !groupMode;
-      groupPicks.clear();
-    });
-    searchUsers();
-  }
-
-  bool isPicked(NetworkHit hit) => groupPicks.any((p) => _samePerson(p, hit));
-
-  /// A group is on one network: the first pick decides which.
-  bool canPick(NetworkHit hit) =>
-      groupPicks.isEmpty || groupPicks.first.network == hit.network;
-
-  static bool _samePerson(NetworkHit a, NetworkHit b) =>
-      a.network == b.network && (a.userId ?? a.id) == (b.userId ?? b.id);
-
-  void togglePick(NetworkHit hit) {
-    setState(() {
-      if (isPicked(hit)) {
-        groupPicks.removeWhere((p) => _samePerson(p, hit));
-      } else {
-        groupPicks.add(hit);
-      }
-    });
-    // Ready for the next name.
-    if (controller.text.isNotEmpty) {
-      controller.clear();
-      searchUsers();
-    }
-    textFieldFocus.requestFocus();
-  }
-
-  Future<void> startGroup() async {
-    final picks = List.of(groupPicks);
-    if (picks.isEmpty) return;
-    final client = Matrix.of(context).client;
-    final result = await showFutureLoadingDialog(
-      context: context,
-      future: () => picks.length == 1
-          ? picks.single.openDm(client)
-          : picks.first.network.createGroup(client, picks),
-    );
-    final roomId = result.result;
-    if (roomId == null || !mounted) return;
-    context.go('/rooms/$roomId');
-  }
-
-  bool get _searchMatrix => !groupMode && (network == null || network == '');
+  bool get _searchMatrix => network == null || network == '';
 
   Timer? _searchCoolDown;
 
@@ -121,11 +69,8 @@ class NewPrivateChatController extends State<NewPrivateChat> {
 
   Future<void> searchUsers([String? input]) async {
     final searchTerm = input ?? controller.text;
-    // A single network with an empty query browses its contacts, and so does
-    // picking people for a group.
-    if (searchTerm.isEmpty &&
-        !groupMode &&
-        (network == null || network == '')) {
+    // A single network with an empty query browses its contacts.
+    if (searchTerm.isEmpty && (network == null || network == '')) {
       _searchCoolDown?.cancel();
       setState(() {
         searchResponse = _searchCoolDown = null;

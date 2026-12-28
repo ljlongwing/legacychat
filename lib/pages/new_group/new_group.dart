@@ -9,6 +9,7 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/new_group/new_group_view.dart';
+import 'package:fluffychat/pages/new_private_chat/network_search.dart';
 import 'package:fluffychat/utils/file_selector.dart';
 import 'package:fluffychat/utils/localized_exception_extension.dart';
 import 'package:fluffychat/utils/matrix_live_kit_calls/matrix_live_kit_call_member.dart';
@@ -49,6 +50,84 @@ class NewGroupController extends State<NewGroup> {
   final TextEditingController searchController = TextEditingController();
 
   List<Profile> foundUsers = [];
+
+  // LJ fork: people on bridged networks can be picked too. Everyone picked
+  // has to be on one network, which decides where the group is made: a
+  // Matrix room, or a group chat on that network (a group text on SMS).
+  late final Future<List<ChatNetwork>> _groupNetworks = _loadGroupNetworks();
+
+  List<NetworkHit> foundContacts = [];
+
+  List<NetworkHit> selectedContacts = [];
+
+  /// The network the group will be made on; null for a Matrix room.
+  ChatNetwork? get groupNetwork => selectedContacts.firstOrNull?.network;
+
+  Future<List<ChatNetwork>> _loadGroupNetworks() async {
+    if (createGroupType != CreateGroupType.group || widget.spaceId != null) {
+      return const [];
+    }
+    try {
+      final networks = await ChatNetwork.load(Matrix.of(context).client);
+      final types = await Future.wait(networks.map((n) => n.groupType()));
+      return [
+        for (final (i, network) in networks.indexed)
+          if (types[i] != null) network,
+      ];
+    } catch (_) {
+      return const []; // no add-on, or offline: Matrix groups only
+    }
+  }
+
+  bool isContactSelected(NetworkHit contact) =>
+      selectedContacts.any(contact.isSamePerson);
+
+  bool canPickContact(NetworkHit contact) =>
+      selectedUsers.isEmpty &&
+      (groupNetwork == null || groupNetwork == contact.network);
+
+  bool get canPickUsers => selectedContacts.isEmpty;
+
+  void toggleContact(NetworkHit contact) {
+    setState(() {
+      if (isContactSelected(contact)) {
+        selectedContacts.removeWhere(contact.isSamePerson);
+      } else {
+        selectedContacts.add(contact);
+      }
+    });
+  }
+
+  /// Contacts for [searchTerm] on the networks that can make groups, and the
+  /// Matrix users left once those networks' own accounts are taken out.
+  Future<void> _searchContacts(String searchTerm) async {
+    final networks = await _groupNetworks;
+    if (networks.isEmpty) return;
+    final results = await Future.wait(
+      networks.map(
+        (n) => n.search(searchTerm).catchError((_) => <NetworkHit>[]),
+      ),
+    );
+    if (!mounted || searchController.text.trim().toLowerCase() != searchTerm) {
+      return;
+    }
+    final prefixes = networks.map((n) => '@${n.api.name}_').toList();
+    setState(() {
+      foundContacts = results.expand((r) => r).toList();
+      foundUsers = foundUsers
+          .where((user) => !prefixes.any(user.userId.startsWith))
+          .toList();
+    });
+  }
+
+  Future<void> _createOnNetwork(ChatNetwork network) async {
+    final client = Matrix.of(context).client;
+    final roomId = selectedContacts.length == 1
+        ? await selectedContacts.single.openDm(client)
+        : await network.createGroup(client, selectedContacts);
+    if (!mounted) return;
+    context.go('/rooms/$roomId');
+  }
 
   CreateGroupType get createGroupType => widget.createGroupType;
 
@@ -120,6 +199,7 @@ class NewGroupController extends State<NewGroup> {
       setState(() {
         foundUsers = foundUsersMap.values.toList();
       });
+      await _searchContacts(searchTerm);
       return;
     }
 
@@ -134,6 +214,7 @@ class NewGroupController extends State<NewGroup> {
       setState(() {
         foundUsers = result.results;
       });
+      await _searchContacts(searchTerm);
     } finally {
       setState(() {
         isSearching = false;
@@ -200,6 +281,12 @@ class NewGroupController extends State<NewGroup> {
       setState(() {
         loading = true;
       });
+
+      final network = groupNetwork;
+      if (network != null) {
+        await _createOnNetwork(network);
+        return;
+      }
 
       final avatar = this.avatar;
       avatarUrl ??= avatar == null ? null : await client.uploadContent(avatar);

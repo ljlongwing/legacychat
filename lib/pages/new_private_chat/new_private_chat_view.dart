@@ -50,7 +50,6 @@ class NewPrivateChatView extends StatelessWidget {
               ),
               child: TextField(
                 autofocus: true,
-                focusNode: controller.textFieldFocus,
                 controller: controller.controller,
                 onChanged: controller.searchUsers,
                 decoration: InputDecoration(
@@ -226,7 +225,6 @@ class NewPrivateChatView extends StatelessWidget {
                     : _Results(controller),
               ),
             ),
-            if (controller.groupMode) _GroupBar(controller),
           ],
         ),
       ),
@@ -268,14 +266,6 @@ class _NetworkChips extends StatelessWidget {
                       DropdownMenuItem(value: n.api.name, child: Text(n.label)),
                   ],
                 ),
-              ),
-              const SizedBox(width: 8),
-              IconButton.filledTonal(
-                isSelected: controller.groupMode,
-                tooltip: 'Group message',
-                icon: const Icon(Icons.group_add_outlined),
-                selectedIcon: const Icon(Icons.group_add),
-                onPressed: controller.toggleGroupMode,
               ),
             ],
           ),
@@ -367,73 +357,11 @@ class _Results extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                enabled: !controller.groupMode || controller.canPick(hit),
-                selected: controller.groupMode && controller.isPicked(hit),
-                trailing: !controller.groupMode
-                    ? null
-                    : Icon(
-                        controller.isPicked(hit)
-                            ? Icons.check_circle
-                            : Icons.circle_outlined,
-                      ),
-                onTap: () => controller.groupMode
-                    ? controller.togglePick(hit)
-                    : controller.openNetworkHit(hit),
+                onTap: () => controller.openNetworkHit(hit),
               ),
           ],
         );
       },
-    );
-  }
-}
-
-/// Group mode: who has been picked so far, and the button that starts the
-/// chat with them.
-class _GroupBar extends StatelessWidget {
-  final NewPrivateChatController controller;
-  const _GroupBar(this.controller);
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final picks = controller.groupPicks;
-    return Material(
-      color: theme.colorScheme.surfaceContainer,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: Row(
-          children: [
-            Expanded(
-              child: picks.isEmpty
-                  ? Text(
-                      'Tap the people to message together',
-                      style: TextStyle(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    )
-                  : SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      reverse: true,
-                      child: Row(
-                        spacing: 8,
-                        children: [
-                          for (final pick in picks)
-                            InputChip(
-                              label: Text(pick.name),
-                              onDeleted: () => controller.togglePick(pick),
-                            ),
-                        ],
-                      ),
-                    ),
-            ),
-            const SizedBox(width: 12),
-            FilledButton(
-              onPressed: picks.isEmpty ? null : controller.startGroup,
-              child: const Text('New conversation'),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
