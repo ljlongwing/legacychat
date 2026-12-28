@@ -11,6 +11,7 @@ import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/new_group/new_group_view.dart';
 import 'package:fluffychat/pages/new_private_chat/network_search.dart';
 import 'package:fluffychat/utils/bridge_chat_actions.dart';
+import 'package:fluffychat/utils/chat_continuity.dart';
 import 'package:fluffychat/utils/file_selector.dart';
 import 'package:fluffychat/utils/localized_exception_extension.dart';
 import 'package:fluffychat/utils/matrix_live_kit_calls/matrix_live_kit_call_member.dart';
@@ -157,6 +158,11 @@ class NewGroupController extends State<NewGroup> {
     final roomId = selectedContacts.length == 1
         ? await selectedContacts.single.openDm(client)
         : await network.createGroup(client, selectedContacts);
+    final earlier = startedFromChat
+        ? client.getRoomById(RoomId(widget.fromRoomId!))
+        : null;
+    final created = client.getRoomById(RoomId(roomId));
+    if (earlier != null && created != null) await earlier.continueIn(created);
     if (!mounted) return;
     context.go('/rooms/$roomId');
   }
