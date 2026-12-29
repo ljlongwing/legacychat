@@ -18,18 +18,25 @@ class ChatNetwork {
   List<Map<String, dynamic>>? _contacts;
   bool _noContacts = false;
   bool _noSearch = false;
+  Future<Map<String, dynamic>>? _capabilities;
   Future<String?>? _groupType;
+
+  /// What the bridge says its network can do; empty for an older bridge or
+  /// add-on that can't say.
+  Future<Map<String, dynamic>> _loadCapabilities() =>
+      _capabilities ??= () async {
+        try {
+          return await api.get('capabilities');
+        } catch (_) {
+          return const <String, dynamic>{};
+        }
+      }();
 
   /// The kind of group this network can create from a list of people, or
   /// null if it can't (or needs more than that, like a name).
   Future<String?> groupType() => _groupType ??= () async {
-    try {
-      final types =
-          (await api.get('capabilities'))['group_creation'] as Map? ?? const {};
-      return pickGroupType(types.cast<String, dynamic>());
-    } catch (_) {
-      return null; // older bridge or add-on: no groups from here
-    }
+    final types = (await _loadCapabilities())['group_creation'];
+    return types is Map ? pickGroupType(types.cast<String, dynamic>()) : null;
   }();
 
   static String? pickGroupType(Map<String, dynamic> types) {
@@ -115,10 +122,18 @@ class ChatNetwork {
     }
     // A typed number or username the lists don't have: the bridge looks it
     // up when tapped.
-    if (looksLikeIdentifier(q) && !hits.any((h) => h.detail == q)) {
+    if (looksLikeIdentifier(q, usernames: await _hasUsernames()) &&
+        !hits.any((h) => h.detail == q)) {
       hits.add(NetworkHit(this, name: q, detail: 'Start a chat', id: q));
     }
     return hits;
+  }
+
+  /// Whether people here can be found by username. SMS has none: there a
+  /// typed name is only a search. Assumed if the bridge doesn't say.
+  Future<bool> _hasUsernames() async {
+    final lookups = (await _loadCapabilities())['resolve_identifier'];
+    return lookups is! Map || lookups['lookup_username'] != false;
   }
 
   static String _digits(String s) => s.replaceAll(RegExp(r'\D'), '');
@@ -134,10 +149,13 @@ class ChatNetwork {
     return d.length >= 3 && ids.any((i) => _digits(i).contains(d));
   }
 
-  /// A phone number (7+ digits) or a single-word username.
-  static bool looksLikeIdentifier(String q) =>
-      _digits(q).length >= 7 && RegExp(r'^[+\d\s().-]+$').hasMatch(q) ||
-      RegExp(r'^@?[\w.-]{3,}$').hasMatch(q) && !q.startsWith('@') ||
+  /// A phone number (3+ digits: there are short codes), an email address or,
+  /// where the network has [usernames], a single-word username.
+  static bool looksLikeIdentifier(String q, {bool usernames = true}) =>
+      _digits(q).length >= 3 && RegExp(r'^[+\d\s().-]+$').hasMatch(q) ||
+      usernames &&
+          RegExp(r'^@?[\w.-]{3,}$').hasMatch(q) &&
+          !q.startsWith('@') ||
       RegExp(r'^[^@\s]+@[^@\s]+\.\w+$').hasMatch(q);
 }
 
