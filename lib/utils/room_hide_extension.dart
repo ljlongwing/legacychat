@@ -101,34 +101,45 @@ void wakeSnoozedRooms(Client client) {
 final _triedNeverRead = <String>{};
 
 /// LJ fork: an archived room stays hidden while its new events predate the
-/// archive point (bridge backfill), but the server still counts them as
-/// unread. Mark such rooms read so no badge counts what can't be seen.
+/// archive point (bridge backfill), and a blocked one always, but the server
+/// still counts them as unread. Mark such rooms read so no badge counts, and
+/// no notification shows, what can't be seen.
 /// Also: Synapse's push badge counts the invite in a room the user never sent
 /// a receipt in (bridge-created rooms) though sync shows 0, so give those a
 /// receipt too.
 void markHiddenArchivedRoomsRead(Client client) {
   for (final room in client.rooms) {
     final last = room.lastEvent;
-    final archivedUnread = room.isInboxArchived && room.notificationCount > 0;
+    final hiddenUnread = room.isHiddenFromInbox && room.notificationCount > 0;
     final neverRead =
         room.membership == Membership.join &&
         room.notificationCount == 0 &&
         !room.markedUnread &&
         room.receiptState.global.latestOwnReceipt == null;
-    if (archivedUnread &&
+    if (hiddenUnread &&
         last != null &&
         last.eventId.startsWith('\$') &&
         _markingRead.add(room.id)) {
       room
           .setReadMarker(last.eventId, mRead: last.eventId, public: false)
-          .catchError((e) => Logs().w('Mark archived room read failed', e))
+          .catchError((e) => Logs().w('Mark hidden room read failed', e))
           .whenComplete(() => _markingRead.remove(room.id));
     } else if (neverRead && _triedNeverRead.add(room.id)) {
       // Rooms with only membership events have no lastEvent: ask the server.
       client
           .getRoomEvents(room.id, Direction.b, limit: 1)
           .then((r) {
-            final id = r.chunk.firstOrNull?.eventId;
+            final last = r.chunk.firstOrNull;
+            // Someone's first message in a chat just made can get here before
+            // the unread count does: that one is for the user to read.
+            if (last != null &&
+                last.stateKey == null &&
+                last.senderId != client.userID &&
+                DateTime.now().difference(last.originServerTs) <
+                    const Duration(hours: 1)) {
+              return null;
+            }
+            final id = last?.eventId;
             // Housekeeping, not reading: never tell the contact via a bridge.
             if (id != null) {
               return room.setReadMarker(id, mRead: id, public: false);

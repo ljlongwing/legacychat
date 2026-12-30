@@ -168,6 +168,8 @@ folders are switched on or off on each device.
   forward (to several chats at once *(2026.12.4)*), save, **Hide for me** *(2026.12.4)*
   (hidden on all your devices; bring them back from the chat menu).
 - **Phone numbers** in messages are links *(2026.12.34)*: tap one to open it in your dialer.
+- **Web links** open whole, including ones with parentheses or commas, and leave out the
+  punctuation of the sentence around them *(2026.12.35)*.
 - **Send later**: long-press the send button and pick a time. Your server sends it,
   even if your devices are off. In a chat with only you in it, it works as a reminder: you get
   a notification with your note when it arrives *(2026.12.33)*.

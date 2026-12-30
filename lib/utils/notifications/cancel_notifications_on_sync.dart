@@ -7,6 +7,7 @@ import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/utils/local_sms.dart';
 import 'package:fluffychat/utils/notifications/push_helper.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
+import 'package:fluffychat/utils/room_hide_extension.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:matrix/matrix.dart';
 
@@ -48,6 +49,15 @@ Future<void> cancelNotificationsOnSync(
         .map((entry) => entry.key)
         .toSet(),
     ...?syncUpdate.rooms?.leave?.keys,
+    // LJ fork: just blocked or archived, here or on another device.
+    ...?syncUpdate.rooms?.join?.entries
+        .where(
+          (entry) =>
+              (entry.value.accountData?.isNotEmpty ?? false) &&
+              (client.getRoomById(RoomId(entry.key))?.isHiddenFromInbox ??
+                  false),
+        )
+        .map((entry) => entry.key),
   };
   if (newReadRoomIds.isEmpty) return;
 

@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:fluffychat/pages/chat/events/link_preview.dart';
+import 'package:fluffychat/pages/chat/events/message_copy_menu.dart';
 import 'package:fluffychat/utils/chat_linkifiers.dart';
 import 'package:flutter_test/flutter_test.dart';
 // ignore_for_file: depend_on_referenced_packages
@@ -36,6 +38,40 @@ void main() {
   test('loose and full web links still work', () {
     expect(links('pay at squareup.com/u/abc'), ['https://squareup.com/u/abc']);
     expect(links('see https://a.example.org/x'), ['https://a.example.org/x']);
+  });
+  test('a full link ends where the sentence goes on', () {
+    const film = 'https://en.example.org/wiki/Up_(2009_film)';
+    for (final (text, url) in [
+      ('https://google.com.', 'https://google.com'),
+      ('see https://google.com/a, ok', 'https://google.com/a'),
+      ('(https://google.com/a).', 'https://google.com/a'),
+      ('"https://google.com/a"', 'https://google.com/a'),
+      ("'https://google.com/a'?", 'https://google.com/a'),
+      ('https://google.com/a?!...', 'https://google.com/a'),
+      ('https://google.com/a/ ok', 'https://google.com/a/'),
+      ('(see $film)', film),
+      ('$film.', film),
+      (
+        'https://news.example.org/1,2/x;y=1',
+        'https://news.example.org/1,2/x;y=1',
+      ),
+      ('at https://studio.photography/x', 'https://studio.photography/x'),
+      ('http://192.0.2.5:8123/x', 'http://192.0.2.5:8123/x'),
+      (
+        'https://matrix.to/#/@bob:example.org',
+        'https://matrix.to/#/@bob:example.org',
+      ),
+    ]) {
+      final parts = linkify(text, options: options, linkifiers: chatLinkifiers);
+      expect(parts.map((e) => e.text).join(), text);
+      expect(links(text), [url]);
+      expect(messageLinks(text, null), [url]);
+      expect(LinkPreview.firstUrl(text), url);
+    }
+    expect(links('https://a.org/x and b2.org or https://...'), [
+      'https://a.org/x',
+      'https://b2.org',
+    ]);
   });
   test('phone numbers open the dialer', () {
     const text =

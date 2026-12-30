@@ -11,10 +11,63 @@
 import 'package:linkify/linkify.dart';
 
 const chatLinkifiers = <Linkifier>[
+  _FullUrlLinkifier(),
   _LooseUrlLinkifier(),
   EmailLinkifier(),
   _PhoneLinkifier(),
 ];
+
+/// [url] without the punctuation of the sentence around it. A closing bracket
+/// stays if the link opened it: ".../Up_(2009_film)".
+String trimLinkEnd(String url) {
+  while (url.isNotEmpty) {
+    final last = url[url.length - 1];
+    final opening = const {')': '(', ']': '[', '}': '{'}[last];
+    final trim = opening == null
+        ? '.,;:!?\'"’”»…'.contains(last)
+        : last.allMatches(url).length > opening.allMatches(url).length;
+    if (!trim) break;
+    url = url.substring(0, url.length - 1);
+  }
+  return url;
+}
+
+/// Links with https:// run to the next space. linkify's loose pattern cuts them
+/// at "(" or ",", and misses IP addresses and endings like ".photography".
+class _FullUrlLinkifier extends Linkifier {
+  const _FullUrlLinkifier();
+
+  static final _url = RegExp(
+    r'https?://[\p{L}\d\[][^\s<>"]*',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  @override
+  List<LinkifyElement> parse(
+    List<LinkifyElement> elements,
+    LinkifyOptions options,
+  ) {
+    final result = <LinkifyElement>[];
+    for (final e in elements) {
+      if (e is! TextElement) {
+        result.add(e);
+        continue;
+      }
+      var end = 0;
+      for (final m in _url.allMatches(e.text)) {
+        if (m.start > end) {
+          result.add(TextElement(e.text.substring(end, m.start)));
+        }
+        final url = trimLinkEnd(m[0]!);
+        result.add(UrlElement(url));
+        end = m.start + url.length;
+      }
+      if (end < e.text.length) result.add(TextElement(e.text.substring(end)));
+    }
+    return result;
+  }
+}
 
 /// Phone numbers open the dialer. linkify's own one misses "(720) 555-0123"
 /// and takes any eight digits.

@@ -1,3 +1,4 @@
+import 'package:fluffychat/utils/chat_linkifiers.dart';
 import 'package:fluffychat/utils/date_time_extension.dart';
 import 'package:fluffychat/utils/saved_messages.dart';
 import 'package:flutter/services.dart';
@@ -9,8 +10,7 @@ final _url = RegExp(r'''https?://[^\s<>"']+''');
 /// Distinct links in a message: plain-text URLs plus hrefs of formatted links.
 List<String> messageLinks(String body, String? formattedBody) {
   final links = <String>{
-    for (final m in _url.allMatches(body))
-      m[0]!.replaceFirst(RegExp(r'[.,;:!?)\]]+$'), ''),
+    for (final m in _url.allMatches(body)) trimLinkEnd(m[0]!),
     for (final m in RegExp(
       r'''href=["'](https?://[^"']+)["']''',
     ).allMatches(formattedBody ?? ''))

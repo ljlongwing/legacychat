@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 
+import '../../../utils/chat_linkifiers.dart';
 import '../../../utils/ios_tapback.dart';
 import '../../../utils/url_launcher.dart';
 import '../../../widgets/mxc_image.dart';
@@ -25,10 +26,10 @@ class LinkPreview extends StatefulWidget {
     return null;
   }
 
-  static String? firstUrl(String text) => _url
-      .firstMatch(text)
-      ?.group(0)
-      ?.replaceFirst(RegExp(r'[.,;:!?)\]]+$'), '');
+  static String? firstUrl(String text) {
+    final url = _url.firstMatch(text)?[0];
+    return url == null ? null : trimLinkEnd(url);
+  }
 
   static bool has(Event e) {
     // A reaction sent as text quoting a link isn't a new link.
