@@ -8,6 +8,7 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/pages/connect_networks/bridge_api.dart';
 import 'package:fluffychat/pages/new_group/new_group_view.dart';
 import 'package:fluffychat/pages/new_private_chat/network_search.dart';
 import 'package:fluffychat/utils/bridge_chat_actions.dart';
@@ -48,7 +49,9 @@ class NewGroupController extends State<NewGroup> {
 
   Uri? avatarUrl;
 
-  bool loading = false;
+  // Until the people of [NewGroup.fromRoomId] are in: creating before that
+  // would make an empty Matrix room.
+  late bool loading = widget.fromRoomId != null;
 
   bool isSearching = false;
 
@@ -85,7 +88,22 @@ class NewGroupController extends State<NewGroup> {
       return able;
     } catch (_) {
       return const []; // no add-on, or offline: Matrix groups only
+    } finally {
+      if (widget.fromRoomId != null && !startedFromChat) _backToChat();
     }
+  }
+
+  void _backToChat() {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Can\'t add people here: this network can\'t start groups from '
+          'LegacyChat, or can\'t be reached right now.',
+        ),
+      ),
+    );
+    context.go('/rooms/${widget.fromRoomId}');
   }
 
   /// Starts with everyone from the chat [roomId] picked, if they are all on
@@ -104,6 +122,7 @@ class NewGroupController extends State<NewGroup> {
       setState(() {
         selectedContacts = picks.nonNulls.toList();
         startedFromChat = true;
+        loading = false;
       });
       return;
     }
@@ -118,6 +137,15 @@ class NewGroupController extends State<NewGroup> {
   bool canPickContact(NetworkHit contact) =>
       selectedUsers.isEmpty &&
       (groupNetwork == null || groupNetwork == contact.network);
+
+  /// Contacts to list: once someone is picked, only their network's.
+  Iterable<NetworkHit> get shownContacts => foundContacts.where(
+    (c) => groupNetwork == null || groupNetwork == c.network,
+  );
+
+  /// shortcut: the page builds every row, so thousands of contacts would
+  /// freeze it; make the list lazy if people miss scrolling through them all.
+  static const maxShownContacts = 50;
 
   bool get canPickUsers => selectedContacts.isEmpty;
 
@@ -144,26 +172,46 @@ class NewGroupController extends State<NewGroup> {
     if (!mounted || searchController.text.trim().toLowerCase() != searchTerm) {
       return;
     }
-    final prefixes = networks.map((n) => '@${n.api.name}_').toList();
     setState(() {
       foundContacts = results.expand((r) => r).toList();
       foundUsers = foundUsers
-          .where((user) => !prefixes.any(user.userId.startsWith))
+          .where((user) => !isBridgeGhost(user.userId))
           .toList();
     });
   }
 
   Future<void> _createOnNetwork(ChatNetwork network) async {
     final client = Matrix.of(context).client;
-    final roomId = selectedContacts.length == 1
-        ? await selectedContacts.single.openDm(client)
-        : await network.createGroup(client, selectedContacts);
+    if (selectedContacts.length == 1) {
+      final roomId = await selectedContacts.single.openDm(client);
+      if (mounted) context.go('/rooms/$roomId');
+      return;
+    }
+    final (:roomId, :notAdded) = await network.createGroup(
+      client,
+      selectedContacts,
+      name: nameController.text.trim(),
+    );
     final earlier = startedFromChat
         ? client.getRoomById(RoomId(widget.fromRoomId!))
         : null;
     final created = client.getRoomById(RoomId(roomId));
-    if (earlier != null && created != null) await earlier.continueIn(created);
+    if (earlier != null && created != null) {
+      // The group exists by now, so a missing link is no reason to stop.
+      await earlier
+          .continueIn(created)
+          .catchError((e, s) => sdk.Logs().w('Linking the chats failed', e, s));
+    }
     if (!mounted) return;
+    if (notAdded > 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '${network.label} didn\'t add $notAdded of the people you picked.',
+          ),
+        ),
+      );
+    }
     context.go('/rooms/$roomId');
   }
 
@@ -249,14 +297,18 @@ class NewGroupController extends State<NewGroup> {
       final result = await Matrix.of(
         context,
       ).client.searchUserDirectory(searchTerm);
+      if (!mounted) return;
       setState(() {
         foundUsers = result.results;
       });
       await _searchContacts(searchTerm);
     } finally {
-      setState(() {
-        isSearching = false;
-      });
+      // Contact lists can take a while: the screen may be gone by now.
+      if (mounted) {
+        setState(() {
+          isSearching = false;
+        });
+      }
     }
   }
 
@@ -315,6 +367,16 @@ class NewGroupController extends State<NewGroup> {
         ).showSnackBar(SnackBar(content: Text(L10n.of(context).pleaseFillOut)));
         return;
       }
+      if (nameController.text.trim().isEmpty &&
+          selectedContacts.length > 1 &&
+          groupNetwork!.groupNameRequired) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('A group on ${groupNetwork!.label} needs a name.'),
+          ),
+        );
+        return;
+      }
 
       setState(() {
         loading = true;
@@ -339,10 +401,16 @@ class NewGroupController extends State<NewGroup> {
       }
     } catch (e, s) {
       sdk.Logs().d('Unable to create group', e, s);
+      if (!mounted) return;
       setState(() {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(e.toLocalizedString(context))));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              // The bridge's own words: "Must have at most 8 members…"
+              e is BridgeException ? e.message : e.toLocalizedString(context),
+            ),
+          ),
+        );
         loading = false;
       });
     }

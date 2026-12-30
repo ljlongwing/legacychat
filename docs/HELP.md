@@ -241,6 +241,17 @@ Messenger, Instagram, Signal, Telegram, Discord, Slack, LinkedIn, X, Bluesky and
 - When a network first connects, it copies in recent history. Old messages don't
   notify you or jump chats to the top.
 
+**Group chats on a network** *(2026.12.35)*: New chat → **Create group**, then pick people from one
+network. Pick text contacts and it is a group text.
+
+- Works on Google Messages, WhatsApp, Signal, Telegram, Facebook, Instagram, LinkedIn, Slack,
+  Discord and Google Voice (type the numbers there; it has no contact list). Signal, Telegram and
+  LinkedIn groups need a name.
+- **Add people** to a group text: open the chat's details → **Add people**. SMS groups can't gain
+  people, so this starts a new group with everyone in it. The old chat stays, and each links to
+  the other.
+- Your server needs the LegacyChat add-on from the same version or newer.
+
 ## Android home-screen widget
 
 Long-press your home screen → **Widgets** → LegacyChat. There are two:

@@ -95,7 +95,7 @@ class NewGroupView extends StatelessWidget {
               )
             else
               SizedBox(height: 16),
-            if (network != null)
+            if (network != null) ...[
               ListTile(
                 leading: const Icon(Icons.forum_outlined),
                 title: Text('Group chat on ${network.label}'),
@@ -103,11 +103,27 @@ class NewGroupView extends StatelessWidget {
                   controller.startedFromChat
                       ? 'A group there can\'t gain people: this starts a new '
                             'one with everyone below. The old chat stays.'
-                      : 'Made on that network, so it has no name or picture '
-                            'here.',
+                      : network.groupNameAllowed
+                      ? 'Made on that network.'
+                      : 'Made on that network, which gives it no name here.',
                 ),
-              )
-            else ...[
+              ),
+              if (network.groupNameAllowed)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                  child: TextField(
+                    controller: controller.nameController,
+                    readOnly: controller.loading,
+                    maxLength: network.groupNameMaxLength,
+                    decoration: InputDecoration(
+                      labelText: L10n.of(context).groupName,
+                      helperText: network.groupNameRequired
+                          ? 'Needed on ${network.label}'
+                          : 'Optional; some groups, like SMS, can\'t have one',
+                    ),
+                  ),
+                ),
+            ] else ...[
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16.0),
                 child: TextField(
@@ -252,7 +268,9 @@ class NewGroupView extends StatelessWidget {
                   style: theme.textTheme.bodySmall,
                 ),
               ),
-            for (final contact in controller.foundContacts)
+            for (final contact in controller.shownContacts.take(
+              NewGroupController.maxShownContacts,
+            ))
               CheckboxListTile.adaptive(
                 checkboxShape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(90),
@@ -277,6 +295,15 @@ class NewGroupView extends StatelessWidget {
                     controller.loading || !controller.canPickContact(contact)
                     ? null
                     : (_) => controller.toggleContact(contact),
+              ),
+            if (controller.shownContacts.length >
+                NewGroupController.maxShownContacts)
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(
+                  'Type a name or number to find more contacts.',
+                  style: theme.textTheme.bodySmall,
+                ),
               ),
             ListView.builder(
               shrinkWrap: true,

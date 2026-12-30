@@ -7,6 +7,8 @@
 // (filtered here), else its own search, else a typed number/username that
 // the bridge resolves when tapped.
 
+import 'dart:async';
+
 import 'package:fluffychat/pages/connect_networks/bridge_api.dart';
 import 'package:matrix/matrix.dart';
 
@@ -32,39 +34,69 @@ class ChatNetwork {
         }
       }();
 
-  /// The kind of group this network can create from a list of people, or
-  /// null if it can't (or needs more than that, like a name).
+  /// The kind of group this network can create from a list of people and a
+  /// name, or null if it can't (or needs more than that).
   Future<String?> groupType() => _groupType ??= () async {
     final types = (await _loadCapabilities())['group_creation'];
-    return types is Map ? pickGroupType(types.cast<String, dynamic>()) : null;
+    if (types is! Map) return null;
+    final type = pickGroupType(types.cast<String, dynamic>());
+    final name = type == null ? null : types[type]['name'];
+    if (name is Map) _groupName = name;
+    return type;
   }();
 
+  // What the network says about a group's name; known once groupType is.
+  Map _groupName = const {};
+  bool get groupNameAllowed =>
+      _groupName['allowed'] == true || groupNameRequired;
+  bool get groupNameRequired => _groupName['required'] == true;
+  int? get groupNameMaxLength => switch (_groupName['max_length']) {
+    final int max when max > 0 => max,
+    _ => null,
+  };
+
   static String? pickGroupType(Map<String, dynamic> types) {
-    bool needsOnlyPeople(dynamic spec) =>
+    bool usable(dynamic spec) =>
         spec is Map &&
+        spec['participants'] is Map &&
+        spec['participants']['allowed'] == true &&
         !const [
-          'name',
           'username',
           'avatar',
           'topic',
           'parent',
         ].any((field) => spec[field] is Map && spec[field]['required'] == true);
-    if (needsOnlyPeople(types['group'])) return 'group';
-    return types.keys.where((t) => needsOnlyPeople(types[t])).firstOrNull;
+    if (usable(types['group'])) return 'group';
+    return types.keys.where((t) => usable(types[t])).firstOrNull;
   }
 
   /// A group chat with [people], who must all be hits on this network; waits
-  /// until it has synced so it can be opened.
-  Future<String> createGroup(Client client, List<NetworkHit> people) async {
+  /// until it has synced so it can be opened. [notAdded] counts the people the
+  /// network refused to add (their privacy settings, say).
+  Future<({String roomId, int notAdded})> createGroup(
+    Client client,
+    List<NetworkHit> people, {
+    String name = '',
+  }) async {
     final type = await groupType();
     if (type == null) throw Exception("$label can't start a group from here");
     final r = await api.post('create_group/$type', {
       'participants': [for (final p in people) await p.participantId()],
+      if (groupNameAllowed && name.isNotEmpty) 'name': {'name': name},
     }, const Duration(seconds: 60));
     final roomId = r['mxid'] as String?;
     if (roomId == null) throw Exception('$label made no group');
-    await waitForRoom(client, roomId);
-    return roomId;
+    try {
+      await waitForRoom(client, roomId);
+    } on TimeoutException {
+      // Not an ordinary failure: trying again would make a second group.
+      throw '$label made the group, but it hasn\'t shown up here yet. '
+          'Look for it in your chat list before trying again.';
+    }
+    return (
+      roomId: roomId,
+      notAdded: (r['failed_participants'] as Map?)?.length ?? 0,
+    );
   }
 
   /// Bridges with a signed-in account, by display name.
@@ -184,8 +216,12 @@ class NetworkHit {
   /// "@phonesms_+15550100:server" is "+15550100" on the "phonesms" network.
   /// Null if the account isn't one of [network]'s.
   static NetworkHit? fromBridgedUser(ChatNetwork network, User user) {
-    final prefix = '@${network.api.name}_';
-    if (!user.id.startsWith(prefix)) return null;
+    // The Meta bridge's accounts are named after the network it is set up for.
+    final prefix = [
+      network.api.name,
+      if (network.api.name == 'meta') ...['facebook', 'messenger'],
+    ].map((n) => '@${n}_').where(user.id.startsWith).firstOrNull;
+    if (prefix == null) return null;
     final id = user.id.localpart
         .substring(prefix.length - 1)
         .replaceAllMapped(

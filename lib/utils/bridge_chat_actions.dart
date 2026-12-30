@@ -27,13 +27,14 @@ extension BridgeChatActions on Room {
   bool get canReportSpam => _features['report_spam'] == true;
   bool get canDeleteChatOnNetwork => _features['delete_chat'] == true;
 
-  /// Whether the bridge says its network can't add someone to this chat (a
-  /// group text, for one, is a new group once someone is added). Bridges
-  /// that say nothing are assumed to carry a Matrix invite over.
+  /// Whether this is a bridged group its network can't add someone to (a
+  /// group text, for one, is a new group once someone is added). Bridges leave
+  /// out what they don't support, as Google Messages does for SMS groups.
   bool get networkRefusesInvites {
+    if (_features.isEmpty || isDirectChat) return false;
     final actions = _features['member_actions'];
     final level = actions is Map ? actions['invite'] : null;
-    return level is int && level < 1;
+    return level is! int || level < 1;
   }
 
   /// The people in a bridged chat: everyone but this account and the

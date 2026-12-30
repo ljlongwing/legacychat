@@ -2,13 +2,18 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+// Tests set up rooms through matrix SDK internals.
+// ignore_for_file: invalid_use_of_internal_member
+
 import 'dart:convert';
 
 import 'package:fluffychat/pages/connect_networks/bridge_api.dart';
 import 'package:fluffychat/pages/new_private_chat/network_search.dart';
+import 'package:fluffychat/utils/bridge_chat_actions.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart';
 import 'package:http/testing.dart';
+import 'package:matrix/matrix.dart';
 
 import 'utils/test_client.dart';
 
@@ -32,7 +37,11 @@ void main() {
       expect(
         ChatNetwork.pickGroupType({
           'group': {
-            'name': {'allowed': true, 'required': true},
+            'username': {'allowed': true, 'required': true},
+            'participants': {'allowed': true},
+          },
+          'channel': {
+            'participants': {'allowed': false},
           },
           'broadcast': {
             'participants': {'allowed': true},
@@ -45,6 +54,111 @@ void main() {
     test('is null when the network makes no groups', () {
       expect(ChatNetwork.pickGroupType({}), isNull);
     });
+  });
+
+  // As Signal, WhatsApp and Google Voice describe their groups.
+  for (final (label, spec, sent) in [
+    ('needs a name', {'allowed': true, 'required': true, 'max_length': 32}, 1),
+    ('may have a name', {'allowed': true}, 1),
+    ('has no names', {'allowed': false}, 0),
+  ]) {
+    test('a group on a network that $label', () async {
+      final client = await prepareTestClient(loggedIn: true);
+      await client.abortSync();
+      client.rooms.add(Room(id: RoomId('!new:example.org'), client: client));
+      Map? body;
+      client.httpClient = MockClient((request) async {
+        if (request.url.path.endsWith('/capabilities')) {
+          return Response(
+            jsonEncode({
+              'group_creation': {
+                'group': {
+                  'name': spec,
+                  'participants': {'allowed': true, 'required': true},
+                },
+              },
+            }),
+            200,
+          );
+        }
+        expect(request.url.path, endsWith('/v3/create_group/group'));
+        body = jsonDecode(request.body) as Map;
+        return Response(
+          jsonEncode({
+            'mxid': '!new:example.org',
+            'failed_participants': {'2': <String, Object?>{}},
+          }),
+          200,
+        );
+      });
+      final network = ChatNetwork(BridgeApi(client, 'x'), 'X');
+      NetworkHit person(String id) =>
+          NetworkHit(network, name: id, detail: id, id: id, userId: id);
+      final made = await network.createGroup(client, [
+        person('1'),
+        person('2'),
+      ], name: 'Hikers');
+      expect(made, (roomId: '!new:example.org', notAdded: 1));
+      expect(network.groupNameRequired, spec['required'] == true);
+      expect(network.groupNameMaxLength, spec['max_length']);
+      expect(body, {
+        'participants': ['1', '2'],
+        if (sent == 1) 'name': {'name': 'Hikers'},
+      });
+    });
+  }
+
+  test('people can only be added by a new group where invites fail', () async {
+    final client = await prepareTestClient(loggedIn: true);
+    await client.abortSync();
+    Room room(String id, Map<String, Object?>? features) {
+      final room = Room(id: RoomId('!$id:example.org'), client: client);
+      if (features != null) {
+        room.setState(
+          Event(
+            type: 'com.beeper.room_features',
+            content: features,
+            eventId: EventId('\$$id'),
+            senderId: UserId('@bot:example.org'),
+            stateKey: 'x',
+            originServerTs: DateTime(2026),
+            room: room,
+          ),
+        );
+      }
+      return room;
+    }
+
+    Map<String, Object?> invite(int level) => {
+      'member_actions': {'invite': level},
+    };
+    expect(room('matrix', null).networkRefusesInvites, false);
+    expect(room('rcs', invite(2)).networkRefusesInvites, false);
+    expect(room('refused', invite(-2)).networkRefusesInvites, true);
+    // Google Messages says nothing about invites for SMS groups.
+    final sms = {'max_text_length': 1600};
+    expect(room('sms', sms).networkRefusesInvites, true);
+    final dm = room('dm', sms);
+    client.accountData['m.direct'] = BasicEvent(
+      type: 'm.direct',
+      content: {
+        '@a:example.org': [dm.id],
+      },
+    );
+    expect(dm.networkRefusesInvites, false);
+  });
+
+  test('someone in a bridged chat is recognised on their network', () async {
+    final client = await prepareTestClient();
+    final room = Room(id: RoomId('!r:example.org'), client: client);
+    String? id(String bridge, String user) => NetworkHit.fromBridgedUser(
+      ChatNetwork(BridgeApi(client, bridge), bridge),
+      User(UserId(user), room: room),
+    )?.id;
+    expect(id('gmessages', '@gmessages_1.23:example.org'), '1.23');
+    expect(id('phonesms', '@phonesms_=2b15550100:example.org'), '+15550100');
+    expect(id('meta', '@facebook_42:example.org'), '42');
+    expect(id('signal', '@facebook_42:example.org'), isNull);
   });
 
   test('a contact is added to a group by the network\'s own ID', () async {
