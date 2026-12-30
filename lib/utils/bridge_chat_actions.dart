@@ -6,6 +6,7 @@
 import 'package:fluffychat/pages/connect_networks/bridge_api.dart';
 import 'package:matrix/matrix.dart';
 
+import 'room_bridge_extension.dart';
 import 'room_hide_extension.dart';
 
 const blockUserEventType = 'com.beeper.block_user';
@@ -25,6 +26,21 @@ extension BridgeChatActions on Room {
   bool get canBlockUser => _features['block_user'] == true;
   bool get canReportSpam => _features['report_spam'] == true;
   bool get canDeleteChatOnNetwork => _features['delete_chat'] == true;
+
+  /// Whether the bridge says its network can't add someone to this chat (a
+  /// group text, for one, is a new group once someone is added). Bridges
+  /// that say nothing are assumed to carry a Matrix invite over.
+  bool get networkRefusesInvites {
+    final actions = _features['member_actions'];
+    final level = actions is Map ? actions['invite'] : null;
+    return level is int && level < 1;
+  }
+
+  /// The people in a bridged chat: everyone but this account and the
+  /// bridge's bot.
+  List<User> get bridgedPeople => getParticipants()
+      .where((u) => u.id != client.userID && !bridgeBotIds.contains(u.id))
+      .toList();
 
   /// Whether the bridge refuses a caption on this kind of file (level < 1:
   /// rejected, dropped or unsupported).

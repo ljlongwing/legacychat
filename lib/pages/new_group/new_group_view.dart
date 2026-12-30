@@ -25,6 +25,7 @@ class NewGroupView extends StatelessWidget {
 
     final avatar = controller.avatar;
     final space = controller.space;
+    final network = controller.groupNetwork;
     final filter = controller.searchController.text.trim().toLowerCase();
     final radioScaleFactor =
         {
@@ -94,64 +95,79 @@ class NewGroupView extends StatelessWidget {
               )
             else
               SizedBox(height: 16),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16.0),
-              child: TextField(
-                controller: controller.nameController,
-                autocorrect: false,
-                autofocus: true,
-                readOnly: controller.loading,
-                decoration: InputDecoration(
-                  suffixIcon: IconButton(
-                    onPressed: controller.loading
-                        ? null
-                        : controller.selectPhoto,
-                    icon: CircleAvatar(
-                      child: avatar == null
-                          ? const Icon(Icons.add_a_photo_outlined)
-                          : ClipRRect(
-                              borderRadius: BorderRadius.circular(90),
-                              child: Image.memory(
-                                avatar,
-                                width: Avatar.defaultSize,
-                                height: Avatar.defaultSize,
-                                fit: BoxFit.cover,
+            if (network != null)
+              ListTile(
+                leading: const Icon(Icons.forum_outlined),
+                title: Text('Group chat on ${network.label}'),
+                subtitle: Text(
+                  controller.startedFromChat
+                      ? 'A group there can\'t gain people: this starts a new '
+                            'one with everyone below. The old chat stays.'
+                      : 'Made on that network, so it has no name or picture '
+                            'here.',
+                ),
+              )
+            else ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                child: TextField(
+                  controller: controller.nameController,
+                  autocorrect: false,
+                  autofocus: true,
+                  readOnly: controller.loading,
+                  decoration: InputDecoration(
+                    suffixIcon: IconButton(
+                      onPressed: controller.loading
+                          ? null
+                          : controller.selectPhoto,
+                      icon: CircleAvatar(
+                        child: avatar == null
+                            ? const Icon(Icons.add_a_photo_outlined)
+                            : ClipRRect(
+                                borderRadius: BorderRadius.circular(90),
+                                child: Image.memory(
+                                  avatar,
+                                  width: Avatar.defaultSize,
+                                  height: Avatar.defaultSize,
+                                  fit: BoxFit.cover,
+                                ),
                               ),
-                            ),
+                      ),
                     ),
+                    hintText: L10n.of(context).groupNameHint,
+                    labelText:
+                        controller.createGroupType == CreateGroupType.space
+                        ? L10n.of(context).spaceName
+                        : L10n.of(context).groupName,
                   ),
-                  hintText: L10n.of(context).groupNameHint,
-                  labelText: controller.createGroupType == CreateGroupType.space
-                      ? L10n.of(context).spaceName
-                      : L10n.of(context).groupName,
                 ),
               ),
-            ),
-            if (controller.createGroupType == .space)
-              ListTile(subtitle: Text(L10n.of(context).newSpaceDescription))
-            else
-              SizedBox(height: 8),
-            RadioGroup<CreateRoomPreset>(
-              groupValue: controller.createRoomPreset,
-              onChanged: controller.setCreateRoomPreset,
-              child: Column(
-                mainAxisSize: .min,
-                children: [
-                  RadioListTile.adaptive(
-                    enabled: !controller.loading,
-                    radioScaleFactor: radioScaleFactor,
-                    value: CreateRoomPreset.privateChat,
-                    title: Text(L10n.of(context).invitedUsersOnly),
-                  ),
-                  RadioListTile.adaptive(
-                    enabled: !controller.loading,
-                    radioScaleFactor: radioScaleFactor,
-                    value: CreateRoomPreset.publicChat,
-                    title: Text(L10n.of(context).anyoneCanJoin),
-                  ),
-                ],
+              if (controller.createGroupType == .space)
+                ListTile(subtitle: Text(L10n.of(context).newSpaceDescription))
+              else
+                SizedBox(height: 8),
+              RadioGroup<CreateRoomPreset>(
+                groupValue: controller.createRoomPreset,
+                onChanged: controller.setCreateRoomPreset,
+                child: Column(
+                  mainAxisSize: .min,
+                  children: [
+                    RadioListTile.adaptive(
+                      enabled: !controller.loading,
+                      radioScaleFactor: radioScaleFactor,
+                      value: CreateRoomPreset.privateChat,
+                      title: Text(L10n.of(context).invitedUsersOnly),
+                    ),
+                    RadioListTile.adaptive(
+                      enabled: !controller.loading,
+                      radioScaleFactor: radioScaleFactor,
+                      value: CreateRoomPreset.publicChat,
+                      title: Text(L10n.of(context).anyoneCanJoin),
+                    ),
+                  ],
+                ),
               ),
-            ),
+            ],
             Padding(
               padding: EdgeInsets.all(16),
               child: TextField(
@@ -165,7 +181,9 @@ class NewGroupView extends StatelessWidget {
                     borderSide: BorderSide.none,
                     borderRadius: BorderRadius.circular(99),
                   ),
-                  hintText: L10n.of(context).searchForUsers,
+                  hintText: controller.foundContacts.isEmpty
+                      ? L10n.of(context).searchForUsers
+                      : 'Name, phone number or username',
                   prefixIcon: Icon(Icons.search_outlined),
                   suffixIcon: controller.isSearching
                       ? CircularProgressIndicator.adaptive()
@@ -182,13 +200,33 @@ class NewGroupView extends StatelessWidget {
             AnimatedContainer(
               duration: FluffyThemes.animationDuration,
               curve: FluffyThemes.animationCurve,
-              height: controller.selectedUsers.isEmpty ? 0 : 52,
+              height:
+                  controller.selectedUsers.isEmpty &&
+                      controller.selectedContacts.isEmpty
+                  ? 0
+                  : 52,
               child: ListView.separated(
                 padding: EdgeInsets.symmetric(horizontal: 16),
                 scrollDirection: .horizontal,
-                itemCount: controller.selectedUsers.length,
+                itemCount:
+                    controller.selectedUsers.length +
+                    controller.selectedContacts.length,
                 separatorBuilder: (_, _) => const SizedBox(width: 8),
                 itemBuilder: (context, i) {
+                  if (i >= controller.selectedUsers.length) {
+                    final contact = controller
+                        .selectedContacts[i - controller.selectedUsers.length];
+                    return FilterChip(
+                      avatar: Avatar(
+                        name: contact.name,
+                        mxContent: contact.avatar,
+                        size: 20,
+                      ),
+                      label: Text(contact.name),
+                      onDeleted: () => controller.toggleContact(contact),
+                      onSelected: (_) {},
+                    );
+                  }
                   final profile = controller.selectedUsers[i];
                   final name = profile.displayName ?? profile.userId.localpart;
                   return FilterChip(
@@ -204,6 +242,42 @@ class NewGroupView extends StatelessWidget {
                 },
               ),
             ),
+            if (controller.selectedUsers.isNotEmpty &&
+                    controller.foundContacts.isNotEmpty ||
+                network != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Text(
+                  'Everyone in a group has to be on the same network.',
+                  style: theme.textTheme.bodySmall,
+                ),
+              ),
+            for (final contact in controller.foundContacts)
+              CheckboxListTile.adaptive(
+                checkboxShape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(90),
+                ),
+                checkboxScaleFactor: radioScaleFactor,
+                controlAffinity: ListTileControlAffinity.trailing,
+                secondary: Avatar(
+                  name: contact.name,
+                  mxContent: contact.avatar,
+                ),
+                title: Text(contact.name, maxLines: 1, overflow: .ellipsis),
+                subtitle: Text(
+                  [
+                    contact.network.label,
+                    if (contact.userId != null) contact.detail,
+                  ].where((s) => s.isNotEmpty).join(' · '),
+                  maxLines: 1,
+                  overflow: .ellipsis,
+                ),
+                value: controller.isContactSelected(contact),
+                onChanged:
+                    controller.loading || !controller.canPickContact(contact)
+                    ? null
+                    : (_) => controller.toggleContact(contact),
+              ),
             ListView.builder(
               shrinkWrap: true,
               physics: NeverScrollableScrollPhysics(),
@@ -247,6 +321,7 @@ class NewGroupView extends StatelessWidget {
                   value: isSelected,
                   onChanged:
                       controller.loading ||
+                          !controller.canPickUsers ||
                           (!isSelected &&
                               controller.selectedUsers.length >=
                                   AppSettings.roomCreationMaxInvite.value)

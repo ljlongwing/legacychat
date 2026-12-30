@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/utils/bridge_chat_actions.dart';
 import 'package:fluffychat/utils/localized_exception_extension.dart';
 import 'package:fluffychat/utils/room_bridge_extension.dart';
 import 'package:go_router/go_router.dart';
@@ -44,7 +45,13 @@ class ChatMembersView extends StatelessWidget {
         leading: const Center(child: BackButton()),
         title: Text(L10n.of(context).countParticipants(room.peopleCount)),
         actions: [
-          if (room.canInvite)
+          if (room.networkRefusesInvites)
+            IconButton(
+              tooltip: 'Add people',
+              onPressed: () => context.go('/rooms/newgroup?from=${room.id}'),
+              icon: const Icon(Icons.group_add_outlined),
+            )
+          else if (room.canInvite)
             IconButton(
               onPressed: () => context.go('/rooms/${room.id}/invite'),
               icon: const Icon(Icons.person_add_outlined),

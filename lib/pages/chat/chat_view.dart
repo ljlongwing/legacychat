@@ -12,6 +12,7 @@ import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/chat/chat.dart';
 import 'package:fluffychat/pages/chat/chat_app_bar_list_tile.dart';
 import 'package:fluffychat/pages/chat/chat_app_bar_title.dart';
+import 'package:fluffychat/pages/chat/chat_continuity_links.dart';
 import 'package:fluffychat/pages/chat/chat_event_list.dart';
 import 'package:fluffychat/pages/chat/pinned_events.dart';
 import 'package:fluffychat/pages/chat/reply_display.dart';
@@ -91,6 +92,11 @@ class ChatView extends StatelessWidget {
             }
             if (scrollUpBannerEventId != null && activeThreadId == null) {
               appbarBottomHeight += ChatAppBarListTile.fixedHeight;
+            }
+            if (activeThreadId == null) {
+              appbarBottomHeight += ChatContinuityLinks.heightFor(
+                controller.room,
+              );
             }
             return CallbackShortcuts(
               bindings: {
@@ -445,6 +451,8 @@ class ChatView extends StatelessWidget {
                         mainAxisSize: .min,
                         children: [
                           PinnedEvents(controller),
+                          if (activeThreadId == null)
+                            ChatContinuityLinks(controller.room),
                           if (activeThreadId != null)
                             SizedBox(
                               height: ChatAppBarListTile.fixedHeight,
