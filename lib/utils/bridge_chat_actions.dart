@@ -6,6 +6,7 @@
 import 'package:fluffychat/pages/connect_networks/bridge_api.dart';
 import 'package:matrix/matrix.dart';
 
+import 'room_bridge_extension.dart';
 import 'room_hide_extension.dart';
 
 const blockUserEventType = 'com.beeper.block_user';
@@ -25,6 +26,22 @@ extension BridgeChatActions on Room {
   bool get canBlockUser => _features['block_user'] == true;
   bool get canReportSpam => _features['report_spam'] == true;
   bool get canDeleteChatOnNetwork => _features['delete_chat'] == true;
+
+  /// Whether this is a bridged group its network can't add someone to (a
+  /// group text, for one, is a new group once someone is added). Bridges leave
+  /// out what they don't support, as Google Messages does for SMS groups.
+  bool get networkRefusesInvites {
+    if (_features.isEmpty || isDirectChat) return false;
+    final actions = _features['member_actions'];
+    final level = actions is Map ? actions['invite'] : null;
+    return level is! int || level < 1;
+  }
+
+  /// The people in a bridged chat: everyone but this account and the
+  /// bridge's bot.
+  List<User> get bridgedPeople => getParticipants()
+      .where((u) => u.id != client.userID && !bridgeBotIds.contains(u.id))
+      .toList();
 
   /// Whether the bridge refuses a caption on this kind of file (level < 1:
   /// rejected, dropped or unsupported).
