@@ -5,10 +5,15 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// LJ fork: shows image bytes like Image.memory, but an animated image
-/// (GIF/WebP/APNG) only plays for [playFor], then freezes with a play button
-/// that runs it for another [playFor]. Still images render as usual.
+/// (GIF/WebP/APNG) plays for [playFor] plus the rest of the loop it is in, then
+/// freezes with a play button that runs it again. Still images render as usual.
 class LimitedAnimatedImage extends StatefulWidget {
   static const playFor = Duration(seconds: 10);
+
+  /// Whether to freeze after the [shown]th frame: only on a loop's last frame.
+  @visibleForTesting
+  static bool shouldStop(int shown, int frameCount, Duration played) =>
+      shown % frameCount == 0 && (frameCount == 1 || played >= playFor);
 
   final Uint8List bytes;
   final double? width;
@@ -61,7 +66,8 @@ class _LimitedAnimatedImageState extends State<LimitedAnimatedImage> {
     }
     _animated = codec.frameCount > 1;
     if (mounted) setState(() => _playing = _animated);
-    final stopAt = DateTime.now().add(LimitedAnimatedImage.playFor);
+    final played = Stopwatch()..start();
+    var shown = 0;
     try {
       while (mounted && run == _run) {
         final info = await codec.getNextFrame();
@@ -73,7 +79,13 @@ class _LimitedAnimatedImageState extends State<LimitedAnimatedImage> {
           _frame?.dispose();
           _frame = info.image;
         });
-        if (!_animated || DateTime.now().isAfter(stopAt)) break;
+        if (LimitedAnimatedImage.shouldStop(
+          ++shown,
+          codec.frameCount,
+          played.elapsed,
+        )) {
+          break;
+        }
         await Future.delayed(
           info.duration > Duration.zero
               ? info.duration
