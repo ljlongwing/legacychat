@@ -10,7 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 
 /// Bridges whose login isn't working, as `"Network: STATE"`, from account
-/// data a server job (dockervm /usr/local/bin/matrix_bridge_states.py) keeps
+/// data a server job (server-addon/extras/bridge_info.py) keeps
 /// current from each bridge's provisioning API.
 List<String> bridgeProblems(Map<String, Object?>? states) => [
   for (final st in (states ?? const {}).values)

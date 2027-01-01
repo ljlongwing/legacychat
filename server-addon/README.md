@@ -16,6 +16,23 @@ everything that isn't there, so the add-on is never required.
 Any user of the homeserver can use it: every request carries the user's own
 Matrix access token, which the add-on checks with the homeserver.
 
+### Optional: signed-out warnings and contact numbers
+
+The add-on can't see these two, so a small script sends them to LegacyChat:
+
+- a red dot on a network that got signed out
+- the phone numbers of Google Messages and Google Voice contacts
+
+[extras/bridge_info.py](extras/bridge_info.py) runs from cron on the Docker host of
+your bridges. Its settings are described at the top of the file. Try it with
+`--dry-run` first: that only prints what it would send.
+
+### Optional: modified bridges
+
+LegacyChat works with the original mautrix bridges. Muting a Google Messages chat,
+marking it unread, resending a failed text and the list of blocked numbers need
+[our version of that bridge](https://github.com/ljlongwing/mautrix-gmessages/tree/legacychat).
+
 ## How private search keeps messages private
 
 Encrypted messages can't be searched on the server, because the server can't
